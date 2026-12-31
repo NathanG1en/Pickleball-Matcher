@@ -5,6 +5,7 @@ import { BackButton } from "@/components/ui/back-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PencilIcon } from "@/components/ui/icons";
+import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
 import { TournamentOptionsMenu } from "@/components/tournaments/tournament-options-menu";
 import type { TournamentStatus } from "@/lib/domain/types";
 
@@ -48,7 +49,18 @@ export function TournamentHeaderCard({
   footer,
 }: TournamentHeaderCardProps) {
   return (
-    <header className="bg-surface border-[3px] border-black rounded-3xl p-5 sm:p-6 space-y-3">
+    <MobileScrollHeader
+      backHref={`/g/${groupId}`}
+      backLabel="Back to group"
+      title={tournamentName}
+      rightSlot={
+        <MobileScrollStatusPill
+          label={status === "completed" ? "Completed" : activeBadgeLabel}
+          tone={status === "completed" ? "confirmed" : "accent"}
+        />
+      }
+    >
+      <header className="bg-surface border-[3px] border-black rounded-3xl p-5 sm:p-6 space-y-3">
       <div className="flex items-center justify-between">
         <BackButton
           href={`/g/${groupId}`}
@@ -130,6 +142,7 @@ export function TournamentHeaderCard({
         {rightAction}
       </div>
       {footer}
-    </header>
+      </header>
+    </MobileScrollHeader>
   );
 }

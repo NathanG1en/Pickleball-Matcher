@@ -18,7 +18,7 @@ Organizers choose a format first, then build the tournament in step 2.
 
 ## Tournament bracket — `/g/[groupId]/tournaments/[tournamentId]`
 
-A public group's tournaments are open to anyone with the link. In a private group only its organizers and active members (accounts or guests on this device) can open them: signed-out visitors go to sign-in and return afterwards, and other players go to `/players`.
+A public group's tournaments are open to anyone with the link. In a private group only its organizers and active members (accounts or guests on this device) can open them: signed-out visitors go to sign-in and return afterwards, and other players go to `/players`. On mobile, scrolling past the tournament header (or step 2 of `/tournaments/new`) reveals a slim contextual top bar with a compact Back button, tournament title (tap to scroll to top), and a status/step pill.
 
 Each match card shows its state:
 - **Done:** a winner is recorded.

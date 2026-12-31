@@ -4,6 +4,7 @@ import { HomePickleball } from "@/components/home/home-pickleball";
 import { BouncingPickleballLoader } from "@/components/ui/bouncing-pickleball-loader";
 import { Skeleton, SkeletonCard } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
+import { MobileScrollHeader } from "@/components/ui/mobile-scroll-header";
 import { HomeRecapCard } from "@/components/home/home-recap-card";
 import { HomeRecapPortal } from "@/components/home/home-recap-portal";
 import {
@@ -249,37 +250,55 @@ async function HomeContent({
     return (
       <main className="flex-1 w-full flex flex-col justify-center px-4 py-6 sm:py-12 max-w-2xl mx-auto">
         {/* Welcome / Hero Section with combined Sign In & Registration actions */}
-        <section
-          className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 pb-7 sm:p-8 sm:pb-10"
-          aria-labelledby="home-title"
-        >
-          <RellyMascot pose="wave" size="lg" className="mx-auto -mb-2" />
-          {heroHeader}
-
-          {/* Combined Sign In & Create Account Actions */}
-          <div className="pt-2 max-w-md mx-auto space-y-3">
+        <MobileScrollHeader
+          align="left"
+          leading={<RellyMascot pose="wave" size="xs" className="h-7 w-7" />}
+          title="Relly"
+          rightSlot={
             <Link
               href="/player-login"
               className={buttonVariants({
                 variant: "primary",
-                size: "lg",
-                className: "w-full rounded-2xl font-bold",
+                size: "sm",
+                className: "min-h-9 px-3 py-1 text-xs font-bold",
               })}
             >
-              Sign In to Play →
+              Sign In
             </Link>
-            <Link
-              href="/player-signup"
-              className={buttonVariants({
-                variant: "secondary",
-                size: "md",
-                className: "w-full rounded-2xl font-bold",
-              })}
-            >
-              Create an Account
-            </Link>
-          </div>
-        </section>
+          }
+        >
+          <section
+            className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 pb-7 sm:p-8 sm:pb-10"
+            aria-labelledby="home-title"
+          >
+            <RellyMascot pose="wave" size="lg" className="mx-auto -mb-2" />
+            {heroHeader}
+
+            {/* Combined Sign In & Create Account Actions */}
+            <div className="pt-2 max-w-md mx-auto space-y-3">
+              <Link
+                href="/player-login"
+                className={buttonVariants({
+                  variant: "primary",
+                  size: "lg",
+                  className: "w-full rounded-2xl font-bold",
+                })}
+              >
+                Sign In to Play →
+              </Link>
+              <Link
+                href="/player-signup"
+                className={buttonVariants({
+                  variant: "secondary",
+                  size: "md",
+                  className: "w-full rounded-2xl font-bold",
+                })}
+              >
+                Create an Account
+              </Link>
+            </div>
+          </section>
+        </MobileScrollHeader>
       </main>
     );
   }
@@ -305,38 +324,44 @@ async function HomeContent({
       {/* Recovery Email Prompt for Users without a connected or verified email */}
 
       {/* 3. Hero Section: Refined brand introduction with compact profile footer */}
-      <section
-        className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-surface p-5 sm:p-7"
-        aria-labelledby="home-title"
+      <MobileScrollHeader
+        align="left"
+        leading={<RellyMascot pose="peek" size="xs" className="h-7 w-7" />}
+        title="Relly"
       >
-        {heroHeader}
-
-        {/* Subtle, horizontally aligned profile footer row */}
-        <div
-          aria-label="Account status"
-          className="pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-3.5 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
+        <section
+          className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-surface p-5 sm:p-7"
+          aria-labelledby="home-title"
         >
-          <div className="flex items-center gap-2.5 text-left min-w-[120px] flex-1">
-            <span className="w-8 h-8 rounded-full bg-accent border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shrink-0">
-              {playerAccount.username.charAt(0).toUpperCase()}
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs sm:text-xs font-bold text-neutral-600 leading-none">
-                Playing as
-              </p>
-              <p className="text-sm sm:text-base font-bold text-black leading-tight mt-0.5 truncate">
-                @{playerAccount.username}
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/players"
-            className="inline-flex items-center justify-center text-center leading-tight px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0 cursor-pointer"
+          {heroHeader}
+
+          {/* Subtle, horizontally aligned profile footer row */}
+          <div
+            aria-label="Account status"
+            className="pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-3.5 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
           >
-            View Profile →
-          </Link>
-        </div>
-      </section>
+            <div className="flex items-center gap-2.5 text-left min-w-[120px] flex-1">
+              <span className="w-8 h-8 rounded-full bg-accent border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shrink-0">
+                {playerAccount.username.charAt(0).toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-xs font-bold text-neutral-600 leading-none">
+                  Playing as
+                </p>
+                <p className="text-sm sm:text-base font-bold text-black leading-tight mt-0.5 truncate">
+                  @{playerAccount.username}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/players"
+              className="inline-flex items-center justify-center text-center leading-tight px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0 cursor-pointer"
+            >
+              View Profile →
+            </Link>
+          </div>
+        </section>
+      </MobileScrollHeader>
 
       {/* 4. Pickleball Recap Entry Card */}
       {recapAvailable && <HomeRecapCard year={RECAP_YEAR} />}

@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
 import { buttonVariants } from "@/components/ui/button";
+import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
 import {
   getActionRepository,
   getActivePlayerAccountId,
@@ -258,42 +259,68 @@ export default async function TrainingHubPage({
     : 0;
   const planTotalCount = selectedGroupPlan?.items.length ?? 0;
 
+  const personalPlanTotalCount = currentPersonalPlan?.items.length ?? 0;
+  const personalPlanCompletedCount = currentPersonalPlan
+    ? currentPersonalPlan.items.filter((item) =>
+        personalCompletedChallengeIds.includes(item.challengeId),
+      ).length
+    : 0;
+
+  const scrollProgressCount = selectedGroupId
+    ? planTotalCount > 0
+      ? `${planCompletedCount}/${planTotalCount}`
+      : null
+    : personalPlanTotalCount > 0
+      ? `${personalPlanCompletedCount}/${personalPlanTotalCount}`
+      : null;
+
   return (
     <main className="min-h-dvh p-4 sm:p-6 lg:p-8 w-full max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-5 text-black pb-28 sm:pb-24 md:pb-12">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-4xl sm:text-5xl font-black uppercase tracking-tight text-black leading-none">
-            {selectedGroupId ? "Weekly Training" : "Training & Challenges"}
-          </h1>
-          {selectedGroupId && group && (
-            <span className="text-xs font-bold text-neutral-600 block mt-0.5">{group.name}</span>
-          )}
-        </div>
-
-        {selectedGroupId && (
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-            <BackButton
-              href={`/g/${selectedGroupId}`}
-              label="Group"
-              ariaLabel="Back to group"
-            />
-            {/* With no plan, the empty state below already offers Browse All Drills. */}
-            {selectedGroupPlan && (
-              <Link
-                href="/training"
-                className={buttonVariants({
-                  variant: "secondary",
-                  size: "sm",
-                  className: "min-h-11 font-bold",
-                })}
-              >
-                Browse All Drills
-              </Link>
+      <MobileScrollHeader
+        backHref={selectedGroupId ? `/g/${selectedGroupId}` : undefined}
+        backLabel="Back to group"
+        title={selectedGroupId && group ? group.name : "Training"}
+        rightSlot={
+          scrollProgressCount ? (
+            <MobileScrollStatusPill label={scrollProgressCount} tone="accent" />
+          ) : undefined
+        }
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="font-display text-4xl sm:text-5xl font-black uppercase tracking-tight text-black leading-none">
+              {selectedGroupId ? "Weekly Training" : "Training & Challenges"}
+            </h1>
+            {selectedGroupId && group && (
+              <span className="text-xs font-bold text-neutral-600 block mt-0.5">{group.name}</span>
             )}
           </div>
-        )}
-      </div>
+
+          {selectedGroupId && (
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <BackButton
+                href={`/g/${selectedGroupId}`}
+                label="Group"
+                ariaLabel="Back to group"
+              />
+              {/* With no plan, the empty state below already offers Browse All Drills. */}
+              {selectedGroupPlan && (
+                <Link
+                  href="/training"
+                  className={buttonVariants({
+                    variant: "secondary",
+                    size: "sm",
+                    className: "min-h-11 font-bold",
+                  })}
+                >
+                  Browse All Drills
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+      </MobileScrollHeader>
 
       {/* Group Weekly Training Header Banner */}
       {selectedGroupId && selectedGroupPlan && (

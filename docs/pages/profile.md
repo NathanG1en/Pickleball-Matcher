@@ -11,7 +11,7 @@ The player profile page is where athletes can review their rating, track their g
 
 ## Profile Sections
 
-The profile header card (plus the owner-only Recovery Email banner and non-owner Mutual Chemistry strip) stays visible at the top, followed by a 4-tab bar (**Overview**, **Insights**, **Matchups**, **Activity**, synced via `?tab=`) so players can explore deeper stats without a crowded vertical scroll:
+The profile header card (plus the owner-only Recovery Email banner and non-owner Mutual Chemistry strip) stays visible at the top, followed by a 4-tab bar (**Overview**, **Insights**, **Matchups**, **Activity**, synced via `?tab=`) so players can explore deeper stats without a crowded vertical scroll. On mobile, once the profile header scrolls out of view, a slim contextual header glides in with the player's mini avatar, display name, `@username`, optional compact Back button (on other players' profiles), and lime DUPR rating pill (when rating stats are visible), with the pill tab bar docking cleanly underneath:
 
 1. **Header & Identity** *(always visible above tabs)*:
    - **Avatar & Display Name**: A circular pastel avatar displaying the player's initials (or chosen icon) sits in the top-left of the profile header above the display name (rendered in its original capitalization without forced uppercase). In owner mode, a small black pencil button in a white circle on the bottom-right corner of the avatar opens a customization sheet (bottom sheet on mobile, centered modal on desktop) where the player can choose between their initials or an icon and pick a pastel background color.

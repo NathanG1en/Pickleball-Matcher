@@ -17,6 +17,7 @@ import {
   OverallStatsCard,
   ProfileGroupsCard,
   ProfileRecapLinkCard,
+  ProfileScrollHeader,
   ProfileVisibilityPill,
 } from "@/components/players/profile-sections";
 import { LockIcon } from "@/components/ui/icons";
@@ -331,7 +332,15 @@ export default async function PlayerPublicProfilePage({
   return (
     <main className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-24">
       <div className="mx-auto max-w-2xl lg:max-w-4xl space-y-5">
-        <header className="rounded-2xl border-2 border-black bg-surface p-5 lg:p-7">
+        <ProfileScrollHeader
+          name={targetAccount.name}
+          username={targetAccount.username}
+          avatarColor={targetAccount.avatarColor}
+          avatarIcon={targetAccount.avatarIcon}
+          ratingLabel={canViewRatingStats ? formatDupr(currentRating) : null}
+          backHref={!isOwner ? "/players/find" : undefined}
+        >
+          <header className="rounded-2xl border-2 border-black bg-surface p-5 lg:p-7">
           {isOwner ? (
             <PlayerProfileHeader
               initialName={targetAccount.name}
@@ -414,7 +423,8 @@ export default async function PlayerPublicProfilePage({
               </div>
             </div>
           )}
-        </header>
+          </header>
+        </ProfileScrollHeader>
 
         {isOwner && (
           <RecoveryEmailBanner

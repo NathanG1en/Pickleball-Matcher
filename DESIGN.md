@@ -69,6 +69,12 @@ All route-level back navigation uses `<BackButton>` from `@/components/ui/back-b
 - **Chevron + short label pill:** White bordered pill (`min-h-11`, `rounded-xl`, `border-2 border-black`, `shadow-[2px_2px_0px_0px_#000]`) with `<ChevronLeftIcon />` and a concise destination label (e.g. `Group`, `Groups`, `Profile`, `Training`, `Back`).
 - Passing `className` always appends to base styles rather than replacing them.
 
+### Mobile Contextual Scroll Header (`src/components/ui/mobile-scroll-header.tsx`)
+Mobile routes (`md:hidden`) have no static top navigation bar so screens open full-bleed; instead, `<MobileScrollHeader>` wraps the page's inline header/hero and reveals a slim `48px` (`h-12` + `env(safe-area-inset-top)`) cream bar (`bg-surface border-b-2 border-ink`, no outer dropshadow) once the inline header scrolls out of view:
+- Shows screen-specific context (Relly mascot + wordmark on Home, group name + live pill on Group Dashboard, round/game status on Sessions, mini avatar + name + lime DUPR pill on Profiles, jump-to-search icon on directory pages, and compact Back + title on deep sub-pages).
+- Tapping the title smoothly scrolls back to the top; hidden state sets `aria-hidden` and `inert` so inactive controls never compete with inline elements.
+- On tabbed pages (`GroupTabs`, `ProfileTabs`), mobile pill tabs stick cleanly underneath the `48px` contextual bar (`top-[calc(3rem+env(safe-area-inset-top,0px))]`).
+
 ### Segmented & Pill Tabs (`src/components/ui/segmented-tabs.tsx`)
 Use `<SegmentedTabs>` for all tab bars and compact view switchers:
 - **`variant="segmented"` (default):** Lime-accented 2-way / compact view switchers (Training Hub, Stats Dashboard timeframe, Create Poll Invite mode, Drill Attempt drawer, Link Guest, Open Play format switcher). Supports `md`, `sm`, and `xs` sizes inside a white `border-2 border-black` container with active `bg-accent text-black`.
@@ -87,6 +93,7 @@ Before creating a new UI element, check this inventory and reuse the existing pr
 | :--- | :--- | :--- |
 | `Button`, `buttonVariants` | `src/components/ui/button.tsx` | All `<button>` actions and link-styled buttons (`primary`, `secondary`, `dark`, `danger`, `outline`, `ghost`, `icon`) |
 | `BackButton` | `src/components/ui/back-button.tsx` | Route-level back navigation pill (`ChevronLeftIcon` + short destination label) |
+| `MobileScrollHeader`, `MobileScrollStatusPill` | `src/components/ui/mobile-scroll-header.tsx` | Mobile-only (`md:hidden`) scroll-triggered contextual header bar with tap-to-top, compact Back, search jump, and status pills |
 | `CloseButton` | `src/components/ui/close-button.tsx` | `44×44px` circular close button for modals, dialogs, and bottom sheets |
 | `Modal`, `ModalHeader`, `ModalFooter` | `src/components/ui/modal.tsx` | Centered desktop/mobile dialogs with focus trap, `Escape` close, and focus restore |
 | `BottomSheet` | `src/components/ui/bottom-sheet.tsx` | Mobile-friendly draggable bottom sheet overlay with focus trap |

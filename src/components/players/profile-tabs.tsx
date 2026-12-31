@@ -55,14 +55,16 @@ export function ProfileTabs({
 
   return (
     <div className="space-y-5 min-w-0 w-full">
-      <SegmentedTabs
-        variant="pill"
-        ariaLabel="Profile sections"
-        dataTestId="profile-tabs"
-        items={PROFILE_TAB_ITEMS}
-        value={activeTab}
-        onChange={handleSelectTab}
-      />
+      <div className="sticky top-[calc(3rem+env(safe-area-inset-top,0px))] z-30 -mx-4 px-4 py-2 bg-canvas sm:-mx-6 sm:px-6 md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent">
+        <SegmentedTabs
+          variant="pill"
+          ariaLabel="Profile sections"
+          dataTestId="profile-tabs"
+          items={PROFILE_TAB_ITEMS}
+          value={activeTab}
+          onChange={handleSelectTab}
+        />
+      </div>
 
       {VALID_PROFILE_TABS.map((tab) => (
         <div

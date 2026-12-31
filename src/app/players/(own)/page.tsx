@@ -16,7 +16,9 @@ import {
   OverallStatsCard,
   ProfileGroupsCard,
   ProfileRecapLinkCard,
+  ProfileScrollHeader,
 } from "@/components/players/profile-sections";
+import { formatDupr } from "@/lib/domain/rating-display";
 import { loadProfileInsights } from "@/lib/players/load-profile-insights";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 
@@ -123,26 +125,36 @@ export default async function PlayerProfilePage({
     </div>
   );
 
+  const currentRating = account.rating ?? account.initialRating;
+
   return (
     <main className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-24">
       <section className="mx-auto max-w-2xl lg:max-w-4xl space-y-5">
-        <header className="rounded-2xl border-2 border-black bg-surface p-5 lg:p-7">
-          <PlayerProfileHeader
-            initialName={account.name}
-            initialUsername={account.username}
-            initialGender={account.gender}
-            initialEmail={account.email ?? undefined}
-            initialEmailVerified={account.emailVerified ?? false}
-            hasPassword={Boolean(account.passwordHash)}
-            connectedApps={connectedApps}
-            skillLevel={account.skillLevel}
-            currentRating={account.rating ?? account.initialRating}
-            initialIsPublic={account.isPublic ?? true}
-            initialVisibilitySettings={account.visibilitySettings}
-            initialAvatarColor={account.avatarColor}
-            initialAvatarIcon={account.avatarIcon}
-          />
-        </header>
+        <ProfileScrollHeader
+          name={account.name}
+          username={account.username}
+          avatarColor={account.avatarColor}
+          avatarIcon={account.avatarIcon}
+          ratingLabel={formatDupr(currentRating)}
+        >
+          <header className="rounded-2xl border-2 border-black bg-surface p-5 lg:p-7">
+            <PlayerProfileHeader
+              initialName={account.name}
+              initialUsername={account.username}
+              initialGender={account.gender}
+              initialEmail={account.email ?? undefined}
+              initialEmailVerified={account.emailVerified ?? false}
+              hasPassword={Boolean(account.passwordHash)}
+              connectedApps={connectedApps}
+              skillLevel={account.skillLevel}
+              currentRating={currentRating}
+              initialIsPublic={account.isPublic ?? true}
+              initialVisibilitySettings={account.visibilitySettings}
+              initialAvatarColor={account.avatarColor}
+              initialAvatarIcon={account.avatarIcon}
+            />
+          </header>
+        </ProfileScrollHeader>
 
         <RecoveryEmailBanner currentEmail={account.email} isVerified={account.emailVerified} />
 

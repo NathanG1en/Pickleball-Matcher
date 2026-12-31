@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { BackButton } from "@/components/ui/back-button";
+import { FlowStepHeader } from "@/components/groups/flow-step-header";
 import type { PlayerRecord, TournamentFormat } from "@/lib/domain/types";
 import { TournamentCreationForm } from "./tournament-creation-form";
 import { TeamTournamentCreationForm } from "./team-tournament-creation-form";
@@ -150,29 +151,26 @@ export function NewTournamentClient({
 
   return (
     <main className="min-h-dvh p-4 sm:p-6 max-w-xl mx-auto space-y-6 text-black">
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => handleSelectFormat(null)}
-          className="px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
-        >
-          ← Change Format
-        </button>
-        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-accent border-2 border-black">
-          Step 2 of 2
-        </span>
-      </div>
-
-      <header>
-        <h1 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-black">
-          {selectedFormat === "team_dual" ? "Create Team Tournament" : "Create Division Tournament"}
-        </h1>
-        <p className="text-sm font-bold text-neutral-700 mt-1">
-          {selectedFormat === "team_dual"
+      <FlowStepHeader
+        onBack={() => handleSelectFormat(null)}
+        backButtonLabel="← Change Format"
+        backAriaLabel="Change format"
+        stepNumber={2}
+        totalSteps={2}
+        stepBadgeClassName="bg-accent"
+        title={
+          selectedFormat === "team_dual"
+            ? "Create Team Tournament"
+            : "Create Division Tournament"
+        }
+        compactTitle={selectedFormat === "team_dual" ? "Team Tournament" : "New Tournament"}
+        subtitle={
+          selectedFormat === "team_dual"
             ? "Pair partners and balance teams for the clash."
-            : "Select divisions and players to generate randomized tournament brackets."}
-        </p>
-      </header>
+            : "Select divisions and players to generate randomized tournament brackets."
+        }
+        headingClassName="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-black"
+      />
 
       {selectedFormat === "team_dual" ? (
         <TeamTournamentCreationForm

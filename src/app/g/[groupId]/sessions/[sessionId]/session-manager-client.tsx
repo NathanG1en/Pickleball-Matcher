@@ -8,6 +8,8 @@ import { CurrentRoundView } from "@/components/rounds/current-round";
 import { ResultsEntryView, type MatchScoreEntry, type ScoreDrafts } from "@/components/results/results-entry";
 import { isStaleSessionError } from "@/lib/sessions/stale-session";
 import { Toast } from "@/components/ui";
+import { SessionScrollHeader } from "@/components/sessions/session-scroll-header";
+import { formatRegularSessionScrollHeader } from "@/lib/ui/mobile-scroll-header";
 import { usePinnedPlayerIds } from "@/components/players/pinned-players";
 import type {
   AttendanceRecord,
@@ -391,6 +393,13 @@ export function SessionManagerClient({
   const isCompletedSession = currentSession.status === "completed";
   const canEditSessionName = Boolean(canManage || isOrganizer || isHost);
   const stayTogetherSitter = sittingStayTogetherPlayer(activeProposal, currentSession, currentAttendance);
+  const scrollHeader = formatRegularSessionScrollHeader({
+    isCompleted: isCompletedSession,
+    currentRoundNumber: inProgressRound?.round.roundNumber ?? latestStarted?.round.roundNumber ?? null,
+    sessionName,
+    groupName,
+    presentCount,
+  });
 
   const renderHistoricalMatch = (round: StartedRoundRecord, match: StartedRoundRecord["matches"][number]) => (
     <HistoricalMatchCard
@@ -539,37 +548,45 @@ export function SessionManagerClient({
         onConfirm={rounds.confirm}
       />
 
-      <LiveSessionTopBar
+      <SessionScrollHeader
         groupId={groupId}
-        sessionId={session.id}
-        sessionName={sessionName}
-        sessionDate={session.startedAt}
         isFromProfile={isFromProfile}
-        isCompletedSession={isCompletedSession}
-        canManage={canManage}
-        latestRoundNumber={latestStarted?.round.roundNumber}
-        onRenamed={(newName) => setSessionName(newName)}
-        onOpenSettings={() => settings.open("attendance")}
-        onUndoLatestRound={latestStarted ? rounds.requestUndo : undefined}
-        onEditLineup={isRoundInProgress ? rounds.requestEditLineup : undefined}
-        onEndSession={rounds.requestEnd}
-        onShareSession={handleShareSession}
-        onExportResults={handleExportResults}
-      />
-
-      {/* Unboxed Active Session Header */}
-      {!isCompletedSession && (
-        <ActiveSessionHeader
+        title={scrollHeader.title}
+        statusLabel={scrollHeader.statusLabel}
+        isLive={scrollHeader.isLive}
+      >
+        <LiveSessionTopBar
           groupId={groupId}
-          groupName={groupName}
           sessionId={session.id}
-          initialSessionName={initialSessionName}
           sessionName={sessionName}
-          canEdit={canEditSessionName}
-          startedAt={session.startedAt}
+          sessionDate={session.startedAt}
+          isFromProfile={isFromProfile}
+          isCompletedSession={isCompletedSession}
+          canManage={canManage}
+          latestRoundNumber={latestStarted?.round.roundNumber}
           onRenamed={(newName) => setSessionName(newName)}
+          onOpenSettings={() => settings.open("attendance")}
+          onUndoLatestRound={latestStarted ? rounds.requestUndo : undefined}
+          onEditLineup={isRoundInProgress ? rounds.requestEditLineup : undefined}
+          onEndSession={rounds.requestEnd}
+          onShareSession={handleShareSession}
+          onExportResults={handleExportResults}
         />
-      )}
+
+        {/* Unboxed Active Session Header */}
+        {!isCompletedSession && (
+          <ActiveSessionHeader
+            groupId={groupId}
+            groupName={groupName}
+            sessionId={session.id}
+            initialSessionName={initialSessionName}
+            sessionName={sessionName}
+            canEdit={canEditSessionName}
+            startedAt={session.startedAt}
+            onRenamed={(newName) => setSessionName(newName)}
+          />
+        )}
+      </SessionScrollHeader>
 
       {!activeProposal && initialProposalError && !error && !settings.isOverCapacity && (
         <p role="alert" className="rounded-xl border-2 border-black bg-amber-50 p-4 font-bold">{initialProposalError}</p>

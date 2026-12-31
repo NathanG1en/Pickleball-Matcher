@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { Toast } from "@/components/ui/toast";
+import { SessionScrollHeader } from "@/components/sessions/session-scroll-header";
+import { formatOpenPlayScrollHeader } from "@/lib/ui/mobile-scroll-header";
 import { AddPlayerSheet } from "@/components/players/add-player-sheet";
 import { canViewGroupPlayerDetails } from "@/lib/players/roster-helpers";
 import { computeViewerRatingChange } from "@/lib/domain/rating-display";
@@ -275,6 +277,12 @@ export function OpenPlayManagerClient({
     triggerSync: triggerOpenPlaySync,
   });
 
+  const scrollHeader = formatOpenPlayScrollHeader({
+    isSessionActive,
+    sessionName: effectiveSessionName,
+    gameCount: completedMatches.length,
+  });
+
   return (
     <div className="space-y-6 min-w-0 w-full">
       {/* Dismissable Guest Added Popup */}
@@ -298,43 +306,51 @@ export function OpenPlayManagerClient({
         </Toast>
       )}
 
-      <OpenPlayTopBar
+      <SessionScrollHeader
         groupId={groupId}
-        sessionId={session.id}
-        sessionName={sessionName}
-        sessionDate={currentSession.startedAt}
         isFromProfile={isFromProfile}
-        showLeave={Boolean(isSessionActive && isViewerCheckedIn && currentViewerPlayerId)}
-        showOptions={isOrganizer || isHost}
-        onLeave={() => {
-          if (currentViewerPlayerId) void checkIns.removePlayer(currentViewerPlayerId);
-        }}
-        onEndSession={isSessionActive && canManage ? gameActions.requestEnd : undefined}
-        onImportPlayers={() => setIsImportModalOpen(true)}
-        onRenamed={(newName) => setSessionName(newName)}
-        onDateUpdated={(updated) => setCurrentSession(updated)}
-      />
+        title={scrollHeader.title}
+        statusLabel={scrollHeader.statusLabel}
+        isLive={scrollHeader.isLive}
+      >
+        <OpenPlayTopBar
+          groupId={groupId}
+          sessionId={session.id}
+          sessionName={sessionName}
+          sessionDate={currentSession.startedAt}
+          isFromProfile={isFromProfile}
+          showLeave={Boolean(isSessionActive && isViewerCheckedIn && currentViewerPlayerId)}
+          showOptions={isOrganizer || isHost}
+          onLeave={() => {
+            if (currentViewerPlayerId) void checkIns.removePlayer(currentViewerPlayerId);
+          }}
+          onEndSession={isSessionActive && canManage ? gameActions.requestEnd : undefined}
+          onImportPlayers={() => setIsImportModalOpen(true)}
+          onRenamed={(newName) => setSessionName(newName)}
+          onDateUpdated={(updated) => setCurrentSession(updated)}
+        />
 
-      {/* Session Header Card / Unboxed Completed Header */}
-      <OpenPlaySessionHeader
-        isSessionActive={isSessionActive}
-        groupId={groupId}
-        sessionId={session.id}
-        groupName={groupName}
-        initialSessionName={initialSessionName}
-        sessionName={sessionName}
-        canEditName={isOrganizer || isHost}
-        startedAt={currentSession.startedAt}
-        endedAt={currentSession.endedAt}
-        durationFormatted={durationFormatted}
-        gameCount={completedMatches.length}
-        playerCount={openPlayPlayerStats.length}
-        viewerSessionStats={viewerSessionStats}
-        viewerRatingChange={viewerRatingChange}
-        viewerTimeRange={viewerTimeRange}
-        error={error}
-        onRenamed={(newName) => setSessionName(newName)}
-      />
+        {/* Session Header Card / Unboxed Completed Header */}
+        <OpenPlaySessionHeader
+          isSessionActive={isSessionActive}
+          groupId={groupId}
+          sessionId={session.id}
+          groupName={groupName}
+          initialSessionName={initialSessionName}
+          sessionName={sessionName}
+          canEditName={isOrganizer || isHost}
+          startedAt={currentSession.startedAt}
+          endedAt={currentSession.endedAt}
+          durationFormatted={durationFormatted}
+          gameCount={completedMatches.length}
+          playerCount={openPlayPlayerStats.length}
+          viewerSessionStats={viewerSessionStats}
+          viewerRatingChange={viewerRatingChange}
+          viewerTimeRange={viewerTimeRange}
+          error={error}
+          onRenamed={(newName) => setSessionName(newName)}
+        />
+      </SessionScrollHeader>
 
       {currentSession.status === "completed" && (
         <SessionHighlights rounds={gameGroups} players={localPlayers} excludedMatchIds={deletedMatchIds} />

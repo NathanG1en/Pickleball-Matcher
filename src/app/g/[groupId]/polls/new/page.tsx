@@ -2,6 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { BackButton } from "@/components/ui/back-button";
+import { MobileScrollHeader } from "@/components/ui/mobile-scroll-header";
 import { CreatePollForm } from "@/components/polls/create-poll-form";
 import { getPollRepository } from "@/lib/polls/context";
 import { getEligibleGroupAccountIds, isGroupPollHost, isGroupPollMember } from "@/lib/polls/service";
@@ -61,21 +62,30 @@ export default async function NewCourtPollPage({
   const pollType =
     !canHost || resolvedSearchParams.type === "open_signup" ? "open_signup" : "vote";
 
+  const pageTitle = pollType === "open_signup" ? "New Open Signup" : "New Court Poll";
+
   return (
     <main className="min-h-dvh p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
-      <div className="flex items-center justify-between">
-        <BackButton
-          href={`/g/${groupId}?tab=polls`}
-          label="Group"
-          ariaLabel="Back to group"
-        />
-      </div>
-      <header>
-        <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-none">
-          {pollType === "open_signup" ? "New Open Signup" : "New Court Poll"}
-        </h1>
-        <p className="text-xs font-bold text-neutral-600 mt-1">{group.name}</p>
-      </header>
+      <MobileScrollHeader
+        backHref={`/g/${groupId}?tab=polls`}
+        backLabel="Back to group"
+        title={pageTitle}
+        className="space-y-5"
+      >
+        <div className="flex items-center justify-between">
+          <BackButton
+            href={`/g/${groupId}?tab=polls`}
+            label="Group"
+            ariaLabel="Back to group"
+          />
+        </div>
+        <header>
+          <h1 className="font-display text-2xl sm:text-3xl font-black uppercase text-black leading-none">
+            {pageTitle}
+          </h1>
+          <p className="text-xs font-bold text-neutral-600 mt-1">{group.name}</p>
+        </header>
+      </MobileScrollHeader>
 
       <CreatePollForm
         groupId={groupId}

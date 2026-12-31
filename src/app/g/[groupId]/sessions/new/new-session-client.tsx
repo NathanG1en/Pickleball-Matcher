@@ -3,6 +3,7 @@
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import React, { useState } from "react";
 import { BackButton } from "@/components/ui/back-button";
+import { FlowStepHeader } from "@/components/groups/flow-step-header";
 import { useRouter } from "next/navigation";
 
 import { createPlayerAction } from "@/app/actions/players";
@@ -255,28 +256,17 @@ export function NewSessionClient({
   if (normalStep === "stay_together" && normalConfig) {
     return (
         <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setNormalStep("attendance")}
-              data-testid="back-to-players-button"
-              className="px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
-            >
-              ← Back to Players
-            </button>
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black">
-              Step 3 of 3
-            </span>
-          </div>
-
-          <header>
-            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-black">
-              Stay Together Pairings
-            </h1>
-            <p className="text-sm font-bold text-neutral-700 mt-1">
-              Keep any pairs together as teammates?
-            </p>
-          </header>
+          <FlowStepHeader
+            onBack={() => setNormalStep("attendance")}
+            backButtonLabel="← Back to Players"
+            backAriaLabel="Back to players"
+            backTestId="back-to-players-button"
+            stepNumber={3}
+            totalSteps={3}
+            title="Stay Together Pairings"
+            compactTitle="Stay Together"
+            subtitle="Keep any pairs together as teammates?"
+          />
 
           {error && (
             <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-sm">
@@ -328,27 +318,15 @@ export function NewSessionClient({
 
     return (
       <main className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => handleSelectFormat(null)}
-            className="px-3 py-1.5 rounded-xl bg-white border-2 border-black font-bold text-sm text-black shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-transform cursor-pointer"
-          >
-            ← Change Format
-          </button>
-          <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black">
-            Step 2 of 3
-          </span>
-        </div>
-
-        <header>
-          <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-black">
-            Start Matchmaking
-          </h1>
-          <p className="text-sm font-bold text-neutral-700 mt-1">
-            Pick available courts and who showed up to play.
-          </p>
-        </header>
+        <FlowStepHeader
+          onBack={() => handleSelectFormat(null)}
+          backButtonLabel="← Change Format"
+          backAriaLabel="Change format"
+          stepNumber={2}
+          totalSteps={3}
+          title="Start Matchmaking"
+          subtitle="Pick available courts and who showed up to play."
+        />
 
         <div className="space-y-4">
           {error && (

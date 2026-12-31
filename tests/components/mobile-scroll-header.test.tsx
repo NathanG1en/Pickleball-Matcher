@@ -1,0 +1,204 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import {
+  MobileScrollHeader,
+  MobileScrollStatusPill,
+} from "@/components/ui/mobile-scroll-header";
+import {
+  formatOpenPlayScrollHeader,
+  formatPollScrollStatus,
+  formatRegularSessionScrollHeader,
+  shouldShowScrollHeader,
+} from "@/lib/ui/mobile-scroll-header";
+
+describe("mobile scroll header helpers", () => {
+  it("shows only once the observed header scrolls above the viewport top", () => {
+    expect(shouldShowScrollHeader(40, true)).toBe(false);
+    expect(shouldShowScrollHeader(0, true)).toBe(false);
+    expect(shouldShowScrollHeader(320, false)).toBe(false);
+    expect(shouldShowScrollHeader(0, false)).toBe(true);
+    expect(shouldShowScrollHeader(-120, false)).toBe(true);
+  });
+
+  it("formats regular session scroll header titles and statuses", () => {
+    expect(
+      formatRegularSessionScrollHeader({
+        isCompleted: false,
+        currentRoundNumber: 3,
+        sessionName: "Tuesday Night",
+        groupName: "Eastside",
+        presentCount: 12,
+      }),
+    ).toEqual({
+      title: "Round 3",
+      statusLabel: "12 playing",
+      isLive: true,
+    });
+
+    expect(
+      formatRegularSessionScrollHeader({
+        isCompleted: false,
+        currentRoundNumber: null,
+        sessionName: null,
+        groupName: "Eastside",
+        presentCount: 0,
+      }),
+    ).toEqual({
+      title: "Eastside",
+      statusLabel: "Live",
+      isLive: true,
+    });
+
+    expect(
+      formatRegularSessionScrollHeader({
+        isCompleted: true,
+        currentRoundNumber: 5,
+        sessionName: "Sunday Ladder",
+        groupName: "Eastside",
+        presentCount: 8,
+      }),
+    ).toEqual({
+      title: "Sunday Ladder",
+      statusLabel: "Completed",
+      isLive: false,
+    });
+  });
+
+  it("formats open play scroll header titles and game counts", () => {
+    expect(
+      formatOpenPlayScrollHeader({
+        isSessionActive: true,
+        sessionName: null,
+        gameCount: 0,
+      }),
+    ).toEqual({
+      title: "Open Play",
+      statusLabel: "0 games",
+      isLive: true,
+    });
+
+    expect(
+      formatOpenPlayScrollHeader({
+        isSessionActive: true,
+        sessionName: null,
+        gameCount: 1,
+      }),
+    ).toEqual({
+      title: "Open Play",
+      statusLabel: "1 game",
+      isLive: true,
+    });
+
+    expect(
+      formatOpenPlayScrollHeader({
+        isSessionActive: true,
+        sessionName: "Morning Drop-in",
+        gameCount: 6,
+      }),
+    ).toEqual({
+      title: "Morning Drop-in",
+      statusLabel: "6 games",
+      isLive: true,
+    });
+
+    expect(
+      formatOpenPlayScrollHeader({
+        isSessionActive: false,
+        sessionName: null,
+        gameCount: 0,
+      }),
+    ).toEqual({
+      title: "Open Play",
+      statusLabel: "Ended",
+      isLive: false,
+    });
+  });
+
+  it("formats poll status pills", () => {
+    expect(formatPollScrollStatus({ status: "confirmed", isVotingOpen: false })).toEqual({
+      label: "Confirmed",
+      tone: "confirmed",
+    });
+    expect(formatPollScrollStatus({ status: "published", isVotingOpen: true })).toEqual({
+      label: "Open",
+      tone: "live",
+    });
+    expect(formatPollScrollStatus({ status: "published", isVotingOpen: false })).toEqual({
+      label: "Closed",
+      tone: "neutral",
+    });
+  });
+});
+
+describe("MobileScrollHeader", () => {
+  it("renders inline children and a mobile-only initially hidden contextual bar", () => {
+    const html = renderToStaticMarkup(
+      <MobileScrollHeader
+        backHref="/players/groups"
+        backLabel="Back to groups"
+        title="Parkside Pickleball"
+        rightSlot={<MobileScrollStatusPill label="Live" tone="live" />}
+      >
+        <header>
+          <h1>Parkside Pickleball</h1>
+        </header>
+      </MobileScrollHeader>,
+    );
+
+    expect(html).toContain("<h1>Parkside Pickleball</h1>");
+    expect(html).toContain('data-testid="mobile-scroll-header"');
+    expect(html).toContain('data-visible="false"');
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("inert");
+    expect(html).toContain("md:hidden");
+    expect(html).toContain("bg-surface");
+    expect(html).toContain("border-b-2 border-ink");
+    expect(html).toContain("env(safe-area-inset-top, 0px)");
+    expect(html).toContain('href="/players/groups"');
+    expect(html).toContain('aria-label="Back to groups"');
+    expect(html).toContain('aria-label="Scroll to top"');
+    expect(html).toContain("Live");
+    expect(html).toContain("bg-emerald");
+  });
+
+  it("renders left-aligned brand lockup and search jump button when configured", () => {
+    const html = renderToStaticMarkup(
+      <MobileScrollHeader
+        align="left"
+        leading={<span data-testid="lead-icon">R</span>}
+        title="Relly"
+        subtitle="@alex"
+        focusTargetId="group-search"
+        focusButtonLabel="Jump to group search"
+      />,
+    );
+
+    expect(html).toContain('data-testid="lead-icon"');
+    expect(html).toContain("Relly");
+    expect(html).toContain("@alex");
+    expect(html).toContain('aria-label="Jump to group search"');
+  });
+
+  it("renders clickable status pill links and callback back buttons", () => {
+    const html = renderToStaticMarkup(
+      <MobileScrollHeader
+        onBack={() => {}}
+        backLabel="Change format"
+        title="Start Matchmaking"
+        rightSlot={
+          <MobileScrollStatusPill
+            label="3.85"
+            tone="accent"
+            href="/g/g1/sessions/s1"
+          />
+        }
+      />,
+    );
+
+    expect(html).toContain('aria-label="Change format"');
+    expect(html).toContain('href="/g/g1/sessions/s1"');
+    expect(html).toContain("bg-accent");
+    expect(html).toContain("3.85");
+  });
+});

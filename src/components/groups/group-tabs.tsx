@@ -67,14 +67,16 @@ export function GroupTabs({
 
   return (
     <div className="space-y-4 min-w-0 w-full">
-      <SegmentedTabs
-        variant="pill"
-        ariaLabel="Group sections"
-        dataTour="group-tabs"
-        items={tabItems}
-        value={activeTab}
-        onChange={handleSelectTab}
-      />
+      <div className="sticky top-[calc(3rem+env(safe-area-inset-top,0px))] z-30 -mx-4 px-4 py-2 bg-canvas sm:-mx-6 sm:px-6 md:static md:mx-0 md:px-0 md:py-0 md:bg-transparent">
+        <SegmentedTabs
+          variant="pill"
+          ariaLabel="Group sections"
+          dataTour="group-tabs"
+          items={tabItems}
+          value={activeTab}
+          onChange={handleSelectTab}
+        />
+      </div>
 
       {/* Tab Panels */}
       <div

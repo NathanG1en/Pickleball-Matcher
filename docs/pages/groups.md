@@ -6,7 +6,7 @@ For a deeper look at roles and visibility, see [synergy-and-privacy-system.md](.
 
 Shows public groups and lets players search them. Requires a signed-in player account; unauthenticated visitors are automatically redirected to `/player-login?next=%2Fplayers%2Fgroups`.
 
-- **Header:** unboxed header sitting directly on the canvas with category eyebrow ("Player groups"), page title ("Find a group"), and a responsive **+ Create Group** lime primary CTA (`/setup`) aligned horizontally for easy access across mobile and desktop.
+- **Header:** unboxed header sitting directly on the canvas with page title ("Find a group") and a responsive **+ Create Group** lime primary CTA (`/setup`) aligned horizontally for easy access across mobile and desktop. On mobile, once the header scrolls out of view, a slim contextual header reveals "Find a group" with a search icon button that scrolls back up and focuses `#group-search`.
 - **Search:** full-width live search input with an embedded magnifying glass icon and clear button (`×`). Filters matching public groups in real time as the user types without a separate search button. The query is kept in sync with the URL (`?q=`) so searches can be shared or reloaded. Private groups never appear here.
 - **Filter toggle:** an extra-small (`xs`), content-width segmented toggle directly below the search bar allowing users to switch between **All** public groups and **My Groups** (groups the player has joined or hosts).
 - **Group cards:** entire cards are tappable links directly opening the group's dashboard (`/g/[groupId]`). Redundant full-width "View Group" buttons are eliminated. Each card shows the group name (with a 2-line clamp and ellipsis for exceptionally long names), role badge (Host, Organizer, or Member) when the viewer belongs to the group, and the number of active players:
@@ -32,7 +32,7 @@ Requires a signed-in player account. The creator becomes the host and is added t
 ## Group dashboard — `/g/[groupId]`
 
 - **Responsive Layout:**
-  - **Mobile:** single-column vertical flow (Top App Bar → Header Card → Primary Session CTA / Active Session → Pill Tabs → Active Tab Content).
+  - **Mobile:** single-column vertical flow (Top App Bar → Header Card → Primary Session CTA / Active Session → Pill Tabs → Active Tab Content). Once the Group Header Card scrolls out of view, a slim contextual top bar appears with a compact Back button (`/players/groups`), the group name (tap to scroll to top), and a clickable **Live** session pill when a session is active (or **Sign In** for signed-out visitors), with the mobile pill tabs docking directly beneath it.
   - **Desktop (`lg:`, `max-w-[1200px]`):** 2-column grid (`360px` sticky left column containing the Group Header Card and Primary Session CTA / Active Session; `1fr` right main column containing the full-width segmented tab bar and active tab content).
 - **Top App Bar:** positioned directly above the header card with a chevron back button (`←` / `ChevronLeftIcon`) linking to `/players/groups` (Find Groups) and action controls (**Share** and **Settings** / **Group options**).
   - **Hosts & Organizers:** see a direct **Settings** button with a gear icon (icon-only `40px` square on narrow mobile screens; gear icon + `Settings` label on `sm:` / desktop) that opens the Group Settings modal directly (General, Organizers, Permissions, and Danger tabs, including **Leave Group** for non-host organizers).

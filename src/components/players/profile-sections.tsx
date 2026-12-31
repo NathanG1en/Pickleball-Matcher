@@ -1,8 +1,59 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
+import { AvatarContent } from "@/components/players/avatar-content";
 import { ChevronRightIcon, GlobeIcon, LockIcon, UsersIcon } from "@/components/ui/icons";
+import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
+import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
 import type { ProfileVisibilityLevel } from "@/lib/domain/types";
+
+export function ProfileScrollHeader({
+  name,
+  username,
+  avatarColor,
+  avatarIcon,
+  ratingLabel,
+  backHref,
+  children,
+}: {
+  readonly name: string;
+  readonly username: string;
+  readonly avatarColor?: string | null;
+  readonly avatarIcon?: string | null;
+  readonly ratingLabel?: string | null;
+  readonly backHref?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <MobileScrollHeader
+      backHref={backHref}
+      backLabel="Back to players"
+      leading={
+        <span
+          aria-hidden="true"
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink font-display text-xs font-black text-ink ${getAvatarBgClass(name, avatarColor)}`}
+        >
+          <AvatarContent
+            name={name}
+            avatarIcon={avatarIcon}
+            iconClassName="h-3.5 w-3.5 text-ink"
+            fallbackText="P"
+          />
+        </span>
+      }
+      title={name}
+      subtitle={`@${username}`}
+      rightSlot={
+        ratingLabel ? (
+          <MobileScrollStatusPill label={ratingLabel} tone="accent" />
+        ) : undefined
+      }
+    >
+      {children}
+    </MobileScrollHeader>
+  );
+}
 
 export function ProfileVisibilityPill({
   visibility,

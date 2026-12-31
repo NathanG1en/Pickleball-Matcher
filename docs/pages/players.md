@@ -15,6 +15,7 @@ The Find Players directory allows registered players to discover other members a
 
 - The "FIND PLAYERS" header sits directly on the dot-grid canvas without a surrounding border or card fill.
 - Vertical spacing between the header and search input is tightly tuned to bring player cards above the fold on mobile viewports.
+- On mobile, scrolling past the header reveals a slim contextual bar showing "Find Players" (tap to scroll to top) and a compact search icon button that jumps back to and focuses `#player-search`.
 
 ### 2. Search & Filter Bar
 

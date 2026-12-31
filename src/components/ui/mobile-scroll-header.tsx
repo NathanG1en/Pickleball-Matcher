@@ -1,0 +1,316 @@
+"use client";
+
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ChevronLeftIcon, SearchIcon } from "@/components/ui/icons";
+import { shouldShowScrollHeader } from "@/lib/ui/mobile-scroll-header";
+
+export interface MobileScrollHeaderProps {
+  /** Inline page header / hero element observed for scroll-past. */
+  readonly children?: React.ReactNode;
+  /** Compact title displayed in the contextual bar once scrolled past. */
+  readonly title: React.ReactNode;
+  /** Optional compact subtitle displayed beneath the title (e.g. "@username"). */
+  readonly subtitle?: string;
+  /** Optional compact visual leading element inside the title block (e.g. avatar or mascot). */
+  readonly leading?: React.ReactNode;
+  /** Title alignment inside the bar. Defaults to "center". */
+  readonly align?: "center" | "left";
+  /** Optional compact back button link on the left side. */
+  readonly backHref?: string;
+  /** Optional click handler for the compact back button (used for multi-step flows). */
+  readonly onBack?: () => void;
+  /** Accessible label for the compact back button. Defaults to "Go back". */
+  readonly backLabel?: string;
+  /** Optional right-side slot (e.g. rating pill, live status pill, Sign In link). */
+  readonly rightSlot?: React.ReactNode;
+  /** Optional DOM element ID (e.g. search input) to scroll to and focus from a right-side search button. */
+  readonly focusTargetId?: string;
+  /** Accessible label for the search jump button. */
+  readonly focusButtonLabel?: string;
+  /** Accessible label for the contextual header region. */
+  readonly ariaLabel?: string;
+  /** Whether tapping the title smoothly scrolls back to the top. Defaults to true. */
+  readonly tapToTop?: boolean;
+  /** Optional className applied to the outer sentinel wrapper. */
+  readonly className?: string;
+  /** Optional test ID for the fixed contextual header bar. */
+  readonly testId?: string;
+}
+
+const compactIconButtonClass =
+  "relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-white text-ink shadow-[var(--shadow-btn-sm)] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation before:absolute before:-inset-1 before:content-['']";
+
+function getScrollBehavior(): ScrollBehavior {
+  if (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return "auto";
+  }
+  return "smooth";
+}
+
+/**
+ * Mobile-only (`md:hidden`) contextual scroll header implementing iOS-style
+ * large-title collapse. Wraps the page's inline top header and reveals a slim,
+ * safe-area-aware cream bar (`bg-surface border-b-2 border-ink`) once the inline
+ * header scrolls completely out of the viewport.
+ */
+export function MobileScrollHeader({
+  children,
+  title,
+  subtitle,
+  leading,
+  align = "center",
+  backHref,
+  onBack,
+  backLabel = "Go back",
+  rightSlot,
+  focusTargetId,
+  focusButtonLabel = "Jump to search",
+  ariaLabel = "Page header",
+  tapToTop = true,
+  className,
+  testId = "mobile-scroll-header",
+}: MobileScrollHeaderProps) {
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setIsVisible(
+          shouldShowScrollHeader(entry.boundingClientRect.top, entry.isIntersecting),
+        );
+      },
+      { threshold: 0 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const handleScrollToTop = () => {
+    if (typeof window === "undefined") return;
+    window.scrollTo({ top: 0, behavior: getScrollBehavior() });
+  };
+
+  const handleJumpToSearch = () => {
+    if (typeof document === "undefined" || !focusTargetId) return;
+    const target = document.getElementById(focusTargetId);
+    if (target) {
+      target.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
+      if (typeof (target as HTMLElement).focus === "function") {
+        // Delay focus slightly when smooth-scrolling so iOS doesn't jump mid-animation.
+        window.setTimeout(() => {
+          (target as HTMLElement).focus({ preventScroll: true });
+        }, 180);
+      }
+      return;
+    }
+    handleScrollToTop();
+  };
+
+  const hasBack = Boolean(backHref || onBack);
+  const hasRight = Boolean(rightSlot) || Boolean(focusTargetId);
+
+  const backControl = onBack ? (
+    <button
+      type="button"
+      onClick={onBack}
+      aria-label={backLabel}
+      className={compactIconButtonClass}
+    >
+      <ChevronLeftIcon className="h-4 w-4 stroke-[2.5]" />
+    </button>
+  ) : backHref ? (
+    <Link
+      href={backHref}
+      aria-label={backLabel}
+      className={compactIconButtonClass}
+    >
+      <ChevronLeftIcon className="h-4 w-4 stroke-[2.5]" />
+    </Link>
+  ) : null;
+
+  const titleContent = (
+    <span
+      className={`flex min-w-0 items-center gap-2 ${
+        align === "center" ? "justify-center" : "justify-start"
+      }`}
+    >
+      {leading ? <span className="shrink-0 flex items-center">{leading}</span> : null}
+      <span className="min-w-0 flex flex-col leading-none">
+        <span className="font-display text-lg font-black uppercase tracking-tight text-ink truncate leading-none">
+          {title}
+        </span>
+        {subtitle ? (
+          <span className="text-[11px] font-bold text-neutral-600 truncate leading-tight mt-0.5">
+            {subtitle}
+          </span>
+        ) : null}
+      </span>
+    </span>
+  );
+
+  const barClasses =
+    `md:hidden fixed top-0 left-0 right-0 z-40 bg-surface border-b-2 border-ink ` +
+    `transition-[transform,opacity] duration-200 ease-[var(--ease-out)] ` +
+    `motion-reduce:transition-opacity motion-reduce:duration-100 ` +
+    (isVisible
+      ? "translate-y-0 opacity-100 pointer-events-auto"
+      : "-translate-y-full opacity-0 pointer-events-none motion-reduce:translate-y-0");
+
+  return (
+    <div ref={sentinelRef} className={className}>
+      {children}
+      <div
+        role="region"
+        aria-label={ariaLabel}
+        aria-hidden={!isVisible}
+        inert={!isVisible}
+        data-testid={testId}
+        data-visible={isVisible ? "true" : "false"}
+        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+        className={barClasses}
+      >
+        <div
+          className={
+            align === "center"
+              ? "mx-auto grid h-12 max-w-2xl grid-cols-[minmax(40px,auto)_minmax(0,1fr)_minmax(40px,auto)] items-center gap-2 px-3"
+              : "mx-auto flex h-12 max-w-2xl items-center justify-between gap-2 px-3"
+          }
+        >
+          {align === "center" ? (
+            <>
+              <div className="flex items-center justify-start">
+                {backControl}
+              </div>
+
+              <div className="min-w-0 flex items-center justify-center">
+                {tapToTop ? (
+                  <button
+                    type="button"
+                    onClick={handleScrollToTop}
+                    aria-label="Scroll to top"
+                    className="inline-flex min-h-11 max-w-full items-center justify-center px-1 text-center cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation rounded-lg active:opacity-70 transition-opacity"
+                  >
+                    {titleContent}
+                  </button>
+                ) : (
+                  <div className="min-w-0 max-w-full px-1">{titleContent}</div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end">
+                {rightSlot ??
+                  (focusTargetId ? (
+                    <button
+                      type="button"
+                      onClick={handleJumpToSearch}
+                      aria-label={focusButtonLabel}
+                      className={compactIconButtonClass}
+                    >
+                      <SearchIcon className="h-4 w-4 stroke-[2.5]" />
+                    </button>
+                  ) : null)}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="min-w-0 flex items-center gap-2">
+                {hasBack ? backControl : null}
+                {tapToTop ? (
+                  <button
+                    type="button"
+                    onClick={handleScrollToTop}
+                    aria-label="Scroll to top"
+                    className="inline-flex min-h-11 max-w-full items-center text-left cursor-pointer select-none [-webkit-touch-callout:none] touch-manipulation rounded-lg active:opacity-70 transition-opacity"
+                  >
+                    {titleContent}
+                  </button>
+                ) : (
+                  <div className="min-w-0 max-w-full">{titleContent}</div>
+                )}
+              </div>
+
+              {hasRight ? (
+                <div className="flex shrink-0 items-center justify-end">
+                  {rightSlot ??
+                    (focusTargetId ? (
+                      <button
+                        type="button"
+                        onClick={handleJumpToSearch}
+                        aria-label={focusButtonLabel}
+                        className={compactIconButtonClass}
+                      >
+                        <SearchIcon className="h-4 w-4 stroke-[2.5]" />
+                      </button>
+                    ) : null)}
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Compact status pill designed for the `rightSlot` of `MobileScrollHeader`
+ * (e.g. Live session count, Poll status, Weekly training progress).
+ */
+export function MobileScrollStatusPill({
+  label,
+  tone = "neutral",
+  href,
+}: {
+  readonly label: string;
+  readonly tone?: "live" | "accent" | "confirmed" | "neutral";
+  readonly href?: string;
+}) {
+  const toneClasses =
+    tone === "accent"
+      ? "bg-accent text-ink"
+      : tone === "confirmed"
+        ? "bg-emerald/20 text-ink"
+        : tone === "live"
+          ? "bg-white text-ink"
+          : "bg-neutral-100 text-neutral-700";
+
+  const interactiveClasses = href
+    ? "shadow-[var(--shadow-btn-sm)] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[var(--shadow-btn-pressed)] transition-[transform,background-color,box-shadow] cursor-pointer"
+    : "";
+
+  const pillClasses = `inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-2.5 py-0.5 text-xs font-black whitespace-nowrap select-none touch-manipulation ${toneClasses} ${interactiveClasses}`;
+
+  const content = (
+    <>
+      {tone === "live" ? (
+        <span
+          aria-hidden="true"
+          className="h-2 w-2 rounded-full bg-emerald border border-ink shrink-0"
+        />
+      ) : null}
+      <span className="font-mono">{label}</span>
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link href={href} className={pillClasses}>
+        {content}
+      </Link>
+    );
+  }
+
+  return <span className={pillClasses}>{content}</span>;
+}
