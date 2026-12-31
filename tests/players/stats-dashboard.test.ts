@@ -90,13 +90,13 @@ describe("computePersonalStatsDashboard", () => {
     expect(r7.partnerRecords).toHaveLength(1);
     expect(r7.partnerRecords[0]?.username).toBe("alex");
 
-    // 30D: 2W-1L (66.7%), no prior 30d data -> falls back to within-window split (first 1 vs last 2)
+    // 30D: 2W-1L (66.7%), no prior 30d data -> trends are strictly null
     const r30 = dashboard.ranges["30d"];
     expect(r30.gamesPlayed).toBe(3);
     expect(r30.winRate).toBe(66.7);
-    expect(r30.winRateTrend).toBe(100); // last 2 (100%) - first 1 (0%)
-    expect(r30.avgOpponentDuprTrend).toBe(0.2); // 3.70 - 3.50
-    expect(r30.avgMarginTrend).toBe(6.5); // 4.5 - (-2)
+    expect(r30.winRateTrend).toBeNull();
+    expect(r30.avgOpponentDuprTrend).toBeNull();
+    expect(r30.avgMarginTrend).toBeNull();
     expect(r30.recentResults).toEqual(["L", "W", "W"]);
     expect(r30.partnerRecords.map((p) => p.username)).toEqual(["alex", "sam"]);
 

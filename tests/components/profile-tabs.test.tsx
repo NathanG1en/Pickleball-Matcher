@@ -101,8 +101,8 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(html).toContain("75%");
     expect(html).toContain("3W–1L");
     expect(html).toContain("Win Rate");
-    expect(html).toContain("Opponent Rating");
-    expect(html).toContain("Point Diff");
+    expect(html).toContain("Avg Opp Rating");
+    expect(html).toContain("Avg Point Diff");
     expect(html).toContain("Performance vs. Rating");
     expect(html).toContain("vs. Stronger");
     expect(html).toContain("Close Games (≤2 pts)");

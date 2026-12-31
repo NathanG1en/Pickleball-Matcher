@@ -61,13 +61,22 @@ function InlineTrend({
   decimals = 1,
   suffix = "",
   compact = false,
+  showEmptyDash = false,
 }: {
   readonly value: number | null;
   readonly decimals?: number;
   readonly suffix?: string;
   readonly compact?: boolean;
+  readonly showEmptyDash?: boolean;
 }) {
-  if (value === null) return null;
+  if (value === null) {
+    if (!showEmptyDash) return null;
+    return (
+      <p className="font-mono text-xs font-semibold leading-tight text-neutral-600">
+        —
+      </p>
+    );
+  }
   const magnitude = compact
     ? formatCompactNumber(value, decimals)
     : Math.abs(value).toFixed(decimals);
@@ -176,7 +185,13 @@ export function PersonalStatsDashboard({
                 <p className="text-3xl font-black text-black tabular-nums leading-none">
                   {stats.winRate !== null ? `${stats.winRate}%` : "—"}
                 </p>
-                <InlineTrend value={stats.winRateTrend} decimals={1} suffix="%" compact />
+                <InlineTrend
+                  value={stats.winRateTrend}
+                  decimals={1}
+                  suffix="%"
+                  compact
+                  showEmptyDash={selectedRange !== "all"}
+                />
               </div>
               <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
                 {stats.wins}W–{stats.losses}L
@@ -184,17 +199,17 @@ export function PersonalStatsDashboard({
             </div>
           </DividedListRow>
 
-          {/* Row 2: 2-column Opponent Rating & Point Diff */}
+          {/* Row 2: 2-column Avg Opp Rating & Avg Point Diff */}
           <DividedListRow className="grid grid-cols-2 divide-x-2 divide-neutral-100">
             <div className="pr-4 space-y-1 min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                Opponent Rating
+                Avg Opp Rating
               </p>
               <p className="text-2xl font-black text-black tabular-nums leading-none">
                 {stats.avgOpponentDupr !== null ? stats.avgOpponentDupr.toFixed(2) : "—"}
               </p>
-              {stats.avgOpponentDuprTrend !== null ? (
-                <InlineTrend value={stats.avgOpponentDuprTrend} decimals={2} />
+              {selectedRange !== "all" ? (
+                <InlineTrend value={stats.avgOpponentDuprTrend} decimals={2} showEmptyDash />
               ) : (
                 <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
                   {stats.avgOpponentDupr !== null ? "DUPR avg" : "No rated"}
@@ -204,13 +219,19 @@ export function PersonalStatsDashboard({
 
             <div className="pl-4 space-y-1 min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                Point Diff
+                Avg Point Diff
               </p>
               <p className="text-2xl font-black text-black tabular-nums leading-none">
                 {stats.avgMargin !== null ? formatSigned(stats.avgMargin, 1) : "—"}
               </p>
-              {stats.avgMarginTrend !== null ? (
-                <InlineTrend value={stats.avgMarginTrend} decimals={1} suffix=" pts" compact />
+              {selectedRange !== "all" ? (
+                <InlineTrend
+                  value={stats.avgMarginTrend}
+                  decimals={1}
+                  suffix=" pts"
+                  compact
+                  showEmptyDash
+                />
               ) : (
                 stats.avgScoreFor !== null &&
                 stats.avgScoreAgainst !== null && (
