@@ -8,7 +8,6 @@ import {
   PlayerProfileHeader,
 } from "@/components/players/player-profile-controls";
 import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner";
-import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { PlayerActivityView } from "@/components/players/player-activity-view";
 import {
@@ -161,7 +160,7 @@ export default async function PlayerPublicProfilePage({
   });
 
   // Load history, chemistry, and owner-only cards only when visibility permits (#331).
-  const [history, bestPartner, viewerSynergy, practiceProfile, connectedApps] = await Promise.all([
+  const [history, bestPartner, viewerSynergy, connectedApps] = await Promise.all([
     canViewActivities || canViewRatingStats
       ? repository.listPlayerSessionHistory(targetAccount.id)
       : Promise.resolve([]),
@@ -169,7 +168,6 @@ export default async function PlayerPublicProfilePage({
     canViewChemistry && !isOwner
       ? repository.getPairSynergy(viewerAccountId, targetAccount.id)
       : Promise.resolve(null),
-    isOwner ? loadPracticeProfile(targetAccount.id) : Promise.resolve(null),
     isOwner ? loadConnectedApps(targetAccount.id) : Promise.resolve(null),
   ]);
 
@@ -284,11 +282,6 @@ export default async function PlayerPublicProfilePage({
           <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
           <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
         </section>
-      )}
-      {isOwner && practiceProfile && (
-        <div className="lg:col-span-12">
-          <PracticeProfileCard profile={practiceProfile} />
-        </div>
       )}
     </div>
   );

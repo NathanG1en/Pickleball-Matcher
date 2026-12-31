@@ -3,7 +3,6 @@ import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/act
 import { loadConnectedApps } from "@/app/actions/connecting-player";
 import { PlayerProfileHeader } from "@/components/players/player-profile-controls";
 import { RecoveryEmailBanner } from "@/components/players/recovery-email-banner";
-import { PracticeProfileCard, loadPracticeProfile } from "@/components/players/practice-profile-card";
 import { ScoreHistoryChart } from "@/components/players/score-history-chart";
 import { PlayerActivityView } from "@/components/players/player-activity-view";
 import { ProfileTabs } from "@/components/players/profile-tabs";
@@ -36,12 +35,11 @@ export default async function PlayerProfilePage({
   const defaultTab = parseProfileTab(resolvedSearchParams.tab);
 
   const repository = getActionRepository();
-  const [account, history, groups, bestPartner, practiceProfile, connectedApps] = await Promise.all([
+  const [account, history, groups, bestPartner, connectedApps] = await Promise.all([
     repository.getPlayerAccount(accountId),
     repository.listPlayerSessionHistory(accountId),
     repository.listAccountGroups(accountId),
     repository.getBestPartner(accountId),
-    loadPracticeProfile(accountId),
     loadConnectedApps(accountId),
   ]);
   if (!account) redirect("/player-login");
@@ -106,10 +104,6 @@ export default async function PlayerProfilePage({
 
       <div className="lg:col-span-5">
         <PersonalStatsDashboard data={dashboard} />
-      </div>
-
-      <div className="lg:col-span-12">
-        <PracticeProfileCard profile={practiceProfile} />
       </div>
     </div>
   );

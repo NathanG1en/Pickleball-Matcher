@@ -25,12 +25,22 @@ export function TrainingHubTabs({
       searchParams.get("format"),
   );
 
-  const [activeTab, setActiveTab] = useState<TrainingHubTab>(() => {
-    if (urlTab === "library" || (urlTab !== "training" && hasLibraryFilter)) {
-      return "library";
+  const searchKey = searchParams.toString();
+  const derivedTab: TrainingHubTab =
+    urlTab === "library" || (urlTab !== "training" && hasLibraryFilter)
+      ? "library"
+      : "training";
+  const [prevSearchKey, setPrevSearchKey] = useState(searchKey);
+  const [activeTab, setActiveTab] = useState<TrainingHubTab>(derivedTab);
+
+  if (searchKey !== prevSearchKey) {
+    setPrevSearchKey(searchKey);
+    if (hasLibraryFilter && urlTab !== "training") {
+      setActiveTab("library");
+    } else if (urlTab === "training" || urlTab === "library") {
+      setActiveTab(urlTab);
     }
-    return "training";
-  });
+  }
 
   const handleSelectTab = (tab: TrainingHubTab) => {
     setActiveTab(tab);
