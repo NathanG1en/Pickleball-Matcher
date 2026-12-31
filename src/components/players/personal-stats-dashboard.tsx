@@ -59,12 +59,12 @@ function formatRecord(wins: number, losses: number): string {
 function InlineTrend({
   value,
   decimals = 1,
-  unit = "",
+  suffix = "",
   compact = false,
 }: {
   readonly value: number | null;
   readonly decimals?: number;
-  readonly unit?: string;
+  readonly suffix?: string;
   readonly compact?: boolean;
 }) {
   if (value === null || value === 0) return null;
@@ -72,7 +72,6 @@ function InlineTrend({
   const magnitude = compact
     ? formatCompactNumber(value, decimals)
     : Math.abs(value).toFixed(decimals);
-  const unitSuffix = unit ? ` ${unit}` : "";
   return (
     <p
       className={`font-mono text-xs font-bold leading-tight ${
@@ -80,7 +79,7 @@ function InlineTrend({
       }`}
     >
       {positive ? "↑" : "↓"} {magnitude}
-      {unitSuffix} vs. prior
+      {suffix}
     </p>
   );
 }
@@ -102,7 +101,7 @@ function RatingPerformanceBadge({ delta }: { readonly delta: number }) {
   }
   return (
     <span className="font-mono text-xs font-semibold text-neutral-600">
-      On par with rating
+      On par
     </span>
   );
 }
@@ -160,36 +159,29 @@ export function PersonalStatsDashboard({
           </div>
         ) : (
           <div className="divide-y divide-divider">
-            {/* Row 1: Full-width hero Win Percentage */}
+            {/* Row 1: Full-width hero Win Rate */}
             <div className="py-4 space-y-1.5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                Win Percentage
+                Win Rate
               </p>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <p className="text-3xl font-black text-black tabular-nums leading-none">
-                  {stats.winRate !== null ? `${stats.winRate}%` : "—"}
-                </p>
+                <div className="flex items-baseline gap-2.5">
+                  <p className="text-3xl font-black text-black tabular-nums leading-none">
+                    {stats.winRate !== null ? `${stats.winRate}%` : "—"}
+                  </p>
+                  <InlineTrend value={stats.winRateTrend} decimals={1} suffix="%" compact />
+                </div>
                 <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
                   {formatRecord(stats.wins, stats.losses)}
                 </p>
               </div>
-              {stats.winRateTrend !== null && stats.winRateTrend !== 0 && (
-                <p
-                  className={`font-mono text-xs font-bold leading-tight ${
-                    stats.winRateTrend > 0 ? "text-emerald-700" : "text-rose-700"
-                  }`}
-                >
-                  {stats.winRateTrend > 0 ? "↑" : "↓"}{" "}
-                  {formatCompactNumber(stats.winRateTrend, 1)} percentage points vs. previous period
-                </p>
-              )}
             </div>
 
-            {/* Row 2: 2-column Opponent Rating & Point Differential */}
+            {/* Row 2: 2-column Opponent Rating & Point Diff */}
             <div className="grid grid-cols-2 divide-x divide-divider py-4">
               <div className="pr-4 space-y-1 min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                  Average Opponent Rating
+                  Opponent Rating
                 </p>
                 <p className="text-2xl font-black text-black tabular-nums leading-none">
                   {stats.avgOpponentDupr !== null ? stats.avgOpponentDupr.toFixed(2) : "—"}
@@ -198,25 +190,25 @@ export function PersonalStatsDashboard({
                   <InlineTrend value={stats.avgOpponentDuprTrend} decimals={2} />
                 ) : (
                   <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                    {stats.avgOpponentDupr !== null ? "DUPR average" : "No rated games"}
+                    {stats.avgOpponentDupr !== null ? "DUPR avg" : "No rated"}
                   </p>
                 )}
               </div>
 
               <div className="pl-4 space-y-1 min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                  Average Point Differential
+                  Point Diff
                 </p>
                 <p className="text-2xl font-black text-black tabular-nums leading-none">
                   {stats.avgMargin !== null ? formatSigned(stats.avgMargin, 1) : "—"}
                 </p>
                 {stats.avgMarginTrend !== null && stats.avgMarginTrend !== 0 ? (
-                  <InlineTrend value={stats.avgMarginTrend} decimals={1} unit="pts" compact />
+                  <InlineTrend value={stats.avgMarginTrend} decimals={1} suffix=" pts" compact />
                 ) : (
                   stats.avgScoreFor !== null &&
                   stats.avgScoreAgainst !== null && (
                     <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
-                      {stats.avgScoreFor}–{stats.avgScoreAgainst} avg score
+                      {stats.avgScoreFor}–{stats.avgScoreAgainst} avg
                     </p>
                   )
                 )}
@@ -240,16 +232,16 @@ export function PersonalStatsDashboard({
               </div>
               <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
                 {stats.ratedWinRate !== null && stats.expectedWinRate !== null
-                  ? `Won ${stats.ratedWinRate}% · ratings predicted ${stats.expectedWinRate}%`
+                  ? `Won ${stats.ratedWinRate}% · predicted ${stats.expectedWinRate}%`
                   : "No rated games"}
               </p>
             </div>
 
-            {/* Row 4: 2-column Against Stronger Players & Close Games */}
+            {/* Row 4: 2-column vs. Stronger & Close Games */}
             <div className="grid grid-cols-2 divide-x divide-divider py-4">
               <div className="pr-4 space-y-1 min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                  Against Stronger Players
+                  vs. Stronger
                 </p>
                 <p className="text-2xl font-black text-black tabular-nums leading-none">
                   {stats.underdogWinRate !== null ? `${stats.underdogWinRate}%` : "—"}
@@ -257,7 +249,7 @@ export function PersonalStatsDashboard({
                 <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
                   {underdogTotal > 0
                     ? formatRecord(stats.underdogWins, stats.underdogLosses)
-                    : "No games yet"}
+                    : "None yet"}
                 </p>
               </div>
 
@@ -271,15 +263,15 @@ export function PersonalStatsDashboard({
                 <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
                   {closeTotal > 0
                     ? formatRecord(stats.closeWins, stats.closeLosses)
-                    : "No close games"}
+                    : "None yet"}
                 </p>
               </div>
             </div>
 
-            {/* Row 5: Full-width Playing Streak */}
+            {/* Row 5: Full-width Play Streak */}
             <div className="py-4 space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                Playing Streak
+                Play Streak
               </p>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <p className="text-2xl font-black text-black tabular-nums leading-none">
@@ -291,8 +283,8 @@ export function PersonalStatsDashboard({
                 </p>
                 <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
                   {stats.sessionsPlayed > 0
-                    ? `${stats.sessionsPlayed} ${sessionLabel} · ${stats.gamesPlayed} ${gameLabel} played`
-                    : `${stats.gamesPlayed} ${gameLabel} played`}
+                    ? `${stats.sessionsPlayed} ${sessionLabel} · ${stats.gamesPlayed} ${gameLabel}`
+                    : `${stats.gamesPlayed} ${gameLabel}`}
                 </p>
               </div>
             </div>
