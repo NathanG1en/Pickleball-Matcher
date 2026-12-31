@@ -117,10 +117,10 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
       tabId === activeTabId
         ? resetTabPath(current, tabId)
         : recordActiveTabPath(
-            current,
-            activeTabId,
-            `${window.location.pathname}${window.location.search}`,
-          );
+          current,
+          activeTabId,
+          `${window.location.pathname}${window.location.search}`,
+        );
     if (next !== current) {
       saveRememberedTabPaths(next);
     }
@@ -143,42 +143,42 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
     icon: typeof HomeIcon;
     active: boolean;
   }> = [
-    {
-      id: "home",
-      label: "Home",
-      href: resolveTabHref("home", activeTabId, rememberedPaths),
-      icon: HomeIcon,
-      active: isHomeActive,
-    },
-    {
-      id: "groups",
-      label: "Groups",
-      href: resolveTabHref("groups", activeTabId, rememberedPaths),
-      icon: UsersIcon,
-      active: isGroupsActive,
-    },
-    {
-      id: "players",
-      label: "Players",
-      href: resolveTabHref("players", activeTabId, rememberedPaths),
-      icon: SearchIcon,
-      active: isPlayersActive,
-    },
-    {
-      id: "training",
-      label: "Training",
-      href: resolveTabHref("training", activeTabId, rememberedPaths),
-      icon: TargetIcon,
-      active: isTrainingActive,
-    },
-    {
-      id: "profile",
-      label: "Profile",
-      href: resolveTabHref("profile", activeTabId, rememberedPaths),
-      icon: UserIcon,
-      active: isProfileActive,
-    },
-  ];
+      {
+        id: "home",
+        label: "Home",
+        href: resolveTabHref("home", activeTabId, rememberedPaths),
+        icon: HomeIcon,
+        active: isHomeActive,
+      },
+      {
+        id: "groups",
+        label: "Groups",
+        href: resolveTabHref("groups", activeTabId, rememberedPaths),
+        icon: UsersIcon,
+        active: isGroupsActive,
+      },
+      {
+        id: "players",
+        label: "Players",
+        href: resolveTabHref("players", activeTabId, rememberedPaths),
+        icon: SearchIcon,
+        active: isPlayersActive,
+      },
+      {
+        id: "training",
+        label: "Training",
+        href: resolveTabHref("training", activeTabId, rememberedPaths),
+        icon: TargetIcon,
+        active: isTrainingActive,
+      },
+      {
+        id: "profile",
+        label: "Profile",
+        href: resolveTabHref("profile", activeTabId, rememberedPaths),
+        icon: UserIcon,
+        active: isProfileActive,
+      },
+    ];
 
   return (
     <>
@@ -223,11 +223,10 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   data-tour={`nav-${item.id}`}
                   aria-current={item.active ? "page" : undefined}
                   onClick={() => handleTabClick(item.id)}
-                  className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                    item.active
-                      ? "bg-black text-accent border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                      : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
-                  }`}
+                  className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${item.active
+                    ? "bg-black text-accent border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                    : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
+                    }`}
                 >
                   {item.label}
                 </IntentPrefetchLink>
@@ -245,11 +244,10 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   aria-current={isProfileActive ? "page" : undefined}
                   aria-label={`Profile for @${playerAccount.username}`}
                   onClick={() => handleTabClick("profile")}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                    isProfileActive
-                      ? "bg-black text-accent border-black shadow-[2px_2px_0px_0px_#000]"
-                      : "bg-white hover:bg-neutral-50 text-black border-black shadow-[2px_2px_0px_0px_#000]"
-                  }`}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${isProfileActive
+                    ? "bg-black text-accent border-black shadow-[2px_2px_0px_0px_#000]"
+                    : "bg-white hover:bg-neutral-50 text-black border-black shadow-[2px_2px_0px_0px_#000]"
+                    }`}
                 >
                   <span
                     className={`w-6 h-6 rounded-full ${getAvatarBgClass(
@@ -372,25 +370,22 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   aria-label={item.label}
                   aria-current={item.active ? "page" : undefined}
                   onClick={() => handleTabClick(item.id)}
-                  className={`flex flex-col items-center justify-center min-w-0 py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${
-                    item.active
-                      ? "text-black"
-                      : "text-neutral-500 hover:text-black"
-                  }`}
+                  className={`flex flex-col items-center justify-center min-w-0 py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${item.active
+                    ? "text-black"
+                    : "text-neutral-500 hover:text-black"
+                    }`}
                 >
                   <span
-                    className={`w-9 h-7 standalone:w-11 standalone:h-8 rounded-lg flex items-center justify-center transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
-                      item.active
-                        ? "bg-accent text-black border border-black shadow-[1px_1px_0px_0px_#000]"
-                        : "text-neutral-500"
-                    }`}
+                    className={`w-9 h-7 standalone:w-11 standalone:h-8 rounded-lg flex items-center justify-center transition-[transform,background-color,box-shadow,border-color,color,opacity] ${item.active
+                      ? "bg-accent text-black border border-black shadow-[1px_1px_0px_0px_#000]"
+                      : "text-neutral-500"
+                      }`}
                   >
                     <Icon className="w-4 h-4 standalone:w-[18px] standalone:h-[18px] stroke-[2.2]" />
                   </span>
                   <span
-                    className={`max-w-full truncate text-[11px] mt-0.5 leading-tight ${
-                      item.active ? "font-bold text-black" : "font-medium text-neutral-500"
-                    }`}
+                    className={`max-w-full truncate text-[11px] mt-0.5 leading-tight ${item.active ? "font-bold text-black" : "font-medium text-neutral-500"
+                      }`}
                   >
                     {item.label}
                   </span>

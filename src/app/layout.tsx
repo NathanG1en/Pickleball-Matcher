@@ -12,6 +12,7 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "@fontsource/jetbrains-mono/800.css";
+import "@fontsource/bricolage-grotesque/800.css";
 import {
   AppNavigationShell,
   NavigationBarFallback,

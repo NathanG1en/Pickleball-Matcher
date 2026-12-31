@@ -59,8 +59,8 @@ describe("HomePage authentication states", () => {
     storageMock.clear();
     Object.defineProperty(globalThis, "window", {
       value: {
-        addEventListener: () => {},
-        removeEventListener: () => {},
+        addEventListener: () => { },
+        removeEventListener: () => { },
         dispatchEvent: () => true,
         localStorage: storageMock,
       },

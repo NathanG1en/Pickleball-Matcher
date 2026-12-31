@@ -32,9 +32,6 @@ export function AuthSplitLayout({
           <h1 className="font-display text-4xl font-black uppercase tracking-tight leading-none text-black">
             {title}
           </h1>
-          <p className="text-sm font-bold text-neutral-700">
-            Fair rounds. Fresh partners.
-          </p>
         </header>
 
         {children}

@@ -83,10 +83,10 @@ async function loadHomeGroups(
         name,
         liveSession: active
           ? {
-              id: active.id,
-              roundNumber: active.currentRoundNumber,
-              type: active.type === "open_play" ? "open_play" : "regular",
-            }
+            id: active.id,
+            roundNumber: active.currentRoundNumber,
+            type: active.type === "open_play" ? "open_play" : "regular",
+          }
           : null,
       };
     }),
