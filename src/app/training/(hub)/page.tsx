@@ -426,7 +426,7 @@ export default async function TrainingHubPage({
                   data-testid="practice-totals"
                   className="bg-surface border-2 border-black rounded-2xl p-5"
                 >
-                  <h2 id="practice-totals-heading" className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight mb-3 sm:mb-4">
+                  <h2 id="practice-totals-heading" className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight mb-3 sm:mb-4">
                     All-time practice
                   </h2>
                   <dl className="grid grid-cols-2 gap-y-5 md:flex md:flex-nowrap">
