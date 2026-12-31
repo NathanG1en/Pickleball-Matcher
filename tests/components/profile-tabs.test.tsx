@@ -35,6 +35,16 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(html).toContain('aria-selected="true" aria-controls="profile-panel-insights"');
     expect(html).toContain('id="profile-panel-insights" role="tabpanel" aria-labelledby="profile-tab-insights" class="block');
     expect(html).toContain('id="profile-panel-overview" role="tabpanel" aria-labelledby="profile-tab-overview" class="hidden"');
+
+    // Verify tab order: Overview -> Activity -> Insights -> Matchups
+    const overviewIdx = html.indexOf('id="profile-tab-overview"');
+    const activityIdx = html.indexOf('id="profile-tab-activity"');
+    const insightsIdx = html.indexOf('id="profile-tab-insights"');
+    const matchupsIdx = html.indexOf('id="profile-tab-matchups"');
+    expect(overviewIdx).toBeGreaterThan(-1);
+    expect(activityIdx).toBeGreaterThan(overviewIdx);
+    expect(insightsIdx).toBeGreaterThan(activityIdx);
+    expect(matchupsIdx).toBeGreaterThan(insightsIdx);
   });
 
   it("renders PartnersInsightsSection without static dropshadows", () => {
