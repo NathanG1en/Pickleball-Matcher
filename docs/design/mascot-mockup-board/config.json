@@ -2,6 +2,7 @@
   "title": "Relly Mascot Mockup Board",
   "storageKey": "relly_mascot_mockup_board_v1",
   "screenshotsBasePath": "../../screenshots/pages",
+  "mobileScreenshotsBasePath": "../../screenshots/pages/mobile",
   "screenshotExtension": ".webp",
   "mascotsBasePath": "../../../public/mascot-svg",
   "mascotExtension": ".svg",

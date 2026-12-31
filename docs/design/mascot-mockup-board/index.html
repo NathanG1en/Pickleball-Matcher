@@ -208,6 +208,26 @@
     border-radius: 16px;
     overflow: hidden;
     user-select: none;
+    transition: max-width 0.15s ease;
+  }
+  .canvas-frame.mobile-view {
+    max-width: 410px;
+    border-radius: 28px;
+  }
+  .viewport-toggle {
+    display: inline-flex;
+    border: var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .viewport-toggle button {
+    border: none;
+    border-radius: 0;
+    padding: 6px 10px;
+  }
+  .viewport-toggle button + button {
+    border-left: var(--border);
   }
   .canvas-frame img.screenshot {
     display: block;
@@ -351,6 +371,10 @@
       <span id="brand-title">Relly Mascot Mockup Board</span>
     </div>
     <div class="toolbar">
+      <div class="viewport-toggle" role="group" aria-label="Viewport">
+        <button id="btn-vp-desktop" class="active">Desktop</button>
+        <button id="btn-vp-mobile">Mobile</button>
+      </div>
       <button id="btn-before-after" title="Toggle Before / After (Space)">Before / After: Mockup</button>
       <button id="btn-guides" class="active" title="Show drag outlines & pose labels">Guides: On</button>
       <button id="btn-add" class="primary">+ Add Mascot</button>
@@ -399,8 +423,24 @@ let state = null;
 let currentPageId = null;
 let selectedPlacementId = null;
 let currentFilter = "all";
+let currentViewport = "desktop";
 let showMockup = true;
 let showGuides = true;
+
+function getPagePlacements(page) {
+  if (!page) return [];
+  if (currentViewport === "mobile") {
+    if (!Array.isArray(page.mobilePlacements)) page.mobilePlacements = [];
+    return page.mobilePlacements;
+  }
+  if (!Array.isArray(page.placements)) page.placements = [];
+  return page.placements;
+}
+
+function setPagePlacements(page, list) {
+  if (currentViewport === "mobile") page.mobilePlacements = list;
+  else page.placements = list;
+}
 
 function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
@@ -419,6 +459,12 @@ function mascotUrl(pose) {
 }
 
 function screenshotUrl(page) {
+  if (currentViewport === "mobile") {
+    if (page.mobileScreenshot) return page.mobileScreenshot;
+    const base = (baseConfig.mobileScreenshotsBasePath || "../../screenshots/pages/mobile").replace(/\/$/, "");
+    const ext = baseConfig.screenshotExtension || ".webp";
+    return base + "/" + page.id + ext;
+  }
   if (page.screenshot) return page.screenshot;
   const base = (baseConfig.screenshotsBasePath || "../../screenshots/pages").replace(/\/$/, "");
   const ext = baseConfig.screenshotExtension || ".webp";
@@ -439,13 +485,21 @@ function loadStateFromStorage(cfg) {
         return {
           pages: cfg.pages.map(p => {
             const saved = savedById.get(p.id);
-            return saved ? { ...clone(p), placements: clone(saved.placements || []) } : clone(p);
+            return saved
+              ? {
+                  ...clone(p),
+                  placements: clone(saved.placements || []),
+                  mobilePlacements: clone(saved.mobilePlacements || p.mobilePlacements || []),
+                }
+              : { ...clone(p), mobilePlacements: clone(p.mobilePlacements || []) };
           }),
         };
       }
     }
   } catch {}
-  return { pages: clone(cfg.pages) };
+  return {
+    pages: cfg.pages.map(p => ({ ...clone(p), mobilePlacements: clone(p.mobilePlacements || []) })),
+  };
 }
 
 function saveState() {
@@ -459,7 +513,7 @@ function getCurrentPage() {
 function getSelectedPlacement() {
   const page = getCurrentPage();
   if (!page) return null;
-  return page.placements.find(pl => pl.id === selectedPlacementId) || null;
+  return getPagePlacements(page).find(pl => pl.id === selectedPlacementId) || null;
 }
 
 function renderSidebar() {
@@ -469,7 +523,8 @@ function renderSidebar() {
 
   const groups = new Map();
   for (const page of state.pages) {
-    if (currentFilter === "suggested" && page.placements.length === 0) continue;
+    const activeCount = getPagePlacements(page).length;
+    if (currentFilter === "suggested" && activeCount === 0 && (page.placements || []).length === 0) continue;
     if (currentFilter === "live" && !page.alreadyHasMascot) continue;
     const g = page.group || "Pages";
     if (!groups.has(g)) groups.set(g, []);
@@ -487,7 +542,7 @@ function renderSidebar() {
       btn.className = "page-item" + (page.id === currentPageId ? " selected" : "");
       btn.onclick = () => {
         currentPageId = page.id;
-        selectedPlacementId = page.placements[0]?.id || null;
+        selectedPlacementId = getPagePlacements(page)[0]?.id || null;
         renderAll();
       };
       const meta = document.createElement("div");
@@ -502,10 +557,11 @@ function renderSidebar() {
       meta.appendChild(routeSpan);
       btn.appendChild(meta);
 
-      if (page.placements.length > 0) {
+      const count = getPagePlacements(page).length;
+      if (count > 0) {
         const b = document.createElement("span");
         b.className = "badge count";
-        b.textContent = "+" + page.placements.length;
+        b.textContent = "+" + count;
         btn.appendChild(b);
       } else if (page.alreadyHasMascot) {
         const b = document.createElement("span");
@@ -539,11 +595,12 @@ function renderStage() {
   const frame = document.getElementById("canvas-frame");
   frame.classList.toggle("hide-overlays", !showMockup);
   frame.classList.toggle("hide-guides", !showGuides);
+  frame.classList.toggle("mobile-view", currentViewport === "mobile");
 
   const layer = document.getElementById("overlay-layer");
   layer.innerHTML = "";
 
-  for (const pl of page.placements) {
+  for (const pl of getPagePlacements(page)) {
     const node = document.createElement("div");
     node.className = "mascot-node" + (pl.id === selectedPlacementId ? " selected" : "");
     node.style.left = pl.x + "%";
@@ -628,13 +685,32 @@ function renderInspector() {
   const pl = getSelectedPlacement();
 
   if (!pl) {
+    const activeList = getPagePlacements(page);
+    const canCloneDesktop = currentViewport === "mobile" && activeList.length === 0 && (page?.placements?.length || 0) > 0;
     box.innerHTML =
-      "<h3>Selected Mascot</h3>" +
+      "<h3>Selected Mascot (" + (currentViewport === "mobile" ? "Mobile" : "Desktop") + ")</h3>" +
       '<div class="empty-inspector">' +
-      (page && page.placements.length === 0
-        ? "No proposed mascot on this page yet. Click <strong>+ Add Mascot</strong> or any pose above to place Relly here."
+      (activeList.length === 0
+        ? "No proposed mascot on this " + currentViewport + " view yet. Click <strong>+ Add Mascot</strong> or any pose above to place Relly here."
         : "Click a mascot on the screenshot to move, resize, rotate, or swap its pose.") +
+      (canCloneDesktop
+        ? '<div style="margin-top:10px"><button id="ctrl-clone-desktop" class="primary" style="width:100%">Clone Desktop Poses to Mobile</button></div>'
+        : "") +
       "</div>";
+    const cloneBtn = document.getElementById("ctrl-clone-desktop");
+    if (cloneBtn) {
+      cloneBtn.onclick = () => {
+        page.mobilePlacements = page.placements.map((item, idx) => ({
+          ...clone(item),
+          id: "m_" + Date.now() + "_" + idx,
+          size: Math.max(48, Math.round(item.size * 0.75)),
+        }));
+        selectedPlacementId = page.mobilePlacements[0]?.id || null;
+        saveState();
+        renderAll();
+        showToast("Cloned desktop poses to mobile view");
+      };
+    }
     return;
   }
 
@@ -692,8 +768,9 @@ function renderInspector() {
     renderAll();
   };
   document.getElementById("ctrl-del").onclick = () => {
-    page.placements = page.placements.filter(item => item.id !== pl.id);
-    selectedPlacementId = page.placements[0]?.id || null;
+    const next = getPagePlacements(page).filter(item => item.id !== pl.id);
+    setPagePlacements(page, next);
+    selectedPlacementId = next[0]?.id || null;
     saveState();
     renderAll();
   };
@@ -706,13 +783,14 @@ function renderInspector() {
 function addPlacement(pose) {
   const page = getCurrentPage();
   if (!page) return;
-  const id = "p_" + Date.now() + "_" + Math.floor(Math.random() * 999);
-  page.placements.push({
+  const id = (currentViewport === "mobile" ? "m_" : "p_") + Date.now() + "_" + Math.floor(Math.random() * 999);
+  const list = getPagePlacements(page);
+  list.push({
     id,
     pose: pose || baseConfig.poses[0] || "peek",
     x: 50,
     y: 25,
-    size: 96,
+    size: currentViewport === "mobile" ? 72 : 96,
     rotate: 0,
     flip: false,
     note: "",
@@ -729,22 +807,26 @@ function exportMarkdown() {
   const presetMap = new Map((baseConfig.sizePresets || []).map(p => [p.px, p.label]));
   const lines = ["# Approved " + (baseConfig.title || "Mascot") + " Placements", ""];
   let count = 0;
+  const formatItem = (label, pl) => {
+    count++;
+    const sizeName = presetMap.get(pl.size) || (pl.size + "px");
+    const extra = [
+      pl.rotate ? ("rotate " + pl.rotate + "deg") : "",
+      pl.flip ? "flipped" : "",
+    ].filter(Boolean).join(", ");
+    return (
+      "- **[" + label + "]** **Pose:** " + BT + pl.pose + BT + " · **Size:** " + BT + sizeName + BT + " (" + pl.size + "px) · **Pos:** (" + pl.x + "%, " + pl.y + "%)" +
+      (extra ? " · " + extra : "") +
+      (pl.note ? " — " + pl.note : "")
+    );
+  };
   for (const page of state.pages) {
-    if (page.placements.length === 0) continue;
+    const desk = page.placements || [];
+    const mob = page.mobilePlacements || [];
+    if (desk.length === 0 && mob.length === 0) continue;
     lines.push("## " + page.title + " (" + BT + page.route + BT + ")");
-    for (const pl of page.placements) {
-      count++;
-      const sizeName = presetMap.get(pl.size) || (pl.size + "px");
-      const extra = [
-        pl.rotate ? ("rotate " + pl.rotate + "deg") : "",
-        pl.flip ? "flipped" : "",
-      ].filter(Boolean).join(", ");
-      lines.push(
-        "- **Pose:** " + BT + pl.pose + BT + " · **Size:** " + BT + sizeName + BT + " (" + pl.size + "px) · **Pos:** (" + pl.x + "%, " + pl.y + "%)" +
-        (extra ? " · " + extra : "") +
-        (pl.note ? " — " + pl.note : "")
-      );
-    }
+    for (const pl of desk) lines.push(formatItem("Desktop", pl));
+    for (const pl of mob) lines.push(formatItem("Mobile", pl));
     lines.push("");
   }
   const md = lines.join("\n");
@@ -803,6 +885,16 @@ async function init() {
   }
 }
 
+function setViewport(vp) {
+  currentViewport = vp;
+  document.getElementById("btn-vp-desktop").classList.toggle("active", vp === "desktop");
+  document.getElementById("btn-vp-mobile").classList.toggle("active", vp === "mobile");
+  selectedPlacementId = getPagePlacements(getCurrentPage())[0]?.id || null;
+  renderAll();
+}
+
+document.getElementById("btn-vp-desktop").onclick = () => setViewport("desktop");
+document.getElementById("btn-vp-mobile").onclick = () => setViewport("mobile");
 document.getElementById("btn-before-after").onclick = () => {
   showMockup = !showMockup;
   document.getElementById("btn-before-after").textContent = showMockup ? "Before / After: Mockup" : "Before / After: Original";

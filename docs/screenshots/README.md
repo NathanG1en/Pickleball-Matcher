@@ -19,7 +19,7 @@ These files are linked directly from the root `README.md`. Keep the filenames be
 
 ## Full Page Gallery (`docs/screenshots/pages/`)
 
-Full-page desktop (`1280 × 800`) WebP captures of all 32 Next.js App Router pages (33 captures, including both logged-out and logged-in states of `/`).
+Full-page desktop (`1280 × 800`) WebP captures of all 32 Next.js App Router pages (33 captures, including both logged-out and logged-in states of `/`). Matching mobile (`390 × 844` @2x) captures for every page live in `docs/screenshots/pages/mobile/` using the same filenames.
 
 ### Landing & Authentication
 

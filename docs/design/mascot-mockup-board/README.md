@@ -26,6 +26,7 @@ http://localhost:4173/docs/design/mascot-mockup-board/?config=./my-experiment.js
 
 ## Features
 
+- **Desktop / Mobile toggle** in the top bar switches between desktop (`docs/screenshots/pages/*.webp`) and mobile (`docs/screenshots/pages/mobile/*.webp`, `390 × 844`) captures, with independent placements per viewport plus a **Clone Desktop Poses to Mobile** button.
 - **Drag & drop** mascots anywhere on a screenshot (`x%`, `y%` coordinates update live).
 - **Pose picker** for every SVG listed in `config.json` (`public/mascot-svg/*.svg`).
 - **Size presets** matching `RellyMascot` (`xs` 48px, `sm` 80px, `md` 112px, `lg` 144px, `xl` 176px) plus custom slider, rotation, and horizontal flip.
