@@ -9,7 +9,7 @@ import { RellyMascot } from "@/components/ui/relly-mascot";
  */
 export function HomeRecapCard({ year }: { readonly year: number }) {
   return (
-    <div className="pt-10">
+    <div className="pt-8">
       <Link
         href="/recap?from=home"
         data-testid="home-recap-card"
@@ -17,8 +17,8 @@ export function HomeRecapCard({ year }: { readonly year: number }) {
       >
         <RellyMascot
           pose="peek"
-          size="md"
-          className="absolute -top-[71px] right-4 sm:right-6 z-10"
+          size="sm"
+          className="absolute -top-16 right-4 sm:right-6 z-10"
         />
         <div className="min-w-0">
           <span className="block font-display text-2xl font-black uppercase leading-none text-black">
