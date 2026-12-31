@@ -5,7 +5,10 @@ import Link from "next/link";
 import { ActivityCalendar, ActivityViewTabs } from "@/components/ui/activity-calendar";
 import { ClientDate } from "@/components/ui/client-date-time";
 import { DividedList, DividedListRow } from "@/components/ui/divided-list";
+import { ShowMoreToggle } from "@/components/ui/show-more-toggle";
 import { ChevronRightIcon } from "@/components/ui/icons";
+
+const INITIAL_VISIBLE_SESSIONS = 4;
 import type { PlayerSessionHistoryRecord } from "@/lib/domain/types";
 
 export interface PlayerActivityViewProps {
@@ -82,6 +85,10 @@ export function PlayerActivityView({
   initialView = "list",
 }: PlayerActivityViewProps) {
   const [viewMode, setViewMode] = useState<"list" | "calendar">(initialView);
+  const [expanded, setExpanded] = useState(false);
+  const canCollapse = history.length > INITIAL_VISIBLE_SESSIONS;
+  const visibleHistory =
+    canCollapse && !expanded ? history.slice(0, INITIAL_VISIBLE_SESSIONS) : history;
 
   return (
     <section className="space-y-3 rounded-2xl border-2 border-black bg-surface p-5">
@@ -100,9 +107,21 @@ export function PlayerActivityView({
         history.length === 0 ? (
           <p className="text-sm font-bold text-neutral-600">{emptyMessage}</p>
         ) : (
-          <DividedList columns={2}>
-            {history.map((item) => renderSessionRow(item, showSessionLinks, false))}
-          </DividedList>
+          <>
+            <DividedList columns={2} id="past-sessions-list">
+              {visibleHistory.map((item) => renderSessionRow(item, showSessionLinks, false))}
+            </DividedList>
+            {canCollapse && (
+              <ShowMoreToggle
+                variant="block"
+                expanded={expanded}
+                onToggle={() => setExpanded((prev) => !prev)}
+                collapsedLabel={`Show all (${history.length})`}
+                ariaControls="past-sessions-list"
+                testId="past-sessions-toggle"
+              />
+            )}
+          </>
         )
       ) : (
         <ActivityCalendar

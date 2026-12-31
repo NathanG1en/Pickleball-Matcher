@@ -113,7 +113,7 @@ describe("ProfileTabs & Insight Cards", () => {
     expect(html).not.toContain("Recent Form");
   });
 
-  it("renders RecentResultsCard with game scores, opponents, and partner", () => {
+  it("renders RecentResultsCard with game scores, opponents, partner, and collapses past 4 games", () => {
     const html = renderToStaticMarkup(
       <RecentResultsCard
         games={[
@@ -135,17 +135,46 @@ describe("ProfileTabs & Insight Cards", () => {
             opponents: ["Jordan", "Casey"],
             partner: null,
           },
+          {
+            matchId: "m3",
+            completedAt: new Date("2026-04-16T12:00:00Z"),
+            won: true,
+            ownScore: 11,
+            oppScore: 6,
+            opponents: ["Pat", "Morgan"],
+            partner: "Alex",
+          },
+          {
+            matchId: "m4",
+            completedAt: new Date("2026-04-15T12:00:00Z"),
+            won: true,
+            ownScore: 11,
+            oppScore: 8,
+            opponents: ["Riley", "Quinn"],
+            partner: "Alex",
+          },
+          {
+            matchId: "m5",
+            completedAt: new Date("2026-04-14T12:00:00Z"),
+            won: false,
+            ownScore: 8,
+            oppScore: 11,
+            opponents: ["Hidden Opp", "Other Opp"],
+            partner: "Sam",
+          },
         ]}
       />,
     );
 
     expect(html).toContain(">Recent Results<");
-    expect(html).toContain("Last 2 · 1W–1L");
+    expect(html).not.toContain("Last 5");
     expect(html).toContain("vs. Taylor &amp; Sam");
     expect(html).toContain("w/ Alex · Apr 18");
     expect(html).toContain("11–7");
     expect(html).toContain("vs. Jordan &amp; Casey");
     expect(html).toContain("9–11");
+    expect(html).not.toContain("Hidden Opp");
+    expect(html).toContain("Show all (5)");
     expect(html).not.toContain("shadow-[");
   });
 });

@@ -28,8 +28,8 @@ The profile header card (plus the owner-only Recovery Email banner and non-owner
    - **My Groups / Groups**: Clean white bordered card listing all groups where the player is an active member or organizer, with quick links (+ "Create" and "Find groups" for owner; or "Groups Private").
 
 3. **Activity Tab (`?tab=activity`)**:
-   - **Recent Results**: Standalone full-width flat-hairline section showing up to the 8 most recent completed games (newest first) with `W`/`L` badges, scores, opponents, partner, and date.
-   - **Past Sessions**: Chronological session **List | Calendar** view (rendered as a 2-column grid in List view on desktop `lg:`) displaying date, group name, session type (Regular or Open Play), and win/loss match records, with direct links (`?from=profile`) for the owner. Displays "Past Sessions Private" if activity history is hidden.
+   - **Recent Results**: Standalone full-width flat-hairline section showing up to the 8 most recent completed games (newest first, collapsed to the first 4 with a **Show all (N)** / **Show less** `ShowMoreToggle`) with `W`/`L` badges, scores, opponents, partner, and date.
+   - **Past Sessions**: Chronological session **List | Calendar** view (rendered as a 2-column `DividedList` in List view on desktop `lg:`, collapsed to the first 4 sessions with a **Show all (N)** / **Show less** `ShowMoreToggle`) displaying date, group name, session type (Regular or Open Play), and win/loss match records, with direct links (`?from=profile`) for the owner. Displays "Past Sessions Private" if activity history is hidden.
 
 4. **Insights Tab (`?tab=insights`)** *(desktop `lg:grid-cols-12`: 7-col **Score History Chart** beside 5-col **Stats**)*:
    - **Score History Chart**: Visual trend of rating progression over time across completed sessions with the shared **W | M | 3M | All** `SegmentedTabs` switcher inline beside the heading, interactive swipe/hover scrubbing, and a first-session starting-point note. Hidden if rating & stats are private.
