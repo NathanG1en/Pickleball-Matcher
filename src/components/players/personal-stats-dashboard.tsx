@@ -50,12 +50,6 @@ function formatCompactNumber(value: number, decimals: number): string {
   return fixed.endsWith(".0") ? fixed.slice(0, -2) : fixed;
 }
 
-function formatRecord(wins: number, losses: number): string {
-  const wLabel = wins === 1 ? "win" : "wins";
-  const lLabel = losses === 1 ? "loss" : "losses";
-  return `${wins} ${wLabel} · ${losses} ${lLabel}`;
-}
-
 function InlineTrend({
   value,
   decimals = 1,
@@ -238,32 +232,32 @@ export function PersonalStatsDashboard({
             </p>
           </DividedListRow>
 
-          {/* Row 4: 2-column vs. Stronger & Close Games */}
+          {/* Row 4: 2-column vs. Stronger Opponents & Close Games */}
           <DividedListRow className="grid grid-cols-2 divide-x-2 divide-neutral-100">
             <div className="pr-4 space-y-1 min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                vs. Stronger
+                vs. Stronger Opponents
               </p>
               <p className="text-2xl font-black text-black tabular-nums leading-none">
                 {stats.underdogWinRate !== null ? `${stats.underdogWinRate}%` : "—"}
               </p>
               <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
                 {underdogTotal > 0
-                  ? formatRecord(stats.underdogWins, stats.underdogLosses)
+                  ? `${stats.underdogWins}W–${stats.underdogLosses}L`
                   : "None yet"}
               </p>
             </div>
 
             <div className="pl-4 space-y-1 min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-600">
-                Close Games (≤2 pts)
+                Close Games (±2 pts)
               </p>
               <p className="text-2xl font-black text-black tabular-nums leading-none">
                 {stats.closeWinRate !== null ? `${stats.closeWinRate}%` : "—"}
               </p>
               <p className="font-mono text-xs font-semibold text-neutral-600 leading-tight">
                 {closeTotal > 0
-                  ? formatRecord(stats.closeWins, stats.closeLosses)
+                  ? `${stats.closeWins}W–${stats.closeLosses}L`
                   : "None yet"}
               </p>
             </div>
