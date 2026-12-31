@@ -11,43 +11,37 @@ The player profile page is where athletes can review their rating, track their g
 
 ## Profile Sections
 
-1. **Header & Identity**:
+The profile header card (plus the owner-only Recovery Email banner and non-owner Mutual Chemistry strip) stays visible at the top, followed by a 4-tab bar (**Overview**, **Insights**, **Partners**, **Activity**, synced via `?tab=`) so players can explore deeper stats without a crowded vertical scroll:
+
+1. **Header & Identity** *(always visible above tabs)*:
    - **Avatar & Display Name**: A circular pastel avatar displaying the player's initials (or chosen icon) sits in the top-left of the profile header above the display name (rendered in its original capitalization without forced uppercase). In owner mode, a small black pencil button in a white circle on the bottom-right corner of the avatar opens a customization sheet (bottom sheet on mobile, centered modal on desktop) where the player can choose between their initials or an icon and pick a pastel background color.
    - **Metadata Row**: Displays `@username`, gender (`Male` or `Female`), and the account visibility pill (`Everyone`, `Group Members Only`, or `Only You`) with its info tooltip trigger inline.
    - **Skill Tier & Rating Footer**: Separated by a thin divider at the bottom of the header card, showing `Skill Tier` on the left and a lime-filled `Rating` pill on the right (hidden if rating is private).
    - **Recovery email banner:** on one's own profile (`/players` and `/players/[username]` in owner mode), while no recovery email is on file or it isn't verified yet. When no recovery email is attached, an attention strip displays a yellow envelope-with-alert tile, **No recovery email**, "You don't have a way to recover your account if you forget your password.", **Not now**, and **Add email →**. The unverified version shows **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →**. Hidden once verified. See [auth.md](auth.md).
+   - **Mutual Chemistry**: When another signed-in player views the profile (and chemistry is visible), displays mutual partner chemistry between the viewer and the profile owner right above the tabs.
    - **Owner Controls**: "Edit Profile" button to enter edit mode, and three-dot options menu (`···`) with "Settings", "Replay Tutorial", and "Log Out".
-2. **Overall Stats** (above Partner Chemistry):
-   - Unified 3-column stat bar showing total **Sessions**, **Wins**, and **Losses** across all groups, paired with a bottom **Win Rate** percentage and lime progress bar.
-   - **Privacy fallback**: Displays a locked notice ("Stats Private") if the player has hidden rating & stats.
-   - **Recap link (owner only)**: On `/players` and on their own `/players/[username]`, signed-in players see a lime **Your 2026 Recap** link card between Overall Stats and the Chemistry Spotlight, opening [`/recap`](recap.md). Other viewers never see it.
-3. **Chemistry Spotlight & Mutual Chemistry**:
-   - **Best Partner**: Placed below Overall Stats, retaining the lime-to-yellow gradient card highlighting the partner with whom the player shares the highest synergy score, along with matches played together and percentage synergy boost.
-   - **Mutual Chemistry**: When another signed-in player views the profile, displays mutual partner chemistry between the viewer and the profile owner in the main content stream.
-   - **No partner yet**: With no chemistry yet, the card explains that chemistry only tracks doubles partners who have player accounts, so games with guest partners don't unlock it.
-   - **Privacy fallback**: Displays a locked notice ("Chemistry Private") if the player has hidden partner chemistry.
-4. **My Groups / Groups**:
-   - Clean white bordered card listing all groups where the player is an active member or organizer, showing member count and quick links.
-   - When viewing one's own profile, provides lime "Create" and white "Find groups" shortcut buttons.
-   - **Privacy fallback**: Displays a locked notice ("Groups Private") if the player has hidden group memberships.
-5. **Practice Profile** (owner only):
-   - Shown only to the profile owner (on `/players` and on their own `/players/[username]`), under My Groups. Other viewers never see it.
-   - **Collapsed by default:** the card is a disclosure. Closed, it shows the title, a one-line summary ("3 of 6 skills practiced · Next: Third Shot"; or "No drills logged yet" / "No drills in the last 30 days"), and a chevron button. Tapping anywhere on the header opens the full card below. Each time it opens, the card plays the short reveal animation. Content stays usable throughout, and there is no motion when the device asks for reduced motion.
-   - **Two-Signal Hybrid (no drill targets):**
-     - **Practice Balance (hexagon):** Counts every logged drill in the last 30 days across Dinking, Third Shot, Resets, Volleys, Serving, and Strategy — including win-based and completion drills. The outer ring represents the player's most-practiced skill; the inner ring is half as often. Unpracticed skills are drawn as dashed spokes labeled `0 logs`.
-     - **Personal Progress (skill list):** Each skill shows its relative volume bar, log count, number of distinct drills, and a personal trend indicator for numeric drills with 2+ attempts (`New PR`, `↑ Improving`, `→ Steady`, `↓ Dipping`). Win-based and completion drills count toward balance without distorting trends. Every row and hexagon label links to `/training?category=[skill]`.
-   - **Focus suggestion:** Suggests an unpracticed skill in the last 30 days (**Try [Skill] next**), then the least-practiced skill once all 6 have logs (**Balance it out: [Skill]**), or celebrates equal reps (**Balanced practice!**) with the pickleball animation. With no recent logs, links to `/training` ("Start your practice profile" or "No drills in the last 30 days").
-   - Footer: "Last practiced N days ago" (or "No drills logged yet.").
-6. **Score History Chart**:
-   - Visual trend of rating progression over time across completed sessions. Hidden if rating & stats are private.
-   - Week, Month, Year and All filters appear once the player has at least two sessions (hidden when there is no rating-over-time chart yet). Under the chart, a line reads "from → to rating" for the selected range. For **All**, "from" is the player's starting rating, so the line shows a change even after the first session.
-   - **First session:** with exactly one session in range, there's no one-dot chart. A short note reads "[starting] → [current] rating after your first session." with "Play another session to see your rating trend over time." The chart appears from the second session.
-   - **Interactive Swiping & Scrubbing**: Athletes can swipe across the rating timeline on touch devices or hover/drag on desktop to scrub through ratings over time without needing to tap individual dots. As you swipe across the chart, a vertical dashed guide line follows the gesture, highlighting the nearest session dot with an active ring, displaying a floating tooltip with the exact DUPR rating and session date, and updating active details under the chart. Tapping or releasing a swipe keeps the session pinned; clicking outside or pressing Escape dismisses the detail.
-7. **Past Sessions**:
-   - Features a compact **List | Calendar** segmented tab toggle in the header so players can switch between the chronological session list and a monthly calendar view (with month stepper, `Today` button, clean Apple Calendar-style week rows on mobile with a color-coded bar underneath active dates reflecting games played, boxed tiles with session-count bubbles on desktop, and a selected-day inspector).
-   - Displays date, group name, session type (e.g. Regular or Open Play), and win/loss match records.
-   - When viewed by the owner, includes direct links (`?from=profile`) to inspect session round results.
-   - **Privacy fallback**: Displays a locked notice ("Past Sessions Private") if the player has hidden activity history.
+
+2. **Overview Tab (`?tab=overview`, default)**:
+   - **Overall Stats**: Unified 3-column stat bar showing total **Sessions**, **Wins**, and **Losses** across all groups, paired with a bottom **Win Rate** percentage and lime progress bar. Displays "Stats Private" if rating & stats are hidden.
+   - **Recent Form**: Compact strip showing the player's last 10 games as `W`/`L` pills, current streak badge, and 30-day DUPR rating change (hidden if rating & stats are private or no recent games exist).
+   - **Recap link (owner only)**: On `/players` and on their own `/players/[username]`, signed-in players see a lime **Your 2026 Recap** link card opening [`/recap`](recap.md).
+   - **Chemistry Spotlight**: Lime-to-yellow gradient card highlighting the player's #1 chemistry partner with matches played together and synergy boost (or "No Partner Yet" / "Chemistry Private").
+   - **My Groups / Groups**: Clean white bordered card listing all groups where the player is an active member or organizer, with quick links (+ "Create" and "Find groups" for owner; or "Groups Private").
+
+3. **Insights Tab (`?tab=insights`)**:
+   - **Score History Chart**: Visual trend of rating progression over time across completed sessions with `Week`, `Month`, `Year`, and `All` filters, interactive swipe/hover scrubbing, and a first-session starting-point note. Hidden if rating & stats are private.
+   - **Game Breakdown**: 2×2 stat grid summarizing the current year's games — **Clutch (≤2 pts)** win rate & W–L record, **Avg Point Diff** per game, **Pickles (11–0)** dealt vs. received, and **Best Win Streak** (with max games in a day) — plus **All-Time Peak Rating** and **Best Session Gain** highlights. Hidden if rating & stats are private.
+   - **Practice Profile (owner only)**: Collapsed-by-default disclosure card with the 30-day **Practice Balance** hexagon, **Personal Progress** skill bars (`New PR`, `↑ Improving`, `→ Steady`, `↓ Dipping`) linking to `/training?category=[skill]`, and focus suggestion.
+
+4. **Partners Tab (`?tab=partners`)**:
+   - **Top Chemistry Partners**: Up to 5 registered partners ranked by synergy score, showing games together, win rate, and synergy badge.
+   - **Most Played With**: Up to 5 most frequent registered teammates with games played and win rate.
+   - **Head-to-Head Rivals**: **Toughest Opponent** (lowest win rate across 2+ games) and **Favorite Matchup** (highest win rate across 2+ games) with exact `W–L` records and profile links.
+   - **Privacy fallback**: Displays "Chemistry Private" if the player has hidden partner chemistry.
+
+5. **Activity Tab (`?tab=activity`)**:
+   - **Play Cadence**: 3-column summary (**This Month** sessions, active **Week Streak**, and **Games / Session** average) with a **Regular** vs. **Open Play** format split footer.
+   - **Past Sessions**: Chronological session **List | Calendar** view displaying date, group name, session type (Regular or Open Play), and win/loss match records, with direct links (`?from=profile`) for the owner. Displays "Past Sessions Private" if activity history is hidden.
 
 ## Edit Profile Mode
 

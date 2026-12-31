@@ -384,17 +384,19 @@ test.describe("Open Play Workflow", () => {
 
     // 12. Check Host's profile sessions info and current rating
     await page.goto("/players");
-    await expect(page.locator("h2:has-text('Past Sessions')")).toBeVisible();
     await expect(page.getByText("Rating", { exact: true })).toBeVisible();
     await expect(page.locator("text=starting rating")).toHaveCount(0);
 
     // One session is shown as a starting point rather than a one-dot chart, so W/M/Y/All filter tabs stay hidden
     // (hover, pin and Escape on chart points are covered in rating-history.spec.ts).
+    await page.getByTestId("profile-tab-insights").click();
     await expect(page.locator("h2:has-text('Rating over time')")).toBeVisible();
     await expect(page.locator("[data-testid='rating-timeline-filter']")).toHaveCount(0);
     await expect(page.getByTestId("rating-chart-first-session")).toContainText("rating after your first session.");
 
-    // Session must be listed with (Open Play) next to group name
+    // Session must be listed with (Open Play) next to group name under Activity tab
+    await page.getByTestId("profile-tab-activity").click();
+    await expect(page.locator("h2:has-text('Past Sessions')")).toBeVisible();
     const sessionId = sessionUrl.split("/sessions/")[1];
     const sessionArticle = page.locator(`article[data-testid='player-session-${sessionId}']`);
     await expect(sessionArticle).toBeVisible();
@@ -653,6 +655,7 @@ test.describe("Open Play Workflow", () => {
 
     // Check player profile displays renamed session with date
     await page.goto("/players");
+    await page.getByTestId("profile-tab-activity").click();
     const playerSession = page.locator(`article[data-testid='player-session-${sessionId}']`);
     await expect(playerSession).toContainText("Friday Night Open Play");
     await expect(playerSession).toContainText(new RegExp(possibleDates.join("|")));

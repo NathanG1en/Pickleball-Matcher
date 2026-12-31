@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { loadConnectedApps } from "@/app/actions/connecting-player";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -17,14 +16,23 @@ import {
   NoPartnerYetCard,
   OverallStatsCard,
   ProfileGroupsCard,
+  ProfileRecapLinkCard,
   ProfileVisibilityPill,
 } from "@/components/players/profile-sections";
-import { LockIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { LockIcon } from "@/components/ui/icons";
 import { eloToDupr, formatDupr, getSkillTier } from "@/lib/domain/rating-display";
 import { canViewPortion, parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
+import { ProfileTabs, parseProfileTab } from "@/components/players/profile-tabs";
+import {
+  ActivityCadenceCard,
+  GameBreakdownCard,
+  PartnersInsightsSection,
+  RecentFormCard,
+} from "@/components/players/profile-insights-cards";
+import { loadProfileInsights } from "@/lib/players/load-profile-insights";
 
 export async function generateMetadata({
   params,
@@ -40,10 +48,14 @@ export async function generateMetadata({
 
 export default async function PlayerPublicProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ username: string }>;
+  searchParams?: Promise<{ tab?: string }>;
 }) {
   const { username: rawUsername } = await params;
+  const resolvedSearchParams = await (searchParams ?? Promise.resolve<{ tab?: string }>({}));
+  const defaultTab = parseProfileTab(resolvedSearchParams.tab);
   const username = decodeURIComponent(rawUsername).replace(/^@/, "").trim().toLowerCase();
 
   const repository = getActionRepository();
@@ -162,6 +174,15 @@ export default async function PlayerPublicProfilePage({
     isOwner ? loadConnectedApps(targetAccount.id) : Promise.resolve(null),
   ]);
 
+  const insights = await loadProfileInsights({
+    repository,
+    accountId: targetAccount.id,
+    history,
+    startingRating: targetAccount.initialRating,
+    includeMatches: canViewRatingStats || canViewChemistry,
+    includeSynergies: canViewChemistry,
+  });
+
   const wins = history.reduce((total, session) => total + session.wins, 0);
   const losses = history.reduce((total, session) => total + session.losses, 0);
   const sessionCount = new Set(history.map((item) => item.sessionId)).size;
@@ -169,9 +190,160 @@ export default async function PlayerPublicProfilePage({
   const winRatePercent = totalGames > 0 ? Number(((wins / totalGames) * 100).toFixed(1)) : 0;
   const currentRating = targetAccount.rating ?? targetAccount.initialRating;
 
+  const overviewContent = (
+    <div className="space-y-5">
+      {canViewRatingStats ? (
+        <>
+          <OverallStatsCard
+            sessionCount={sessionCount}
+            wins={wins}
+            losses={losses}
+            winRatePercent={winRatePercent}
+          />
+          <RecentFormCard form={insights.recentForm} />
+        </>
+      ) : (
+        <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center">
+          <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />
+          <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
+          <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
+        </section>
+      )}
+
+      {isOwner && canViewRecap(targetAccount.username) && (
+        <ProfileRecapLinkCard year={RECAP_YEAR} />
+      )}
+
+      <div>
+        {!canViewChemistry ? (
+          <section className="rounded-2xl border-2 border-black bg-surface p-5 flex flex-col justify-center">
+            <div>
+              <div className="flex items-center gap-1.5">
+                <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
+                <LockIcon className="h-3 w-3 text-neutral-600" />
+              </div>
+              <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
+              <p className="mt-1 text-xs font-bold text-neutral-600">
+                @{targetAccount.username} has chosen to keep their partner chemistry private.
+              </p>
+            </div>
+          </section>
+        ) : bestPartner ? (
+          <BestPartnerCard
+            username={bestPartner.username}
+            synergyScore={bestPartner.synergyScore}
+            matchesPlayed={bestPartner.matchesPlayed}
+            linkToProfile={true}
+          />
+        ) : (
+          <NoPartnerYetCard
+            message={
+              isOwner
+                ? "Play doubles with other registered users to see who you click with."
+                : "This player hasn't played enough doubles games to show chemistry."
+            }
+          />
+        )}
+      </div>
+
+      {!canViewGroupMemberships ? (
+        <section className="rounded-2xl border-2 border-black bg-neutral-100 p-5">
+          <div className="mb-2 flex items-center gap-2">
+            <LockIcon className="h-4 w-4 text-neutral-600" />
+            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Groups</h2>
+          </div>
+          <p className="text-sm font-bold text-neutral-600">
+            @{targetAccount.username} has chosen to keep their group memberships private.
+          </p>
+        </section>
+      ) : (
+        <ProfileGroupsCard
+          title={isOwner ? "My Groups" : "Groups"}
+          groups={groups}
+          showOwnerActions={isOwner}
+          emptyMessage={isOwner ? "You haven't joined any groups yet." : "No groups joined yet."}
+        />
+      )}
+    </div>
+  );
+
+  const insightsContent = (
+    <div className="space-y-5">
+      {canViewRatingStats ? (
+        <>
+          <section className="rounded-2xl border-2 border-black bg-surface p-5">
+            <ScoreHistoryChart history={history} startingRating={targetAccount.initialRating} />
+          </section>
+          <GameBreakdownCard
+            breakdown={insights.gameBreakdown}
+            milestones={insights.ratingMilestones}
+            longestWinStreak={insights.recentForm.longestWinStreak}
+          />
+        </>
+      ) : (
+        <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center">
+          <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />
+          <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
+          <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
+        </section>
+      )}
+      {isOwner && practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
+    </div>
+  );
+
+  const partnersContent = (
+    <div className="space-y-5">
+      {!canViewChemistry ? (
+        <section className="rounded-2xl border-2 border-black bg-surface p-5 flex flex-col justify-center">
+          <div>
+            <div className="flex items-center gap-1.5">
+              <p className="font-subtitle text-xs font-extrabold text-neutral-600">Partners &amp; Rivals</p>
+              <LockIcon className="h-3 w-3 text-neutral-600" />
+            </div>
+            <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
+            <p className="mt-1 text-xs font-bold text-neutral-600">
+              @{targetAccount.username} has chosen to keep their partner chemistry private.
+            </p>
+          </div>
+        </section>
+      ) : (
+        <PartnersInsightsSection
+          topChemistryPartners={insights.topChemistryPartners}
+          mostPlayedPartners={insights.mostPlayedPartners}
+          rivals={insights.rivals}
+        />
+      )}
+    </div>
+  );
+
+  const activityContent = (
+    <div className="space-y-5">
+      {!canViewActivities ? (
+        <section className="space-y-3 rounded-2xl border-2 border-black bg-surface p-5">
+          <div className="flex items-center gap-2">
+            <LockIcon className="h-4 w-4 text-neutral-600" />
+            <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Past Sessions</h2>
+          </div>
+          <p className="text-sm font-bold text-neutral-600">
+            @{targetAccount.username} has chosen to keep their session history private.
+          </p>
+        </section>
+      ) : (
+        <>
+          <ActivityCadenceCard cadence={insights.cadence} />
+          <PlayerActivityView
+            history={history}
+            showSessionLinks={isOwner}
+            emptyMessage="No sessions played yet."
+          />
+        </>
+      )}
+    </div>
+  );
+
   return (
     <main className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-24">
-      <div className="mx-auto max-w-2xl lg:max-w-6xl xl:max-w-7xl space-y-5">
+      <div className="mx-auto max-w-2xl lg:max-w-4xl space-y-5">
         <header className="rounded-2xl border-2 border-black bg-surface p-5 lg:p-7">
           {isOwner ? (
             <PlayerProfileHeader
@@ -264,143 +436,36 @@ export default async function PlayerPublicProfilePage({
           />
         )}
 
-        {/* Overall Stats Card (Above Partner Chemistry) */}
-        {canViewRatingStats ? (
-          <OverallStatsCard
-            sessionCount={sessionCount}
-            wins={wins}
-            losses={losses}
-            winRatePercent={winRatePercent}
-          />
-        ) : (
-          <section className="rounded-2xl border-2 border-black bg-surface p-5 text-center flex flex-col justify-center items-center">
-            <LockIcon className="h-5 w-5 text-neutral-600 mb-1" />
-            <h2 className="font-display text-lg font-black uppercase text-neutral-800">Stats Private</h2>
-            <p className="text-xs font-bold text-neutral-600">Performance stats are hidden by player.</p>
+        {canViewChemistry && viewerSynergy && viewerSynergy.matchesPlayed > 0 && (
+          <section className="rounded-2xl border-2 border-black bg-surface p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-neutral-600">Mutual Chemistry</p>
+                <h2 className="font-display text-xl font-black uppercase text-neutral-800">Partner Chemistry With You</h2>
+                <p className="mt-1 text-xs font-bold text-neutral-600">
+                  {viewerSynergy.wins} wins in {viewerSynergy.matchesPlayed} matches together
+                </p>
+              </div>
+              <div className="text-right">
+                <span className="inline-block rounded-xl border-2 border-black bg-accent px-3 py-1 font-mono text-xl font-black">
+                  {(() => {
+                    const raw = viewerSynergy.synergyScore;
+                    const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
+                    return score > 0 ? `+${score}%` : `${score}%`;
+                  })()}
+                </span>
+              </div>
+            </div>
           </section>
         )}
 
-        {isOwner && canViewRecap(targetAccount.username) && (
-          <Link
-            href="/recap"
-            className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-accent px-5 py-4 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]"
-          >
-            <span className="font-display text-xl font-black uppercase leading-none text-black">
-              Your {RECAP_YEAR} Recap
-            </span>
-            <ChevronRightIcon className="w-5 h-5 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
-          </Link>
-        )}
-
-        {/* Partner Chemistry Spotlight */}
-        <div>
-          {!canViewChemistry ? (
-            <section className="rounded-2xl border-2 border-black bg-surface p-5 flex flex-col justify-center">
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <p className="font-subtitle text-xs font-extrabold text-neutral-600">Chemistry Spotlight</p>
-                  <LockIcon className="h-3 w-3 text-neutral-600" />
-                </div>
-                <h2 className="mt-1 font-display text-xl font-black uppercase text-neutral-800">Chemistry Private</h2>
-                <p className="mt-1 text-xs font-bold text-neutral-600">
-                  @{targetAccount.username} has chosen to keep their partner chemistry private.
-                </p>
-              </div>
-            </section>
-          ) : bestPartner ? (
-            <BestPartnerCard
-              username={bestPartner.username}
-              synergyScore={bestPartner.synergyScore}
-              matchesPlayed={bestPartner.matchesPlayed}
-              linkToProfile={true}
-            />
-          ) : (
-            <NoPartnerYetCard
-              message={
-                isOwner
-                  ? "Play doubles with other registered users to see who you click with."
-                  : "This player hasn't played enough doubles games to show chemistry."
-              }
-            />
-          )}
-        </div>
-
-        {/* Bottom Row: Groups & Everything Else */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Groups: 1st on mobile, right column (4-5 cols) on desktop */}
-          <div className="space-y-5 lg:col-span-5 xl:col-span-4 order-1 lg:order-2">
-            {!canViewGroupMemberships ? (
-              <section className="rounded-2xl border-2 border-black bg-neutral-100 p-5">
-                <div className="mb-2 flex items-center gap-2">
-                  <LockIcon className="h-4 w-4 text-neutral-600" />
-                  <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Groups</h2>
-                </div>
-                <p className="text-sm font-bold text-neutral-600">
-                  @{targetAccount.username} has chosen to keep their group memberships private.
-                </p>
-              </section>
-            ) : (
-              <ProfileGroupsCard
-                title={isOwner ? "My Groups" : "Groups"}
-                groups={groups}
-                showOwnerActions={isOwner}
-                emptyMessage={isOwner ? "You haven't joined any groups yet." : "No groups joined yet."}
-              />
-            )}
-
-            {isOwner && practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
-          </div>
-
-          {/* Everything Else (Mutual Chemistry, Score History Chart & Past Sessions): 2nd on mobile, left column (7-8 cols) on desktop */}
-          <div className="space-y-5 lg:col-span-7 xl:col-span-8 order-2 lg:order-1">
-            {canViewChemistry && viewerSynergy && viewerSynergy.matchesPlayed > 0 && (
-              <section className="rounded-2xl border-2 border-black bg-surface p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-bold text-neutral-600">Mutual Chemistry</p>
-                    <h2 className="font-display text-xl font-black uppercase text-neutral-800">Partner Chemistry With You</h2>
-                    <p className="mt-1 text-xs font-bold text-neutral-600">
-                      {viewerSynergy.wins} wins in {viewerSynergy.matchesPlayed} matches together
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <span className="inline-block rounded-xl border-2 border-black bg-accent px-3 py-1 font-mono text-xl font-black">
-                      {(() => {
-                        const raw = viewerSynergy.synergyScore;
-                        const score = Math.round(raw > -1 && raw < 1 && raw !== 0 ? raw * 100 : raw);
-                        return score > 0 ? `+${score}%` : `${score}%`;
-                      })()}
-                    </span>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {canViewRatingStats && (
-              <section className="rounded-2xl border-2 border-black bg-surface p-5">
-                <ScoreHistoryChart history={history} startingRating={targetAccount.initialRating} />
-              </section>
-            )}
-
-            {!canViewActivities ? (
-              <section className="space-y-3 rounded-2xl border-2 border-black bg-surface p-5">
-                <div className="flex items-center gap-2">
-                  <LockIcon className="h-4 w-4 text-neutral-600" />
-                  <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-neutral-800">Past Sessions</h2>
-                </div>
-                <p className="text-sm font-bold text-neutral-600">
-                  @{targetAccount.username} has chosen to keep their session history private.
-                </p>
-              </section>
-            ) : (
-              <PlayerActivityView
-                history={history}
-                showSessionLinks={isOwner}
-                emptyMessage="No sessions played yet."
-              />
-            )}
-          </div>
-        </div>
+        <ProfileTabs
+          defaultTab={defaultTab}
+          overviewContent={overviewContent}
+          insightsContent={insightsContent}
+          partnersContent={partnersContent}
+          activityContent={activityContent}
+        />
       </div>
     </main>
   );
