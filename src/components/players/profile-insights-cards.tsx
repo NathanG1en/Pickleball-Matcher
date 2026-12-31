@@ -34,11 +34,9 @@ function PartnerListRow({
 function RivalCard({
   label,
   rival,
-  tone,
 }: {
   readonly label: string;
   readonly rival: RivalInsight;
-  readonly tone: "tough" | "fav";
 }) {
   return (
     <Link
@@ -54,11 +52,7 @@ function RivalCard({
       </div>
       <div className="flex items-center gap-2.5 shrink-0">
         <div className="text-right">
-          <span
-            className={`inline-block rounded-full border-2 border-black px-3 py-0.5 font-mono text-xs font-black ${
-              tone === "fav" ? "bg-accent text-black" : "bg-warning text-black"
-            }`}
-          >
+          <span className="inline-block rounded-full border-2 border-black bg-warning px-3 py-0.5 font-mono text-xs font-black text-black">
             {rival.wins}W–{rival.losses}L
           </span>
           <p className="mt-1 font-mono text-xs font-semibold text-neutral-600">{rival.winRate}% W</p>
@@ -106,10 +100,10 @@ export function PartnersInsightsSection({
           </h2>
           <div className="divide-y divide-divider">
             {rivals.toughest && (
-              <RivalCard label="Toughest Opponent" rival={rivals.toughest} tone="tough" />
+              <RivalCard label="Toughest Opponent" rival={rivals.toughest} />
             )}
             {rivals.favorite && (
-              <RivalCard label="Best Matchup" rival={rivals.favorite} tone="fav" />
+              <RivalCard label="Best Matchup" rival={rivals.favorite} />
             )}
           </div>
         </section>
