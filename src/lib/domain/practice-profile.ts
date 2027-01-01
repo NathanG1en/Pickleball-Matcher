@@ -35,17 +35,24 @@ export interface PracticeSkillScore {
 }
 
 /**
- * Maps days since last practice in a skill to a 0–4 health bar level.
- * Practicing refills to 4; neglecting the skill decays 4 → 3 → 2 → 1 → 0 over the 30-day window.
+ * Computes a 0–4 skill health bar level:
+ * - Each logged practice attempt in the 30-day window adds +1 (up to 4).
+ * - Neglecting the skill decays the bar by 1 per week without practice (0 after 30 days).
  */
-export function computeSkillHealthLevel(daysSinceLastAttempt: number | null): SkillHealthLevel {
-  if (daysSinceLastAttempt === null || daysSinceLastAttempt >= PRACTICE_PROFILE_WINDOW_DAYS) {
+export function computeSkillHealthLevel(
+  attempts: number,
+  daysSinceLastAttempt: number | null,
+): SkillHealthLevel {
+  if (
+    attempts <= 0 ||
+    daysSinceLastAttempt === null ||
+    daysSinceLastAttempt >= PRACTICE_PROFILE_WINDOW_DAYS
+  ) {
     return 0;
   }
-  if (daysSinceLastAttempt <= 4) return 4;
-  if (daysSinceLastAttempt <= 10) return 3;
-  if (daysSinceLastAttempt <= 18) return 2;
-  return 1;
+  const earned = Math.min(4, attempts);
+  const decay = Math.floor(Math.max(0, daysSinceLastAttempt) / 7);
+  return Math.max(0, earned - decay) as SkillHealthLevel;
 }
 
 export interface PracticeProfile {
@@ -194,7 +201,7 @@ export function computePracticeProfile({
       balanceRatio: maxAttempts > 0 ? bucket.attempts / maxAttempts : 0,
       trend: combineTrends(drillTrends),
       daysSinceLastAttempt,
-      healthLevel: computeSkillHealthLevel(daysSinceLastAttempt),
+      healthLevel: computeSkillHealthLevel(bucket.attempts, daysSinceLastAttempt),
     };
   });
 

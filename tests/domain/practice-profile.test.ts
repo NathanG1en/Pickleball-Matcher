@@ -147,17 +147,19 @@ describe("practice profile", () => {
     ).toBe(true);
   });
 
-  it("computes skill health bar levels (0–4) that decay as days pass without practice", () => {
-    expect(computeSkillHealthLevel(null)).toBe(0);
-    expect(computeSkillHealthLevel(0)).toBe(4);
-    expect(computeSkillHealthLevel(4)).toBe(4);
-    expect(computeSkillHealthLevel(5)).toBe(3);
-    expect(computeSkillHealthLevel(10)).toBe(3);
-    expect(computeSkillHealthLevel(11)).toBe(2);
-    expect(computeSkillHealthLevel(18)).toBe(2);
-    expect(computeSkillHealthLevel(19)).toBe(1);
-    expect(computeSkillHealthLevel(29)).toBe(1);
-    expect(computeSkillHealthLevel(30)).toBe(0);
+  it("computes skill health bar levels (0–4): +1 per practice attempt and decays weekly without practice", () => {
+    expect(computeSkillHealthLevel(0, null)).toBe(0);
+    expect(computeSkillHealthLevel(1, 0)).toBe(1);
+    expect(computeSkillHealthLevel(2, 0)).toBe(2);
+    expect(computeSkillHealthLevel(3, 0)).toBe(3);
+    expect(computeSkillHealthLevel(4, 0)).toBe(4);
+    expect(computeSkillHealthLevel(6, 0)).toBe(4);
+    expect(computeSkillHealthLevel(4, 6)).toBe(4);
+    expect(computeSkillHealthLevel(4, 7)).toBe(3);
+    expect(computeSkillHealthLevel(4, 14)).toBe(2);
+    expect(computeSkillHealthLevel(4, 21)).toBe(1);
+    expect(computeSkillHealthLevel(4, 30)).toBe(0);
+    expect(computeSkillHealthLevel(1, 7)).toBe(0);
   });
 
   it("tells apart never practiced, stale, and active profiles", () => {
