@@ -9,8 +9,12 @@ import { InlineResultLogger, type RosterPlayerOption } from "@/components/traini
 import { EditableAttemptRow } from "@/components/training/drill-history-client";
 import { EditableTargetBenchmark } from "@/components/training/editable-target-benchmark";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
-import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
+import { ChevronLeftIcon, ChevronRightIcon, PlayIcon } from "@/components/ui/icons";
+import {
+  formatTargetDisplay,
+  getSafeYouTubeUrl,
+  splitMetricParts,
+} from "@/lib/domain/training-calculator";
 import { formatLastResultValue, formatShortDate, type LastResultSummary } from "@/lib/domain/training-history";
 import type { ChallengeTemplateRecord, TrainingResultRecord } from "@/lib/domain/types";
 
@@ -45,6 +49,19 @@ export interface DrillPreviewDrawerProps {
   readonly onResultUndone?: (challengeId: string, personalBest: number | null) => void;
 }
 
+function splitInstructionBullets(instructions: string): readonly string[] {
+  const lines = instructions
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[-•*\d.)\s]+/, "").trim())
+    .filter(Boolean);
+  if (lines.length > 1) return lines;
+  const sentences = instructions
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return sentences.length > 1 ? sentences : [instructions.trim()];
+}
+
 export function DrillPreviewDrawer({
   isOpen,
   onClose,
@@ -67,6 +84,7 @@ export function DrillPreviewDrawer({
   onResultUndone,
 }: DrillPreviewDrawerProps) {
   const [activeTab, setActiveTab] = useState<"log" | "history">(initialTab);
+  const [showInstructions, setShowInstructions] = useState(false);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const carouselRef = useRef<HTMLDivElement | null>(null);
   const isProgrammaticScrollRef = useRef(false);
@@ -75,6 +93,7 @@ export function DrillPreviewDrawer({
     setPrevIsOpen(isOpen);
     if (isOpen) {
       setActiveTab(initialTab);
+      setShowInstructions(false);
     }
   }
 
@@ -174,6 +193,10 @@ export function DrillPreviewDrawer({
 
   if (!activeChallenge) return null;
 
+  const activeHasHelp = Boolean(
+    activeChallenge.instructions || getSafeYouTubeUrl(activeChallenge.videoUrl),
+  );
+
   return (
     <BottomSheet
       isOpen={isOpen}
@@ -181,6 +204,24 @@ export function DrillPreviewDrawer({
       ariaLabel={`${activeChallenge.title} score entry and history`}
       dataTestId="drill-preview-drawer"
       closeButtonAriaLabel="Close drill drawer"
+      headerActions={
+        activeHasHelp ? (
+          <button
+            type="button"
+            data-testid="drawer-help-toggle"
+            aria-label="How to practice"
+            aria-expanded={showInstructions}
+            onClick={() => setShowInstructions((prev) => !prev)}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-black text-base font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation select-none shrink-0 ${
+              showInstructions
+                ? "bg-accent hover:bg-accent-hover"
+                : "bg-white hover:bg-neutral-100"
+            }`}
+          >
+            ?
+          </button>
+        ) : undefined
+      }
       footer={
         hasMultipleDrills ? (
           <div
@@ -256,8 +297,22 @@ export function DrillPreviewDrawer({
                   })}`
                 : null);
 
+            const demoUrl = getSafeYouTubeUrl(challenge.videoUrl);
+            const hasHelp = Boolean(challenge.instructions || demoUrl);
+            const instructionBullets = challenge.instructions
+              ? splitInstructionBullets(challenge.instructions)
+              : [];
+
             const historyHref = `/training/drills/${challenge.id}${groupId ? `?group=${encodeURIComponent(groupId)}` : ""}`;
             const visibleResults = recentResults.slice(0, 5);
+            const pbParts =
+              personalBest != null
+                ? splitMetricParts({
+                    trackingFormat: challenge.trackingFormat,
+                    metricValue: personalBest,
+                    scoreUnit: challenge.scoreUnit,
+                  })
+                : null;
 
             return (
               <div
@@ -265,12 +320,12 @@ export function DrillPreviewDrawer({
                 className="w-full shrink-0 snap-start snap-always space-y-4"
               >
                 {/* Header */}
-                <div className="space-y-1.5 pr-14">
-                  <h2 className="font-display text-xl sm:text-2xl font-black uppercase tracking-tight text-black leading-tight">
+                <div className={`space-y-1 ${hasHelp ? "pr-28" : "pr-14"}`}>
+                  <h2 className="font-display text-2xl sm:text-[28px] font-black uppercase tracking-tight text-black leading-[1.05]">
                     {challenge.title}
                   </h2>
                   {entry.customGoalDescription ? (
-                    <p className="text-xs font-bold text-neutral-600">{entry.customGoalDescription}</p>
+                    <p className="text-xs sm:text-sm font-bold text-neutral-600">{entry.customGoalDescription}</p>
                   ) : !groupId && challenge.participantFormat !== "group" && currentUserId ? (
                     <EditableTargetBenchmark
                       challengeId={challenge.id}
@@ -282,31 +337,47 @@ export function DrillPreviewDrawer({
                       canEdit={true}
                     />
                   ) : targetText ? (
-                    <p className="text-xs font-bold text-neutral-600">{targetText}</p>
+                    <p className="text-xs sm:text-sm font-bold text-neutral-600">{targetText}</p>
                   ) : null}
                 </div>
 
-                {/* Collapsible How to Practice */}
-                {challenge.instructions && (
-                  <details
+                {/* Toggleable How to Practice Card (revealed via ? button) */}
+                {showInstructions && hasHelp && (
+                  <div
                     data-testid={`drawer-instructions-${challenge.id}`}
-                    className="group/inst rounded-xl border-2 border-black/15 bg-white"
+                    className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5"
                   >
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-black select-none [&::-webkit-details-marker]:hidden">
-                      <span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-black text-black">
                         How to practice
                         {challenge.recommendedDurationMinutes ? (
-                          <span className="font-semibold text-neutral-600">
+                          <span className="font-bold text-neutral-700">
                             {" "}· {challenge.recommendedDurationMinutes} min
                           </span>
                         ) : null}
                       </span>
-                      <ChevronDownIcon className="h-3.5 w-3.5 text-neutral-600 transition-transform group-open/inst:rotate-180 shrink-0" />
-                    </summary>
-                    <p className="px-3 pb-2.5 text-xs leading-relaxed text-neutral-700">
-                      {challenge.instructions}
-                    </p>
-                  </details>
+
+                      {demoUrl && (
+                        <a
+                          href={demoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-accent hover:bg-accent-hover px-3 py-1 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow]"
+                        >
+                          <PlayIcon className="h-3 w-3 fill-current" />
+                          <span>Watch Demo</span>
+                        </a>
+                      )}
+                    </div>
+
+                    {instructionBullets.length > 0 && (
+                      <ul className="list-disc pl-4 space-y-1.5 text-xs sm:text-sm font-medium leading-relaxed text-neutral-700">
+                        {instructionBullets.map((step, i) => (
+                          <li key={i}>{step}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 )}
 
                 {/* Tabs: Score Entry (default) | History */}
@@ -334,6 +405,7 @@ export function DrillPreviewDrawer({
                       initialOpen={true}
                       hideToggleButton={true}
                       hideCloseButton={true}
+                      drawerMode={true}
                       onResultSaved={(metricValue, isPB) => {
                         if (onResultSaved) onResultSaved(challenge.id, metricValue, isPB);
                       }}
@@ -347,46 +419,85 @@ export function DrillPreviewDrawer({
                 {/* Tab Panel: History */}
                 {activeTab === "history" && (
                   <div role="tabpanel" aria-label="History" className="space-y-4">
-                    {/* Personal Best */}
-                    <div
-                      data-testid="drawer-personal-best"
-                      className="flex items-center gap-3 p-3.5 rounded-2xl bg-white border-2 border-black"
-                    >
-                      <PickleballMedal
-                        rank={1}
-                        size={32}
-                        decorative
-                        className={`shrink-0 ${personalBest != null ? "" : "grayscale opacity-40"}`}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <span className="text-xs font-bold text-neutral-600 block">Personal Best</span>
-                        <span className="font-display text-xl font-black text-black leading-tight block">
-                          {personalBest != null
-                            ? formatMetricDisplay({
-                                trackingFormat: challenge.trackingFormat,
-                                metricValue: personalBest,
-                                scoreUnit: challenge.scoreUnit,
-                              })
-                            : "No attempts yet"}
-                        </span>
+                    {visibleResults.length === 0 ? (
+                      <div
+                        data-testid="drawer-history-empty"
+                        className="py-5 text-center space-y-3"
+                      >
+                        <PickleballMedal
+                          rank={1}
+                          size={48}
+                          decorative
+                          className="mx-auto grayscale opacity-45"
+                        />
+                        <div className="space-y-1">
+                          <p className="text-base font-extrabold text-black">
+                            No attempts logged yet.
+                          </p>
+                          <p className="text-sm font-medium text-neutral-600">
+                            Your first score sets your starting point.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab("log")}
+                          className="inline-flex items-center justify-center w-full min-h-[50px] py-3 px-4 rounded-2xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation select-none"
+                        >
+                          Log First Attempt
+                        </button>
                       </div>
-                    </div>
+                    ) : (
+                      <>
+                        {/* Personal Best Header */}
+                        {pbParts && (
+                          <div
+                            data-testid="drawer-personal-best"
+                            className="flex items-center gap-3 pt-1"
+                          >
+                            <PickleballMedal rank={1} size={40} decorative className="shrink-0" />
+                            <div className="min-w-0">
+                              <span className="text-xs font-extrabold uppercase tracking-wider text-neutral-600 block">
+                                Personal Best
+                              </span>
+                              <div className="flex items-baseline gap-1.5 leading-none mt-0.5">
+                                <span className="font-display text-3xl font-black text-black tabular-nums">
+                                  {pbParts.value}
+                                </span>
+                                {pbParts.unit && (
+                                  <span className="text-sm sm:text-base font-extrabold text-black">
+                                    {pbParts.unit}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
 
-                    {/* Recent Results */}
-                    <div className="space-y-2">
-                      <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-600">
-                        Recent Results
-                      </h3>
-                      {visibleResults.length > 0 ? (
-                        <ul className="rounded-2xl border-2 border-black bg-white divide-y divide-black/10 overflow-hidden">
+                        {/* Hairline-divided Recent Results */}
+                        <ul className="border-t-2 border-black/10 divide-y divide-black/10">
                           {visibleResults.map((r) => {
                             const formatted = formatLastResultValue(challenge, {
                               scorePrimary: r.scorePrimary,
                               scoreSecondary: r.scoreSecondary ?? null,
                               metricValue: r.metricValue,
                             });
-                            const dateObj = r.recordedAt instanceof Date ? r.recordedAt : new Date(r.recordedAt);
+                            const parts = splitMetricParts({
+                              trackingFormat: challenge.trackingFormat,
+                              metricValue: r.metricValue,
+                              scoreUnit: challenge.scoreUnit,
+                              scorePrimary: r.scorePrimary,
+                            });
+                            const isPbRow =
+                              personalBest != null &&
+                              Math.abs(r.metricValue - personalBest) < 0.001;
+                            const dateObj =
+                              r.recordedAt instanceof Date ? r.recordedAt : new Date(r.recordedAt);
                             const dateLabel = formatShortDate(dateObj);
+                            const fullDateLabel = dateObj.toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            });
                             const partners = (r.participants ?? [])
                               .filter((p) => p.role === "partner" && p.playerName)
                               .map((p) => p.playerName!);
@@ -403,7 +514,7 @@ export function DrillPreviewDrawer({
                             );
 
                             return (
-                              <li key={r.id} className="px-3.5 py-2.5">
+                              <li key={r.id} className="py-3">
                                 <EditableAttemptRow
                                   resultId={r.id}
                                   challenge={challenge}
@@ -415,18 +526,30 @@ export function DrillPreviewDrawer({
                                   attemptLabel={`${formatted} on ${dateLabel}`}
                                   canEdit={true}
                                   canDelete={true}
-                                  deleteInsideEdit={true}
+                                  deleteInsideEdit={false}
                                   isPartnerAttempt={isPartnerAttempt}
                                 >
-                                  <span className="font-display text-sm font-black text-black block">
-                                    {formatted}
-                                  </span>
-                                  <span className="text-xs font-medium text-neutral-600 block">
-                                    {dateObj.toLocaleDateString("en-US", { weekday: "short" })}, {dateLabel}
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-display text-2xl font-black text-black leading-none tabular-nums">
+                                      {parts.value}
+                                    </span>
+                                    {parts.unit && (
+                                      <span className="text-sm font-extrabold text-black">
+                                        {parts.unit}
+                                      </span>
+                                    )}
+                                    {isPbRow && (
+                                      <span className="px-1.5 py-0.5 rounded-md border-[1.5px] border-black bg-accent text-[10px] font-black uppercase leading-none text-black">
+                                        PB
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="text-xs font-semibold text-neutral-600 block mt-0.5">
+                                    {fullDateLabel}
                                     {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
                                   </span>
                                   {r.notes && (
-                                    <span className="text-xs text-neutral-500 italic block mt-0.5">
+                                    <span className="text-xs font-medium text-black block mt-1">
                                       &ldquo;{r.notes}&rdquo;
                                     </span>
                                   )}
@@ -435,23 +558,17 @@ export function DrillPreviewDrawer({
                             );
                           })}
                         </ul>
-                      ) : (
-                        <div className="p-4 rounded-2xl border-2 border-dashed border-black/20 bg-white text-center">
-                          <p className="text-xs font-medium text-neutral-600">
-                            No attempts yet. Log your first score.
-                          </p>
-                        </div>
-                      )}
-                    </div>
 
-                    {/* Full History Link */}
-                    <Link
-                      href={historyHref}
-                      onClick={onClose}
-                      className="inline-flex items-center justify-center w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors touch-manipulation select-none"
-                    >
-                      View Full History →
-                    </Link>
+                        {/* Full History Link */}
+                        <Link
+                          href={historyHref}
+                          onClick={onClose}
+                          className="inline-flex items-center justify-center w-full min-h-[50px] py-3 px-4 rounded-2xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] touch-manipulation select-none"
+                        >
+                          View Full History →
+                        </Link>
+                      </>
+                    )}
                   </div>
                 )}
               </div>

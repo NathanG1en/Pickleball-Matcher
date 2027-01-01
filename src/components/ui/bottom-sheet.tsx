@@ -30,6 +30,7 @@ export interface BottomSheetProps {
   closeButtonTestId?: string;
   closeButtonAriaLabel?: string;
   desktopVariant?: "center" | "right";
+  headerActions?: React.ReactNode;
   footer?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -44,6 +45,7 @@ export function BottomSheet({
   closeButtonTestId,
   closeButtonAriaLabel = "Close",
   desktopVariant = "center",
+  headerActions,
   footer,
   children,
   className = "",
@@ -137,13 +139,17 @@ export function BottomSheet({
           className="relative z-20 shrink-0 flex items-center justify-center min-h-[28px] pt-3 pb-1 md:min-h-0 md:h-0 md:p-0 bg-surface select-none cursor-grab active:cursor-grabbing md:cursor-default"
         >
           <div aria-hidden="true" className="w-12 h-1.5 rounded-full bg-neutral-300 md:hidden" />
-          <CloseButton
-            onClick={onClose}
+          <div
             onPointerDown={(e) => e.stopPropagation()}
-            ariaLabel={closeButtonAriaLabel}
-            data-testid={closeButtonTestId}
-            className="absolute right-5 top-4 md:right-6 md:top-5"
-          />
+            className="absolute right-5 top-4 md:right-6 md:top-5 flex items-center gap-2"
+          >
+            {headerActions}
+            <CloseButton
+              onClick={onClose}
+              ariaLabel={closeButtonAriaLabel}
+              data-testid={closeButtonTestId}
+            />
+          </div>
         </Sheet.Header>
 
         <Sheet.Content unstyled>

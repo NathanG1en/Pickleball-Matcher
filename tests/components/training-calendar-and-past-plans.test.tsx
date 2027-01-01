@@ -365,7 +365,7 @@ describe("Courtside InlineResultLogger & DrillPreviewDrawer", () => {
     expect(html).toContain("24.2s");
   });
 
-  it("renders collapsible How to practice instructions inside DrillPreviewDrawer", () => {
+  it("renders help toggle, compact Today date toggle, and Add note toggle inside DrillPreviewDrawer", () => {
     const html = renderToStaticMarkup(
       <DrillPreviewDrawer
         isOpen={true}
@@ -375,10 +375,13 @@ describe("Courtside InlineResultLogger & DrillPreviewDrawer", () => {
       />,
     );
 
-    expect(html).toContain('data-testid="drawer-instructions-ch_timed_footwork"');
-    expect(html).toContain("How to practice");
-    expect(html).toContain("8 min");
-    expect(html).toContain("Touch each corner cone and return to the kitchen line.");
+    expect(html).toContain('data-testid="drawer-help-toggle"');
+    expect(html).toContain('aria-label="How to practice"');
+    expect(html).toContain('data-testid="toggle-date-btn"');
+    expect(html).toContain("Today");
+    expect(html).toContain('data-testid="toggle-note-btn"');
+    expect(html).toContain("+ Add note");
+    expect(html).not.toContain("📅");
   });
 });
 

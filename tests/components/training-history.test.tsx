@@ -183,8 +183,9 @@ describe("DrillPreviewDrawer", () => {
     expect(html).toContain("Drop Target");
     expect(html).toContain("Personal Best");
     expect(html).toContain("80%");
-    expect(html).toContain("Recent Results");
-    expect(html).toContain("16/20 (80%)");
+    expect(html).toContain("PB");
+    expect(html).toContain("Edit");
+    expect(html).toContain("Delete");
     expect(html).toContain("with Sally Softgame");
     expect(html).toContain("Felt dialed in");
     expect(html).toContain("View Full History →");
@@ -203,7 +204,9 @@ describe("DrillPreviewDrawer", () => {
       />,
     );
 
-    expect(html).toContain("No attempts yet");
-    expect(html).toContain("No attempts yet. Log your first score.");
+    expect(html).toContain('data-testid="drawer-history-empty"');
+    expect(html).toContain("No attempts logged yet.");
+    expect(html).toContain("Your first score sets your starting point.");
+    expect(html).toContain("Log First Attempt");
   });
 });

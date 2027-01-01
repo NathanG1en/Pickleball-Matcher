@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteTrainingResultAction, recordTrainingResultAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
-import { CheckIcon } from "@/components/ui/icons";
+import { CalendarIcon, CheckIcon, PencilIcon } from "@/components/ui/icons";
 import { formatMetricDisplay } from "@/lib/domain/training-calculator";
 import { formatLastResultValue, type LastResultSummary } from "@/lib/domain/training-history";
 
@@ -17,6 +17,28 @@ export interface RosterPlayerOption {
 function getTodayDateStr(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function formatToggleDateLabel(dateStr: string, todayStr: string): string {
+  if (dateStr === todayStr) return "Today";
+  const parts = dateStr.split("-").map(Number);
+  if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+  return dateStr;
+}
+
+function formatMetricInputLabel(challenge: ChallengeTemplateRecord): string {
+  if (challenge.trackingFormat === "timed") return "Duration (Seconds)";
+  if (challenge.trackingFormat === "wins") {
+    if (challenge.scoreUnit === "points") return "Points Won";
+    if (challenge.scoreUnit === "games") return "Games Won";
+    return "Wins";
+  }
+  const unit = challenge.scoreUnit.trim();
+  if (!unit) return "Score";
+  return unit.charAt(0).toUpperCase() + unit.slice(1);
 }
 
 export interface InlineResultLoggerProps {
@@ -37,6 +59,8 @@ export interface InlineResultLoggerProps {
   readonly personalBest?: number | null;
   readonly hideToggleButton?: boolean;
   readonly hideCloseButton?: boolean;
+  /** Compact borderless layout used inside DrillPreviewDrawer with collapsible date & note rows. */
+  readonly drawerMode?: boolean;
   readonly triggerLabel?: string;
   readonly triggerVariant?: "default" | "volt";
   readonly onClose?: () => void;
@@ -55,6 +79,7 @@ export function InlineResultLogger({
   initialDateStr,
   hideToggleButton = false,
   hideCloseButton = false,
+  drawerMode = false,
   triggerLabel = "+ Record Attempt",
   triggerVariant = "default",
   onClose,
@@ -87,6 +112,8 @@ export function InlineResultLogger({
     }
   }
   const [notes, setNotes] = useState("");
+  const [showDatePicker, setShowDatePicker] = useState(() => !drawerMode || Boolean(initialDateStr && initialDateStr !== todayStr));
+  const [showNoteInput, setShowNoteInput] = useState(() => !drawerMode);
   const [feedback, setFeedback] = useState<{
     success: boolean;
     message: string;
@@ -257,7 +284,14 @@ export function InlineResultLogger({
           <span>{triggerLabel}</span>
         </button>
       ) : isOpen ? (
-        <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 bg-white/95 rounded-2xl border-2 border-black space-y-3.5 overflow-hidden max-w-full">
+        <form
+          onSubmit={handleSubmit}
+          className={
+            drawerMode
+              ? "space-y-4 overflow-hidden max-w-full"
+              : "p-3.5 sm:p-4 bg-white/95 rounded-2xl border-2 border-black space-y-3.5 overflow-hidden max-w-full"
+          }
+        >
           {!hideCloseButton && (
             <div className="flex items-center justify-end">
               <button
@@ -274,24 +308,29 @@ export function InlineResultLogger({
             </div>
           )}
 
-          {/* Inline Last Time & Personal Best Context */}
-          {(lastResultDisplay || personalBestDisplay) && (
-            <div
-              data-testid={`logger-context-${challenge.id}`}
-              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 rounded-xl bg-neutral-100 border border-black/15 text-xs"
-            >
-              {lastResultDisplay && (
-                <span className="font-bold text-neutral-700">
-                  Last: <strong className="font-black text-black tabular-nums">{lastResultDisplay}</strong>
-                </span>
-              )}
-              {personalBestDisplay && (
-                <span className="font-bold text-neutral-700">
-                  PB: <strong className="font-black text-black tabular-nums">{personalBestDisplay}</strong>
-                </span>
-              )}
-            </div>
-          )}
+          {/* Inline Last Time & Personal Best Context (non-drawer mode, or accuracy mode in drawer) */}
+          {(lastResultDisplay || personalBestDisplay) &&
+            (!drawerMode || challenge.trackingFormat === "accuracy") && (
+              <div
+                data-testid={`logger-context-${challenge.id}`}
+                className={
+                  drawerMode
+                    ? "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-bold text-neutral-600"
+                    : "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 rounded-xl bg-neutral-100 border border-black/15 text-xs"
+                }
+              >
+                {lastResultDisplay && (
+                  <span className="font-bold text-neutral-700">
+                    Last: <strong className="font-black text-black tabular-nums">{lastResultDisplay}</strong>
+                  </span>
+                )}
+                {personalBestDisplay && (
+                  <span className="font-bold text-neutral-700">
+                    PB: <strong className="font-black text-black tabular-nums">{personalBestDisplay}</strong>
+                  </span>
+                )}
+              </div>
+            )}
 
           {/* Stepper Inputs tailored to tracking format */}
           {challenge.trackingFormat === "accuracy" ? (
@@ -490,36 +529,90 @@ export function InlineResultLogger({
                   )}
 
                   <div>
-                    <label htmlFor={inputId} className="block text-xs font-bold text-neutral-600 mb-1">
-                      {label}
-                    </label>
-                    <div className="flex items-center">
-                      <button
-                        type="button"
-                        onClick={() => setScorePrimary((p) => Math.max(isTimed ? 1 : 0, p - 1))}
-                        className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+                      <label
+                        htmlFor={inputId}
+                        className={
+                          drawerMode
+                            ? "text-sm font-extrabold text-black"
+                            : "block text-xs font-bold text-neutral-600"
+                        }
                       >
-                        -
-                      </button>
-                      <input
-                        id={inputId}
-                        type="number"
-                        inputMode={isTimed ? "decimal" : "numeric"}
-                        pattern={isTimed ? undefined : "[0-9]*"}
-                        min={isTimed ? 0.1 : 0}
-                        step={isTimed ? 0.1 : undefined}
-                        value={scorePrimary}
-                        onChange={(e) => setScorePrimary(Number(e.target.value))}
-                        className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setScorePrimary((p) => p + 1)}
-                        className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                      >
-                        +
-                      </button>
+                        {drawerMode ? formatMetricInputLabel(challenge) : label}
+                      </label>
+                      {drawerMode && (lastResultDisplay || personalBestDisplay) && (
+                        <span
+                          data-testid={`logger-context-${challenge.id}`}
+                          className="text-xs font-bold text-neutral-600 tabular-nums"
+                        >
+                          {[
+                            lastResultDisplay ? `Last: ${lastResultDisplay}` : null,
+                            personalBestDisplay ? `PB: ${personalBestDisplay}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      )}
                     </div>
+                    {drawerMode ? (
+                      <div className="flex items-stretch rounded-2xl border-2 border-black bg-white overflow-hidden">
+                        <button
+                          type="button"
+                          aria-label={`Decrease ${formatMetricInputLabel(challenge)}`}
+                          onClick={() => setScorePrimary((p) => Math.max(isTimed ? 1 : 0, p - 1))}
+                          className="w-16 h-16 sm:h-[72px] bg-canvas hover:bg-neutral-200 active:bg-neutral-300 border-r-2 border-black font-black text-2xl text-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                        >
+                          −
+                        </button>
+                        <input
+                          id={inputId}
+                          type="number"
+                          inputMode={isTimed ? "decimal" : "numeric"}
+                          pattern={isTimed ? undefined : "[0-9]*"}
+                          min={isTimed ? 0.1 : 0}
+                          step={isTimed ? 0.1 : undefined}
+                          value={scorePrimary}
+                          onChange={(e) => setScorePrimary(Number(e.target.value))}
+                          className="w-full min-w-0 h-16 sm:h-[72px] text-center font-display text-4xl sm:text-[42px] font-black text-black bg-white tabular-nums focus:outline-none focus:bg-surface"
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Increase ${formatMetricInputLabel(challenge)}`}
+                          onClick={() => setScorePrimary((p) => p + 1)}
+                          className="w-16 h-16 sm:h-[72px] bg-canvas hover:bg-neutral-200 active:bg-neutral-300 border-l-2 border-black font-black text-2xl text-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                        >
+                          +
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center">
+                        <button
+                          type="button"
+                          onClick={() => setScorePrimary((p) => Math.max(isTimed ? 1 : 0, p - 1))}
+                          className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                        >
+                          -
+                        </button>
+                        <input
+                          id={inputId}
+                          type="number"
+                          inputMode={isTimed ? "decimal" : "numeric"}
+                          pattern={isTimed ? undefined : "[0-9]*"}
+                          min={isTimed ? 0.1 : 0}
+                          step={isTimed ? 0.1 : undefined}
+                          value={scorePrimary}
+                          onChange={(e) => setScorePrimary(Number(e.target.value))}
+                          className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setScorePrimary((p) => p + 1)}
+                          className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -606,32 +699,93 @@ export function InlineResultLogger({
             </div>
           )}
 
-          {/* Practice Date */}
-          <div>
-            <label htmlFor={`practice-date-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
-              Practice Date
-            </label>
-            <input
-              id={`practice-date-${challenge.id}`}
-              type="date"
-              max={todayStr}
-              value={practiceDate}
-              onChange={(e) => setPracticeDate(e.target.value)}
-              className="w-full h-11 px-3 text-base sm:text-xs font-bold rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
-            />
-          </div>
+          {drawerMode ? (
+            <div className="space-y-2.5">
+              {/* Compact Today Date Toggle + Add/Hide Note Toggle */}
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  data-testid="toggle-date-btn"
+                  aria-expanded={showDatePicker}
+                  onClick={() => setShowDatePicker((prev) => !prev)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 text-sm font-bold text-neutral-700 hover:text-black transition-colors cursor-pointer touch-manipulation select-none"
+                >
+                  <CalendarIcon className="h-4 w-4 text-neutral-600 shrink-0" />
+                  <span>{formatToggleDateLabel(practiceDate, todayStr)}</span>
+                  <PencilIcon className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
+                </button>
 
-          {/* Quick Notes */}
-          <div>
-            <input
-              type="text"
-              placeholder="Optional notes (e.g. crosscourt wind)"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              maxLength={200}
-              className="w-full h-11 px-3 text-base sm:text-xs rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
-            />
-          </div>
+                <button
+                  type="button"
+                  data-testid="toggle-note-btn"
+                  aria-expanded={showNoteInput}
+                  onClick={() => setShowNoteInput((prev) => !prev)}
+                  className="inline-flex min-h-[36px] items-center text-sm font-bold text-neutral-700 hover:text-black transition-colors cursor-pointer touch-manipulation select-none"
+                >
+                  {showNoteInput ? "− Hide note" : "+ Add note"}
+                </button>
+              </div>
+
+              {showDatePicker && (
+                <div>
+                  <label htmlFor={`practice-date-${challenge.id}`} className="sr-only">
+                    Practice Date
+                  </label>
+                  <input
+                    id={`practice-date-${challenge.id}`}
+                    type="date"
+                    max={todayStr}
+                    value={practiceDate}
+                    onChange={(e) => setPracticeDate(e.target.value)}
+                    className="w-full h-12 px-4 text-base font-bold rounded-2xl border-2 border-black focus:outline-none bg-white"
+                  />
+                </div>
+              )}
+
+              {showNoteInput && (
+                <div>
+                  <input
+                    type="text"
+                    aria-label="Optional note"
+                    placeholder="Optional note (e.g. felt solid on backhand)"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    maxLength={200}
+                    className="w-full h-12 px-4 text-base rounded-2xl border-2 border-black focus:outline-none bg-white"
+                  />
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              {/* Practice Date */}
+              <div>
+                <label htmlFor={`practice-date-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
+                  Practice Date
+                </label>
+                <input
+                  id={`practice-date-${challenge.id}`}
+                  type="date"
+                  max={todayStr}
+                  value={practiceDate}
+                  onChange={(e) => setPracticeDate(e.target.value)}
+                  className="w-full h-11 px-3 text-base sm:text-xs font-bold rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
+                />
+              </div>
+
+              {/* Quick Notes */}
+              <div>
+                <input
+                  type="text"
+                  placeholder="Optional notes (e.g. crosscourt wind)"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={200}
+                  className="w-full h-11 px-3 text-base sm:text-xs rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
+                />
+              </div>
+            </>
+          )}
 
           {/* Feedback banner */}
           {feedback && (
@@ -667,7 +821,11 @@ export function InlineResultLogger({
           <button
             type="submit"
             disabled={isPending || isUndoing}
-            className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm sm:text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none"
+            className={`w-full px-4 bg-accent hover:bg-accent-hover text-black border-2 border-black transition-colors cursor-pointer disabled:cursor-not-allowed disabled:shadow-none disabled:bg-neutral-200 disabled:text-neutral-600 disabled:border-neutral-400 disabled:hover:bg-neutral-200 touch-manipulation select-none ${
+              drawerMode
+                ? "min-h-[52px] py-3 rounded-2xl text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000]"
+                : "min-h-[44px] py-2.5 rounded-xl text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px]"
+            }`}
           >
             {isPending ? "Saving..." : lastSavedResultId ? "Save Another Attempt" : "Save Attempt"}
           </button>
