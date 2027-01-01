@@ -10,12 +10,22 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
   async listChallengeTemplates(groupId?: string): Promise<readonly ChallengeTemplateRecord[]> {
     const rows = groupId
       ? await this.query<ChallengeTemplateRow[]>`
-          select * from challenge_templates
+          select
+            id, scope, group_id, title, slug, description, instructions,
+            skill_category, skill_levels, participant_format, tracking_format,
+            score_unit, higher_is_better, default_target_goal,
+            recommended_duration_minutes, video_url, is_active, created_at, updated_at
+          from challenge_templates
           where is_active = true and (scope = 'system' or group_id = ${groupId})
           order by title asc
         `
       : await this.query<ChallengeTemplateRow[]>`
-          select * from challenge_templates
+          select
+            id, scope, group_id, title, slug, description, instructions,
+            skill_category, skill_levels, participant_format, tracking_format,
+            score_unit, higher_is_better, default_target_goal,
+            recommended_duration_minutes, video_url, is_active, created_at, updated_at
+          from challenge_templates
           where is_active = true and scope = 'system'
           order by title asc
         `;
@@ -24,7 +34,12 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
 
   async getChallengeTemplate(id: string): Promise<ChallengeTemplateRecord | null> {
     const rows = await this.query<ChallengeTemplateRow[]>`
-      select * from challenge_templates
+      select
+        id, scope, group_id, title, slug, description, instructions,
+        skill_category, skill_levels, participant_format, tracking_format,
+        score_unit, higher_is_better, default_target_goal,
+        recommended_duration_minutes, video_url, is_active, created_at, updated_at
+      from challenge_templates
       where id = ${id}
     `;
     return rows[0] ? mapChallengeTemplate(rows[0]) : null;
