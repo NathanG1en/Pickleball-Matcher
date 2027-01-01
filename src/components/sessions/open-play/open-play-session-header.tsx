@@ -1,6 +1,7 @@
 import React from "react";
 
 import { ClientDate } from "@/components/ui/client-date-time";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import {
   PersonalSessionSummaryCard,
@@ -55,7 +56,7 @@ export function OpenPlaySessionHeader({
     <>
       {!isSessionActive ? (
         <div className="space-y-6" data-testid="completed-session-full-view">
-          <header className="min-w-0 space-y-1.5">
+          <header className={`min-w-0 space-y-1.5 ${!viewerSessionStats ? "pr-24" : ""}`.trim()}>
             {groupName && <SessionGroupBadge groupName={groupName} />}
             <SessionNameEditor
               groupId={groupId}
@@ -87,35 +88,46 @@ export function OpenPlaySessionHeader({
           </header>
 
           {/* Quick Stats Grid */}
-          <div
-            data-testid="open-play-summary-stats"
-            className={`grid ${durationFormatted ? "grid-cols-3" : "grid-cols-2"} rounded-2xl border-2 border-black bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3`}
-          >
-            {durationFormatted && (
-              <div className="px-2" data-testid="open-play-summary-duration">
+          <div className="relative">
+            {!viewerSessionStats && (
+              <RellyMascot
+                pose="peek"
+                size="sm"
+                hideExclamation
+                playbackMode="hover"
+                className="absolute -top-[64px] right-4 z-10"
+              />
+            )}
+            <div
+              data-testid="open-play-summary-stats"
+              className={`grid ${durationFormatted ? "grid-cols-3" : "grid-cols-2"} rounded-2xl border-2 border-black bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3`}
+            >
+              {durationFormatted && (
+                <div className="px-2" data-testid="open-play-summary-duration">
+                  <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+                    {durationFormatted}
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+                    Duration
+                  </span>
+                </div>
+              )}
+              <div className="px-2">
                 <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                  {durationFormatted}
+                  {gameCount}
                 </span>
                 <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                  Duration
+                  {gameCount === 1 ? "Game" : "Games"}
                 </span>
               </div>
-            )}
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {gameCount}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {gameCount === 1 ? "Game" : "Games"}
-              </span>
-            </div>
-            <div className="px-2">
-              <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-                {playerCount}
-              </span>
-              <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-                {playerCount === 1 ? "Player" : "Players"}
-              </span>
+              <div className="px-2">
+                <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+                  {playerCount}
+                </span>
+                <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+                  {playerCount === 1 ? "Player" : "Players"}
+                </span>
+              </div>
             </div>
           </div>
 

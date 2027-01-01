@@ -3,8 +3,10 @@
 import type { ReactNode } from "react";
 import { ClientTime } from "@/components/ui/client-date-time";
 import { CustomDropdown } from "@/components/ui/custom-dropdown";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { MatchTeamNames, type MatchTeamPlayer } from "@/components/sessions/match-team-names";
 import { eloToDupr, formatSessionDuprDelta } from "@/lib/domain/rating-display";
+import { getSessionSummaryRellyPose } from "@/lib/sessions/session-stats";
 import { toTitleCase } from "@/lib/utils/format-name";
 import type { CourtChoice } from "@/lib/matchmaking/court-rebalance";
 import { CourtPresetCard } from "@/components/rounds/court-adjustment-modal";
@@ -68,6 +70,24 @@ export interface ViewerTimeRangeSummary {
   end: Date | string;
 }
 
+export function CompletedSessionEmptyState({
+  message,
+  testId,
+}: {
+  message: string;
+  testId?: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      className="rounded-2xl border-2 border-black bg-surface p-6 text-center space-y-2"
+    >
+      <RellyMascot pose="confused" size="md" className="mx-auto" />
+      <p className="text-sm font-bold text-neutral-600">{message}</p>
+    </div>
+  );
+}
+
 export function PersonalSessionSummaryCard({
   stats,
   ratingChange,
@@ -77,93 +97,97 @@ export function PersonalSessionSummaryCard({
   ratingChange: ViewerRatingChangeSummary | null;
   timeRange?: ViewerTimeRangeSummary | null;
 }) {
+  const rellyPose = getSessionSummaryRellyPose(stats, ratingChange);
   return (
     <div
       data-testid="personal-session-summary"
-      className="p-4 rounded-2xl border-2 border-black bg-accent/25 space-y-3"
+      className="p-4 rounded-2xl border-2 border-black bg-accent/25 flex items-center gap-3"
     >
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className="text-xs font-black uppercase tracking-wider text-neutral-800">
-          Your Session
-        </span>
-        <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-neutral-700">
-          <span>
-            <strong className="font-black text-black">{stats.wins}</strong>{" "}
-            {stats.wins === 1 ? "win" : "wins"}
+      <div className="min-w-0 flex-1 space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="text-xs font-black uppercase tracking-wider text-neutral-800">
+            Your Session
           </span>
-          <span aria-hidden="true" className="text-neutral-600">
-            ·
-          </span>
-          <span>
-            <strong className="font-black text-black">{stats.losses}</strong>{" "}
-            {stats.losses === 1 ? "loss" : "losses"}
-          </span>
-          <span aria-hidden="true" className="text-neutral-600">
-            ·
-          </span>
-          <span>
-            <strong className="font-black text-black">{stats.gamesPlayed}</strong>{" "}
-            {stats.gamesPlayed === 1 ? "game" : "games"}
-          </span>
-        </div>
-      </div>
-      {timeRange && (
-        <div
-          data-testid="personal-session-duration"
-          className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold text-neutral-700"
-        >
-          <span>
-            You were there{" "}
-            <strong className="font-black text-black">{timeRange.durationFormatted}</strong>
-          </span>
-          <span aria-hidden="true" className="text-neutral-600">
-            ·
-          </span>
-          <span>
-            <ClientTime date={timeRange.start} />
-            {" – "}
-            <ClientTime date={timeRange.end} />
-          </span>
-        </div>
-      )}
-      {ratingChange ? (() => {
-        const { formatted: deltaFormatted, isPositive, isNegative } = formatSessionDuprDelta(
-          ratingChange.after - ratingChange.before,
-        );
-        return (
-          <div
-            data-testid="personal-rating-change"
-            className="flex items-baseline gap-2 flex-wrap pt-1 border-t border-black/10"
-          >
-            <span className="text-xs font-black uppercase tracking-wider text-neutral-600">
-              Rating
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-neutral-700">
+            <span>
+              <strong className="font-black text-black">{stats.wins}</strong>{" "}
+              {stats.wins === 1 ? "win" : "wins"}
             </span>
-            <span className="font-display text-2xl sm:text-3xl font-black text-black">
-              {eloToDupr(ratingChange.before).toFixed(3)}
-              <span className="text-neutral-600 mx-1.5 font-normal">→</span>
-              {eloToDupr(ratingChange.after).toFixed(3)}
+            <span aria-hidden="true" className="text-neutral-600">
+              ·
             </span>
-            <span
-              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black border ${
-                isPositive
-                  ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-                  : isNegative
-                  ? "bg-red-100 text-red-700 border-red-300"
-                  : "bg-neutral-100 text-neutral-700 border-neutral-300"
-              }`}
-            >
-              {deltaFormatted}
+            <span>
+              <strong className="font-black text-black">{stats.losses}</strong>{" "}
+              {stats.losses === 1 ? "loss" : "losses"}
+            </span>
+            <span aria-hidden="true" className="text-neutral-600">
+              ·
+            </span>
+            <span>
+              <strong className="font-black text-black">{stats.gamesPlayed}</strong>{" "}
+              {stats.gamesPlayed === 1 ? "game" : "games"}
             </span>
           </div>
-        );
-      })() : (
-        <p
-          data-testid="personal-rating-change"
-          className="text-xs sm:text-sm font-bold text-neutral-600 pt-1 border-t border-black/10"
-        >
-          Your rating didn&apos;t change this session.
-        </p>
-      )}
+        </div>
+        {timeRange && (
+          <div
+            data-testid="personal-session-duration"
+            className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold text-neutral-700"
+          >
+            <span>
+              You were there{" "}
+              <strong className="font-black text-black">{timeRange.durationFormatted}</strong>
+            </span>
+            <span aria-hidden="true" className="text-neutral-600">
+              ·
+            </span>
+            <span>
+              <ClientTime date={timeRange.start} />
+              {" – "}
+              <ClientTime date={timeRange.end} />
+            </span>
+          </div>
+        )}
+        {ratingChange ? (() => {
+          const { formatted: deltaFormatted, isPositive, isNegative } = formatSessionDuprDelta(
+            ratingChange.after - ratingChange.before,
+          );
+          return (
+            <div
+              data-testid="personal-rating-change"
+              className="flex items-baseline gap-2 flex-wrap pt-1 border-t border-black/10"
+            >
+              <span className="text-xs font-black uppercase tracking-wider text-neutral-600">
+                Rating
+              </span>
+              <span className="font-display text-2xl sm:text-3xl font-black text-black">
+                {eloToDupr(ratingChange.before).toFixed(3)}
+                <span className="text-neutral-600 mx-1.5 font-normal">→</span>
+                {eloToDupr(ratingChange.after).toFixed(3)}
+              </span>
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-black border ${
+                  isPositive
+                    ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+                    : isNegative
+                    ? "bg-red-100 text-red-700 border-red-300"
+                    : "bg-neutral-100 text-neutral-700 border-neutral-300"
+                }`}
+              >
+                {deltaFormatted}
+              </span>
+            </div>
+          );
+        })() : (
+          <p
+            data-testid="personal-rating-change"
+            className="text-xs sm:text-sm font-bold text-neutral-600 pt-1 border-t border-black/10"
+          >
+            Your rating didn&apos;t change this session.
+          </p>
+        )}
+      </div>
+      <RellyMascot pose={rellyPose} size="sm" className="self-center" />
     </div>
   );
 }

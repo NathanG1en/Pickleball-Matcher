@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { SessionHighlights } from "@/components/sessions/session-highlights";
 import { SessionNameEditor } from "@/components/sessions/session-name-editor";
 import {
+  CompletedSessionEmptyState,
   PersonalSessionSummaryCard,
   SessionGroupBadge,
   SessionStandingsCard,
@@ -11,6 +12,7 @@ import {
 } from "@/components/sessions/session-summary-parts";
 import { Badge } from "@/components/ui";
 import { ClientDate } from "@/components/ui/client-date-time";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { computeViewerRatingChange } from "@/lib/domain/rating-display";
 import type { AttendanceRecord, PlayerRecord, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
 import { buildSessionPlayerStats, formatElapsed, viewerSessionStat } from "@/lib/sessions/session-stats";
@@ -76,7 +78,7 @@ export function CompletedSessionView({
   return (
     <div className="space-y-6" data-testid="completed-session-full-view">
       {/* Unboxed Header */}
-      <header className="min-w-0 space-y-1.5">
+      <header className={`min-w-0 space-y-1.5 ${!viewerSessionStats ? "pr-24" : ""}`.trim()}>
         {groupName && <SessionGroupBadge groupName={groupName} />}
         <SessionNameEditor
           groupId={groupId}
@@ -108,43 +110,54 @@ export function CompletedSessionView({
       </header>
 
       {/* Compact 4-Column Stat Bar */}
-      <div className="grid grid-cols-4 rounded-2xl border-2 border-black bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3">
-        <div className="px-2">
-          <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-            {session.courtCount}
-          </span>
-          <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-            {session.courtCount === 1 ? "Court" : "Courts"}
-          </span>
-        </div>
-        <div className="px-2">
-          <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-            {countedSessionRounds.length}
-          </span>
-          <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-            {countedSessionRounds.length === 1 ? "Round" : "Rounds"}
-          </span>
-        </div>
-        <div className="px-2">
-          <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-            {completedSessionMatches}
-          </span>
-          <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-            {completedSessionMatches === 1 ? "Game" : "Games"}
-          </span>
-          {cancelledSessionMatches > 0 && (
-            <span className="text-[10px] font-bold text-neutral-500 block mt-0.5">
-              {cancelledSessionMatches} cancelled
+      <div className="relative">
+        {!viewerSessionStats && (
+          <RellyMascot
+            pose="peek"
+            size="sm"
+            hideExclamation
+            playbackMode="hover"
+            className="absolute -top-[64px] right-4 z-10"
+          />
+        )}
+        <div className="grid grid-cols-4 rounded-2xl border-2 border-black bg-white divide-x-2 divide-black/10 overflow-hidden text-center py-3">
+          <div className="px-2">
+            <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+              {session.courtCount}
             </span>
-          )}
-        </div>
-        <div className="px-2">
-          <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
-            {sessionPlayerStats.length}
-          </span>
-          <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
-            {sessionPlayerStats.length === 1 ? "Player" : "Players"}
-          </span>
+            <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+              {session.courtCount === 1 ? "Court" : "Courts"}
+            </span>
+          </div>
+          <div className="px-2">
+            <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+              {countedSessionRounds.length}
+            </span>
+            <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+              {countedSessionRounds.length === 1 ? "Round" : "Rounds"}
+            </span>
+          </div>
+          <div className="px-2">
+            <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+              {completedSessionMatches}
+            </span>
+            <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+              {completedSessionMatches === 1 ? "Game" : "Games"}
+            </span>
+            {cancelledSessionMatches > 0 && (
+              <span className="text-[10px] font-bold text-neutral-500 block mt-0.5">
+                {cancelledSessionMatches} cancelled
+              </span>
+            )}
+          </div>
+          <div className="px-2">
+            <span className="font-display text-xl sm:text-2xl font-black text-black block leading-none">
+              {sessionPlayerStats.length}
+            </span>
+            <span className="text-[11px] sm:text-xs font-bold text-neutral-500 uppercase tracking-wider mt-1 block">
+              {sessionPlayerStats.length === 1 ? "Player" : "Players"}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -250,11 +263,9 @@ export function CompletedSessionView({
                 </div>
 
                 {rounds.length === 0 ? (
-                  <p className="text-sm font-bold text-neutral-600">No rounds played in this session.</p>
+                  <CompletedSessionEmptyState message="No rounds played in this session." />
                 ) : filteredRounds.length === 0 ? (
-                  <p className="text-sm font-bold text-neutral-600">
-                    You didn&apos;t play in any rounds this session.
-                  </p>
+                  <CompletedSessionEmptyState message="You didn't play in any rounds this session." />
                 ) : (
                   <div className="space-y-6">
                     {visibleRounds.map((sr) => (

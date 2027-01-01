@@ -1,4 +1,6 @@
+import { formatSessionDuprDelta } from "@/lib/domain/rating-display";
 import type { AttendanceRecord, PlayerRecord, StartedRoundRecord } from "@/lib/domain/types";
+import type { RellyPose } from "@/lib/mascot/relly-motion";
 
 /** One player's record for a session, as the standings and the personal summary show it. */
 export interface SessionPlayerStat {
@@ -90,4 +92,22 @@ export function viewerSessionStat(
       winRate: 0,
     }
   );
+}
+
+/** Pick Relly's pose for the viewer's completed session card based on rating delta and record. */
+export function getSessionSummaryRellyPose(
+  stats: { readonly wins: number; readonly losses: number; readonly gamesPlayed: number },
+  ratingChange: { readonly before: number; readonly after: number } | null,
+): RellyPose {
+  if (stats.gamesPlayed === 0) return "wave";
+
+  if (ratingChange) {
+    const { isPositive, isNegative } = formatSessionDuprDelta(ratingChange.after - ratingChange.before);
+    if (isPositive) return "celebrate";
+    if (isNegative) return "tired";
+  }
+
+  if (stats.wins > stats.losses) return "celebrate";
+  if (stats.losses > stats.wins) return "tired";
+  return "wave";
 }

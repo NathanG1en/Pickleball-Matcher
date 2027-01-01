@@ -469,6 +469,8 @@ describe("OpenPlayManagerClient Component", () => {
 
     // Personal session view on completed session
     expect(completedHtml).toContain('data-testid="personal-session-summary"');
+    expect(completedHtml).toContain('data-relly-pose="celebrate"');
+    expect(completedHtml).not.toContain('data-relly-pose="peek"');
     expect(completedHtml).toContain('data-testid="personal-rating-change"');
     expect(completedHtml).toContain("Your Session");
     expect(completedHtml).toContain("win");
@@ -476,6 +478,26 @@ describe("OpenPlayManagerClient Component", () => {
     expect(completedHtml).toContain("game");
     expect(completedHtml).not.toContain("Games Won");
     expect(completedHtml).not.toContain("You won 1 game and lost 0 games.");
+
+    // Non-participant completed open play shows peeking Relly and confused empty state when no games were played
+    const spectatorEmptyHtml = renderToStaticMarkup(
+      <OpenPlayManagerClient
+        groupId={groupId}
+        groupName="Test Group"
+        session={completedSession}
+        players={players}
+        attendance={attendance}
+        games={[]}
+        isOrganizer={false}
+        isHost={false}
+        isMember={false}
+        currentViewerPlayerId={null}
+      />
+    );
+    expect(spectatorEmptyHtml).not.toContain('data-testid="personal-session-summary"');
+    expect(spectatorEmptyHtml).toContain('data-relly-pose="peek"');
+    expect(spectatorEmptyHtml).toContain('data-relly-pose="confused"');
+    expect(spectatorEmptyHtml).toContain("No games played in this session.");
 
     // Revise Session is collapsed by default for completed sessions
     expect(completedHtml).toContain('data-testid="toggle-revise-session"');

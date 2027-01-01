@@ -483,6 +483,7 @@ export function OpenPlayManagerClient({
       )}
 
       <GamesPlayedSection
+        isSessionActive={isSessionActive}
         completedCount={completedMatches.length}
         totalCount={allMatches.length}
         showFilter={allMatches.length > 0 && Boolean(currentViewerPlayerId)}

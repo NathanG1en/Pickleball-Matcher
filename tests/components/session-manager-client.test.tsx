@@ -184,6 +184,8 @@ describe("SessionManagerClient Component", () => {
     expect(html).not.toContain('data-testid="session-signoff"');
     expect(html).not.toContain("Session Settings");
     expect(html).toContain('data-testid="personal-session-summary"');
+    expect(html).toContain('data-relly-pose="celebrate"');
+    expect(html).not.toContain('data-relly-pose="peek"');
     expect(html).toContain("Your Session");
     expect(html).toContain("win");
     expect(html).toContain("losses");
@@ -193,6 +195,22 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain('data-viewer-highlight="true"');
     expect(html).not.toContain("Games Won");
     expect(html).not.toContain("You won 1 game and lost 0 games.");
+  });
+
+  it("shows peeking Relly on the stat bar for non-participants and confused Relly when empty", () => {
+    const html = renderToStaticMarkup(
+      <SessionManagerClient
+        groupId={groupId}
+        session={completedSession}
+        players={players}
+        startedRounds={[]}
+        initialProposal={null}
+      />
+    );
+    expect(html).not.toContain('data-testid="personal-session-summary"');
+    expect(html).toContain('data-relly-pose="peek"');
+    expect(html).toContain('data-relly-pose="confused"');
+    expect(html).toContain("No rounds played in this session.");
   });
 
   it.each(["active", "empty"] as const)("does not show recap highlights for an %s session", (scenario) => {

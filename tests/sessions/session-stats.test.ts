@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { AttendanceRecord, PlayerRecord, StartedRoundRecord } from "@/lib/domain/types";
-import { buildSessionPlayerStats, formatElapsed, viewerSessionStat } from "@/lib/sessions/session-stats";
+import {
+  buildSessionPlayerStats,
+  formatElapsed,
+  getSessionSummaryRellyPose,
+  viewerSessionStat,
+} from "@/lib/sessions/session-stats";
 
 const groupId = "grp_1";
 const sessionId = "ses_1";
@@ -94,5 +99,23 @@ describe("viewerSessionStat", () => {
   it("is an empty record when the viewer took no part, named from the roster or 'You'", () => {
     expect(viewerSessionStat(stats, "b", players)).toEqual({ id: "b", name: "Ben", gamesPlayed: 0, wins: 0, losses: 0, winRate: 0 });
     expect(viewerSessionStat(stats, "nobody", players)?.name).toBe("You");
+  });
+});
+
+describe("getSessionSummaryRellyPose", () => {
+  it("waves when the viewer played no games", () => {
+    expect(getSessionSummaryRellyPose({ wins: 0, losses: 0, gamesPlayed: 0 }, null)).toBe("wave");
+    expect(getSessionSummaryRellyPose({ wins: 0, losses: 0, gamesPlayed: 0 }, { before: 1200, after: 1220 })).toBe("wave");
+  });
+
+  it("celebrates on a positive rating delta and looks tired on a negative rating delta", () => {
+    expect(getSessionSummaryRellyPose({ wins: 1, losses: 1, gamesPlayed: 2 }, { before: 1200, after: 1218 })).toBe("celebrate");
+    expect(getSessionSummaryRellyPose({ wins: 1, losses: 1, gamesPlayed: 2 }, { before: 1200, after: 1182 })).toBe("tired");
+  });
+
+  it("falls back to win/loss record when rating change is null or flat", () => {
+    expect(getSessionSummaryRellyPose({ wins: 2, losses: 1, gamesPlayed: 3 }, null)).toBe("celebrate");
+    expect(getSessionSummaryRellyPose({ wins: 1, losses: 2, gamesPlayed: 3 }, { before: 1200, after: 1200 })).toBe("tired");
+    expect(getSessionSummaryRellyPose({ wins: 1, losses: 1, gamesPlayed: 2 }, null)).toBe("wave");
   });
 });
