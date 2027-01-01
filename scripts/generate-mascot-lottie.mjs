@@ -110,7 +110,8 @@ function applyMat(m, x, y) {
 function matScale(m) {
   const sx = Math.hypot(m[0], m[1]);
   const sy = Math.hypot(m[2], m[3]);
-  return Math.sqrt(sx * sy);
+  // Use RMS scale (matches SVG/Affinity stroke scaling under non-uniform transforms)
+  return Math.hypot(sx, sy) / Math.SQRT2;
 }
 
 // ---------------------------------------------------------------------------
