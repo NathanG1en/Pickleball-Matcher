@@ -37,6 +37,9 @@ importers:
       '@next/env':
         specifier: 16.5.3
         version: 16.5.3
+      '@relly/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@relly/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -131,6 +134,16 @@ importers:
       wrangler:
         specifier: ^4.149.0
         version: 4.177.0(@types/node@22.20.8)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.46.0)(tsx@4.23.16)(yaml@2.9.1)))
+
+  packages/api-client:
+    dependencies:
+      '@relly/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
 
   packages/core:
     dependencies:

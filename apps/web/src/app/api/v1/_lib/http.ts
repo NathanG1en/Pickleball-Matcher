@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
 import { AuthorizationError } from "@/lib/auth/authorize";
+import { can, GroupAccess, type GroupAction } from "@/lib/auth/group-access";
 import {
   createPlayerSession,
   extractBearerToken,
@@ -12,9 +13,10 @@ import {
   readPlayerSession,
 } from "@/lib/auth/player-session";
 import { DomainError } from "@/lib/domain/errors";
+import { OpenPlayService } from "@/lib/domain/open-play-service";
 import { formatDupr } from "@/lib/domain/rating-display";
-import type { PlayerAccountRecord } from "@/lib/domain/types";
-import { getActionRepository } from "@/app/actions/action-context";
+import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
+import { defaultDependencies, getActionRepository } from "@/app/actions/action-context";
 
 export class ApiHttpError extends Error {
   readonly status: number;
@@ -169,4 +171,46 @@ export function serializeSelfAccount(account: PlayerAccountRecord): ApiSelfAccou
     avatarIcon: account.avatarIcon ?? null,
     createdAt: account.createdAt.toISOString(),
   };
+}
+
+export function getOpenPlayService(): OpenPlayService {
+  return new OpenPlayService(getActionRepository(), defaultDependencies);
+}
+
+/** Builds a GroupAccess instance for an `/api/v1` request using Bearer or cookie auth. */
+export async function getApiGroupAccess(
+  request: Request,
+  groupId: string,
+  loaded: { group?: GroupRecord | null; roster?: readonly PlayerRecord[]; accountId?: string | null } = {},
+): Promise<GroupAccess> {
+  const accountId =
+    loaded.accountId !== undefined ? loaded.accountId : await authenticateApiRequest(request);
+  return new GroupAccess(
+    getActionRepository(),
+    groupId,
+    { accountId, guestPlayerId: () => Promise.resolve(null) },
+    loaded,
+  );
+}
+
+/** Checks `can(access, action)` and throws 404/403 ApiHttpError when denied. */
+export async function requireApiGroupAction(
+  request: Request,
+  groupId: string,
+  action: GroupAction,
+  context?: Parameters<typeof can>[2],
+): Promise<{ access: GroupAccess; accountId: string | null }> {
+  const accountId = await authenticateApiRequest(request);
+  const access = await getApiGroupAccess(request, groupId, { accountId });
+  if (!(await access.group())) {
+    throw new ApiHttpError(404, "not_found", "Group not found.");
+  }
+  const decision = await can(access, action, context);
+  if (!decision.allowed) {
+    if (!accountId) {
+      throw new ApiHttpError(401, "unauthorized", "Sign in required.");
+    }
+    throw new ApiHttpError(403, "not_allowed", "You do not have permission to perform this action.");
+  }
+  return { access, accountId };
 }
