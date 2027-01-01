@@ -169,10 +169,10 @@ export default async function DrillHistoryPage({
       >
         {latestOverall && latestParts ? (
           <>
-            {/* 3-Column Stats Bar: Latest | Personal Best | Attempts */}
+            {/* 3-Column Stats Bar: Latest | PB | Attempts */}
             <div className="grid grid-cols-3 divide-x divide-black/15">
               <div className="pr-3 min-w-0">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600 block">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600 leading-4 block">
                   Latest
                 </span>
                 <div className="mt-1 flex items-baseline gap-1 flex-wrap leading-none">
@@ -188,12 +188,14 @@ export default async function DrillHistoryPage({
               </div>
 
               <div data-testid="personal-best-1" className="px-3 min-w-0">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600 block">
-                  Personal Best
-                </span>
+                <div className="flex items-center gap-1 leading-4">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600">
+                    PB
+                  </span>
+                  {pbParts && <PickleballMedal rank={1} size={16} className="shrink-0" />}
+                </div>
                 {pbParts ? (
-                  <div className="mt-1 flex items-center gap-1.5 flex-wrap leading-none">
-                    <PickleballMedal rank={1} size={22} />
+                  <div className="mt-1 flex items-baseline gap-1 flex-wrap leading-none">
                     <span className="font-display text-2xl sm:text-3xl font-black text-black tabular-nums">
                       {pbParts.value}
                     </span>
@@ -211,7 +213,7 @@ export default async function DrillHistoryPage({
               </div>
 
               <div className="pl-3 min-w-0">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600 block">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600 leading-4 block">
                   Attempts
                 </span>
                 <span className="mt-1 font-display text-2xl sm:text-3xl font-black text-black leading-none block tabular-nums">
