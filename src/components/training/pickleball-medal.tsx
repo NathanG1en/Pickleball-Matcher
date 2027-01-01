@@ -10,16 +10,6 @@ const RANK_FILL: Record<1 | 2 | 3, string> = {
   3: "#d97706",
 };
 
-// Holes sit around the rim (same size and style as PickleballIcon) so the label fits in the middle.
-const HOLES: readonly [number, number][] = [
-  [12, 4.2],
-  [18.7, 7.5],
-  [19.7, 15.3],
-  [12, 19.8],
-  [4.3, 15.3],
-  [5.3, 7.5],
-];
-
 export interface PickleballMedalProps {
   readonly rank: 1 | 2 | 3;
   /** Rendered width/height in px. */
@@ -29,7 +19,7 @@ export interface PickleballMedalProps {
   readonly decorative?: boolean;
 }
 
-/** A pickleball medal: "PB" on the best result, "2" and "3" on the runners-up. */
+/** A podium medal: "PB" on the best result, "2" and "3" on the runners-up. */
 export function PickleballMedal({ rank, size = 48, className, decorative = false }: PickleballMedalProps) {
   const label = rank === 1 ? "PB" : String(rank);
   return (
@@ -43,17 +33,12 @@ export function PickleballMedal({ rank, size = 48, className, decorative = false
         : { role: "img", "aria-label": rank === 1 ? "Personal best" : `${rank === 2 ? "2nd" : "3rd"} best` })}
     >
       <circle cx="12" cy="12" r="11" fill={RANK_FILL[rank]} />
-      <g fill="white" fillOpacity="0.9">
-        {HOLES.map(([cx, cy]) => (
-          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.2" />
-        ))}
-      </g>
       <text
         x="12"
-        y="12.2"
+        y="12.4"
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize={rank === 1 ? 8 : 9.4}
+        fontSize={rank === 1 ? 10.5 : 12.5}
         fontWeight="900"
         className="font-display"
         fill="white"
