@@ -167,10 +167,10 @@ export default function NewSessionScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: "800", color: colors.ink },
+  title: { fontSize: 28, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
   card: { gap: spacing.lg },
   section: { gap: spacing.sm },
-  label: { fontSize: 13, fontWeight: "800", color: colors.ink },
+  label: { fontSize: 13, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
   courtRow: { flexDirection: "row", gap: spacing.sm },
   courtChip: {
     flex: 1,
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   courtChipActive: { backgroundColor: colors.ink },
-  courtChipText: { fontSize: 16, fontWeight: "800", color: colors.ink },
+  courtChipText: { fontSize: 16, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
   courtChipTextActive: { color: colors.accent },
   playerGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   playerChip: {
@@ -195,8 +195,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   playerChipActive: { backgroundColor: colors.ink },
-  playerChipText: { fontSize: 14, fontWeight: "700", color: colors.ink },
+  playerChipText: { fontSize: 14, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
   playerChipTextActive: { color: colors.white },
-  hint: { fontSize: 14, fontWeight: "600", color: colors.mutedStrong },
-  error: { fontSize: 14, fontWeight: "700", color: colors.dangerText },
+  hint: { fontSize: 14, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
+  error: { fontSize: 14, fontFamily: "PlusJakartaSans_700Bold", color: colors.dangerText },
 });

@@ -9,7 +9,7 @@ import { Button, Card, Screen, TextField } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
 export default function SignUpScreen() {
-  const { api, setSession } = useAuth();
+  const { api, apiBaseUrl, setSession } = useAuth();
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -33,7 +33,12 @@ export default function SignUpScreen() {
       });
       await setSession(res.token, res.account);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Could not create account.");
+      if (err instanceof ApiClientError) {
+        setError(err.message);
+      } else {
+        const detail = err instanceof Error ? err.message : "Network error";
+        setError(`Could not reach server (${apiBaseUrl}): ${detail}`);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -126,8 +131,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   title: {
-    fontSize: 28,
-    fontWeight: "800",
+    fontFamily: "BarlowCondensed_800ExtraBold",
+    fontSize: 34,
     color: colors.ink,
   },
   card: {
@@ -151,16 +156,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
   },
   chipText: {
+    fontFamily: "PlusJakartaSans_700Bold",
     fontSize: 14,
-    fontWeight: "700",
     color: colors.ink,
   },
   chipTextActive: {
     color: colors.accent,
   },
   error: {
+    fontFamily: "PlusJakartaSans_700Bold",
     fontSize: 14,
-    fontWeight: "700",
     color: colors.dangerText,
   },
 });

@@ -1,4 +1,4 @@
-import { Text, type TextProps } from "react-native";
+import { StyleSheet, Text, type TextProps } from "react-native";
 
 export type RellyTextVariant = "body" | "bold" | "extrabold" | "display" | "wordmark" | "mono";
 
@@ -17,20 +17,23 @@ const FONT_FAMILY: Record<RellyTextVariant, string> = {
 };
 
 /**
- * Shared Relly text primitive enforcing the exact DESIGN.md font families
- * (`Plus Jakarta Sans`, `Barlow Condensed`, `JetBrains Mono`) on both iOS and Android.
+ * Shared Relly text primitive enforcing DESIGN.md font families on iOS and Android.
+ * Strips `fontWeight` because iOS falls back to San Francisco when `fontWeight` is
+ * combined with a weight-specific Google Font face name.
  */
 export function RellyText({ variant = "body", style, ...rest }: RellyTextProps) {
+  const flattened = style ? StyleSheet.flatten(style) : undefined;
   return (
     <Text
       style={[
+        flattened,
         {
           fontFamily: FONT_FAMILY[variant],
+          fontWeight: undefined,
           ...(variant === "wordmark" ? { letterSpacing: -1.4 } : null),
           ...(variant === "display" ? { letterSpacing: -0.4 } : null),
           ...(variant === "mono" ? { fontVariant: ["tabular-nums"] } : null),
         },
-        style,
       ]}
       {...rest}
     />

@@ -52,7 +52,7 @@ export default function JoinGroupScreen() {
 
 const styles = StyleSheet.create({
   card: { gap: spacing.md },
-  title: { fontSize: 24, fontWeight: "800", color: colors.ink },
-  body: { fontSize: 15, fontWeight: "600", color: colors.mutedStrong },
-  error: { fontSize: 14, fontWeight: "700", color: colors.dangerText },
+  title: { fontSize: 24, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  body: { fontSize: 15, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
+  error: { fontSize: 14, fontFamily: "PlusJakartaSans_700Bold", color: colors.dangerText },
 });

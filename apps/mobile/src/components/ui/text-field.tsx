@@ -36,8 +36,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   label: {
+    fontFamily: "PlusJakartaSans_700Bold",
     fontSize: 13,
-    fontWeight: "700",
     color: colors.ink,
   },
   input: {
@@ -47,16 +47,16 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
     backgroundColor: colors.white,
     paddingHorizontal: spacing.md,
+    fontFamily: "PlusJakartaSans_600SemiBold",
     fontSize: typography.minInputFontSize,
-    fontWeight: "600",
     color: colors.ink,
   },
   inputError: {
     borderColor: colors.dangerText,
   },
   error: {
+    fontFamily: "PlusJakartaSans_600SemiBold",
     fontSize: 13,
-    fontWeight: "600",
     color: colors.dangerText,
   },
 });

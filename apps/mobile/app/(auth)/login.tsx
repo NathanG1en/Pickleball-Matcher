@@ -9,7 +9,7 @@ import { Button, Card, RellyMascot, RellyText, Screen, TextField } from "@/compo
 import { useAuth } from "@/lib/auth-context";
 
 export default function LoginScreen() {
-  const { api, setSession } = useAuth();
+  const { api, apiBaseUrl, setSession } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +22,12 @@ export default function LoginScreen() {
       const res = await api.auth.login({ identifier: identifier.trim(), password });
       await setSession(res.token, res.account);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : "Could not sign in.");
+      if (err instanceof ApiClientError) {
+        setError(err.message);
+      } else {
+        const detail = err instanceof Error ? err.message : "Network error";
+        setError(`Could not reach server (${apiBaseUrl}): ${detail}`);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -133,15 +138,14 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 16,
-    fontWeight: "600",
     color: colors.mutedStrong,
   },
   card: {
     gap: spacing.md,
   },
   error: {
+    fontFamily: "PlusJakartaSans_700Bold",
     fontSize: 14,
-    fontWeight: "700",
     color: colors.dangerText,
   },
   footer: {
@@ -150,8 +154,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   footerText: {
+    fontFamily: "PlusJakartaSans_600SemiBold",
     fontSize: 15,
-    fontWeight: "600",
     color: colors.mutedStrong,
   },
 });

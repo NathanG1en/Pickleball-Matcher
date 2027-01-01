@@ -53,7 +53,7 @@ export default function DiscoverPlayersScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: "800", color: colors.ink },
+  title: { fontSize: 28, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
   listCard: { paddingVertical: spacing.xs },
   row: {
     flexDirection: "row",
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   },
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
   flex: { flex: 1 },
-  name: { fontSize: 16, fontWeight: "700", color: colors.ink },
-  meta: { fontSize: 13, fontWeight: "600", color: colors.mutedStrong },
-  dupr: { fontSize: 16, fontWeight: "800", color: colors.ink },
+  name: { fontSize: 16, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
+  meta: { fontSize: 13, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
+  dupr: { fontSize: 16, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
 });

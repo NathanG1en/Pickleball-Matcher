@@ -95,7 +95,7 @@ export default function QuickSessionScreen() {
 const styles = StyleSheet.create({
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: "PlusJakartaSans_800ExtraBold",
     color: colors.ink,
   },
   card: {
@@ -110,12 +110,12 @@ const styles = StyleSheet.create({
   },
   courtTitle: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: "PlusJakartaSans_800ExtraBold",
     color: colors.ink,
   },
   matchup: {
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: "PlusJakartaSans_700Bold",
     color: colors.ink,
   },
 });

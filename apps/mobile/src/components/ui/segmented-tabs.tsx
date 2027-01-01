@@ -70,8 +70,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
   },
   label: {
+    fontFamily: "PlusJakartaSans_700Bold",
     fontSize: 14,
-    fontWeight: "700",
     color: colors.ink,
   },
   labelActive: {

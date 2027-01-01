@@ -19,8 +19,23 @@ import {
 const TOKEN_STORAGE_KEY = "relly_auth_token_v1";
 
 function resolveApiBaseUrl(): string {
+  const envUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+  if (envUrl) return envUrl;
   const extraUrl = Constants.expoConfig?.extra?.apiBaseUrl;
-  if (typeof extraUrl === "string" && extraUrl.length > 0) return extraUrl;
+  if (typeof extraUrl === "string" && extraUrl.trim().length > 0) return extraUrl.trim();
+
+  // In Expo Go / dev builds, `hostUri` has the dev machine's LAN IP (e.g. "192.168.1.42:8081").
+  // Derive the Next.js API URL on port 3000 automatically so iPhone works without manual IP config.
+  const hostUri =
+    Constants.expoConfig?.hostUri ??
+    (Constants as unknown as { manifest2?: { extra?: { expoGo?: { debuggerHost?: string } } } })
+      .manifest2?.extra?.expoGo?.debuggerHost;
+  if (typeof hostUri === "string" && hostUri.length > 0) {
+    const host = hostUri.split(":")[0];
+    if (host && host !== "localhost" && host !== "127.0.0.1") {
+      return `http://${host}:3000`;
+    }
+  }
   return "http://localhost:3000";
 }
 
@@ -28,6 +43,7 @@ interface AuthContextValue {
   readonly account: ApiSelfAccount | null;
   readonly token: string | null;
   readonly isLoading: boolean;
+  readonly apiBaseUrl: string;
   readonly api: RellyApiClient;
   readonly setSession: (token: string, account: ApiSelfAccount) => Promise<void>;
   readonly signOut: () => Promise<void>;
@@ -47,14 +63,16 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY).catch(() => {});
   }, []);
 
+  const apiBaseUrl = useMemo(() => resolveApiBaseUrl(), []);
+
   const api = useMemo(
     () =>
       createRellyApiClient({
-        baseUrl: resolveApiBaseUrl(),
+        baseUrl: apiBaseUrl,
         getToken: async () => token ?? (await SecureStore.getItemAsync(TOKEN_STORAGE_KEY)),
         onUnauthorized: signOut,
       }),
-    [token, signOut],
+    [apiBaseUrl, token, signOut],
   );
 
   const setSession = useCallback(async (nextToken: string, nextAccount: ApiSelfAccount) => {
@@ -97,8 +115,8 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ account, token, isLoading, api, setSession, signOut, refreshAccount }),
-    [account, token, isLoading, api, setSession, signOut, refreshAccount],
+    () => ({ account, token, isLoading, apiBaseUrl, api, setSession, signOut, refreshAccount }),
+    [account, token, isLoading, apiBaseUrl, api, setSession, signOut, refreshAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

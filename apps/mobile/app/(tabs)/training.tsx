@@ -55,11 +55,11 @@ export default function TrainingTabScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontWeight: "800", color: colors.ink },
+  title: { fontSize: 28, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
   center: { paddingVertical: spacing.xxl, alignItems: "center" },
   card: { gap: spacing.xs },
-  sectionTitle: { fontSize: 18, fontWeight: "800", color: colors.ink },
+  sectionTitle: { fontSize: 18, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
   drillCard: { gap: 2 },
-  drillTitle: { fontSize: 16, fontWeight: "700", color: colors.ink },
-  meta: { fontSize: 14, fontWeight: "600", color: colors.mutedStrong },
+  drillTitle: { fontSize: 16, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
+  meta: { fontSize: 14, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
 });

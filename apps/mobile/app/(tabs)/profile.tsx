@@ -83,7 +83,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   title: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: "PlusJakartaSans_800ExtraBold",
     color: colors.ink,
   },
   card: {
@@ -91,12 +91,12 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: "PlusJakartaSans_800ExtraBold",
     color: colors.ink,
   },
   username: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: "PlusJakartaSans_600SemiBold",
     color: colors.mutedStrong,
   },
   ratingBox: {
@@ -112,12 +112,12 @@ const styles = StyleSheet.create({
   },
   ratingLabel: {
     fontSize: 13,
-    fontWeight: "800",
+    fontFamily: "PlusJakartaSans_800ExtraBold",
     color: colors.ink,
   },
   ratingValue: {
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: "PlusJakartaSans_800ExtraBold",
     color: colors.ink,
   },
 });
