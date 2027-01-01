@@ -138,6 +138,19 @@ export function formatCalendarDateLabel(dateStr: string): string {
   return dateStr;
 }
 
+export function formatShortCalendarDateLabel(dateStr: string): string {
+  const parts = dateStr.split("-").map(Number);
+  if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    return d.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  }
+  return dateStr;
+}
+
 export function getCalendarDayButtonClassName({
   isSelected,
   isToday,

@@ -167,6 +167,7 @@ describe("Training Calendar (Strava-inspired)", () => {
     expect(html).toContain('data-testid="weekly-calendar-strip"');
     expect(html).toContain('data-testid="week-day-flame-');
     expect(html).toContain('data-testid="calendar-day-inspector"');
+    expect(html).not.toContain("Training Week (");
     expect(html).not.toContain("🔥");
   });
 

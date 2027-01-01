@@ -6,10 +6,9 @@ import { ArrowUpRightIcon, CalendarIcon, FlameIcon } from "@/components/ui/icons
 import {
   calculateWeeklyStreak,
   formatMetricDisplay,
-  getWeekNumberFromDate,
 } from "@/lib/domain/training-calculator";
 import { rankPersonalBests } from "@/lib/domain/training-history";
-import { formatCalendarDateLabel } from "@/components/ui/activity-calendar";
+import { formatShortCalendarDateLabel } from "@/components/ui/activity-calendar";
 import type {
   ChallengeTemplateRecord,
   TrainingResultRecord,
@@ -51,7 +50,6 @@ export function TrainingCalendar({
   personalBests = new Map(),
   currentStreakWeeks,
   isSignedIn,
-  pastPlans = [],
   rosterPlayers = [],
   currentAccountId = null,
 }: TrainingCalendarProps) {
@@ -160,19 +158,9 @@ export function TrainingCalendar({
 
   const selectedActivity = activityByDate.get(selectedDateStr);
   const selectedDateLabel = useMemo(
-    () => formatCalendarDateLabel(selectedDateStr),
+    () => formatShortCalendarDateLabel(selectedDateStr),
     [selectedDateStr],
   );
-
-  const selectedWeekPlan = useMemo(() => {
-    const parts = selectedDateStr.split("-").map(Number);
-    if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-      const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      const { year, weekNumber } = getWeekNumberFromDate(d);
-      return pastPlans.find((p) => p.plan.year === year && p.plan.weekNumber === weekNumber) ?? null;
-    }
-    return null;
-  }, [selectedDateStr, pastPlans]);
 
   if (!isSignedIn) {
     return (
@@ -215,7 +203,6 @@ export function TrainingCalendar({
     selectedDateLabel,
     todayStr,
     selectedActivity,
-    selectedWeekPlan,
     challenges,
     challengeMap,
     rosterPlayers,

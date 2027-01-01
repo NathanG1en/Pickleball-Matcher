@@ -37,7 +37,6 @@ interface TrainingCalendarDayInspectorProps {
   readonly selectedDateLabel: string;
   readonly todayStr: string;
   readonly selectedActivity?: DayActivity;
-  readonly selectedWeekPlan: PastPlanSummary | null;
   readonly challenges: readonly ChallengeTemplateRecord[];
   readonly challengeMap: ReadonlyMap<string, ChallengeTemplateRecord>;
   readonly rosterPlayers: readonly RosterPlayerOption[];
@@ -51,7 +50,6 @@ export function TrainingCalendarDayInspector({
   selectedDateLabel,
   todayStr,
   selectedActivity,
-  selectedWeekPlan,
   challenges,
   challengeMap,
   rosterPlayers,
@@ -71,35 +69,19 @@ export function TrainingCalendarDayInspector({
 
   return (
     <div data-testid={testId} className="pt-3 border-t border-black/10 space-y-3">
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight min-w-0">
-            {selectedDateLabel}
-          </h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight min-w-0">
+          {selectedDateLabel}
+        </h3>
 
-          {selectedDateStr <= todayStr && challenges.length > 0 && (
-            <button
-              type="button"
-              onClick={handleToggleLogging}
-              className="shrink-0 min-h-[36px] px-4 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
-            >
-              {isLoggingForDate ? "Close Logger" : "+ Log Drill"}
-            </button>
-          )}
-        </div>
-
-        {selectedWeekPlan && (
-          <div>
-            <Link
-              href={`/training?year=${selectedWeekPlan.plan.year}&week=${selectedWeekPlan.plan.weekNumber}`}
-              className="text-xs font-bold text-black hover:underline inline-flex items-center gap-1"
-            >
-              <span className="underline underline-offset-2">
-                Training Week ({selectedWeekPlan.completedChallengeIds.length}/{selectedWeekPlan.items.length} drills)
-              </span>
-              <span>→</span>
-            </Link>
-          </div>
+        {selectedDateStr <= todayStr && challenges.length > 0 && (
+          <button
+            type="button"
+            onClick={handleToggleLogging}
+            className="shrink-0 min-h-[36px] px-4 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
+          >
+            {isLoggingForDate ? "Close Logger" : "+ Log Drill"}
+          </button>
         )}
       </div>
 
