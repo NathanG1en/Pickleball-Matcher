@@ -1,8 +1,8 @@
 import React from "react";
 
-/** Podium colours: lime is the app's "gold", then silver and bronze. */
+/** Podium colours: gold for 1st/PB, then silver and bronze. */
 const RANK_FILL: Record<1 | 2 | 3, string> = {
-  1: "var(--neo-lime)",
+  1: "var(--color-host-badge)",
   // ui-audit-ignore-next-line: metallic silver medal fill
   2: "#cfd4d8",
   // ui-audit-ignore-next-line: metallic bronze medal fill

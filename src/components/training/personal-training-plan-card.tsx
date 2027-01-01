@@ -26,7 +26,6 @@ import {
 import { drillSkillLevelSearchText } from "@/lib/domain/drill-skill-levels";
 import {
   TargetIcon,
-  TargetBullseyeIcon,
   CheckIcon,
   ZapIcon,
   InfoIcon,
@@ -615,25 +614,27 @@ export function PersonalTrainingPlanCard({
                   </span>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="font-bold text-sm sm:text-base text-black leading-snug">
-                        {title}
-                      </span>
+                    <span className="font-bold text-sm sm:text-base text-black leading-snug block">
+                      {title}
                       {hitTarget && (
                         <span
                           role="img"
                           aria-label="Target hit"
                           title="Target hit"
                           data-testid={`drill-target-hit-${item.challengeId}`}
-                          className="inline-flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-black bg-accent text-black shrink-0"
+                          className="inline-flex align-middle ml-1.5 -mt-0.5 text-emerald-700"
                         >
-                          <TargetBullseyeIcon className="h-3.5 w-3.5" />
+                          <TargetIcon className="h-4 w-4" />
                         </span>
                       )}
                       {hitPb && (
-                        <PickleballMedal rank={1} size={20} className="shrink-0" />
+                        <PickleballMedal
+                          rank={1}
+                          size={20}
+                          className="inline-block align-middle ml-1.5 -mt-0.5"
+                        />
                       )}
-                    </div>
+                    </span>
                     {targetText && (
                       <p className="text-xs sm:text-sm font-medium text-neutral-600 mt-0.5 truncate">
                         {targetText}
