@@ -789,7 +789,7 @@ body:has(nav[aria-label="Mobile bottom navigation"]) .app-main-container {
   }
 
   /* The home screen's pickleball drops from above once the focus card lands, bounces three
-   * times, and rolls to rest beside "Go to Training" (spin proportional to travel). */
+   * times, and rolls to rest beside "View Drills" (spin proportional to travel). */
   .practice-profile[open] .practice-profile-ball-roll {
     animation: practice-profile-ball-roll 1400ms cubic-bezier(0.33, 1, 0.68, 1) 1050ms both;
   }

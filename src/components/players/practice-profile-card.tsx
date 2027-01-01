@@ -175,13 +175,13 @@ function FocusSuggestion({ profile }: { readonly profile: PracticeProfile }) {
   if (state === "never") {
     title = "Start your practice profile";
     detail = "Log any drill to track your practice balance and personal trends.";
-    href = "/training";
-    cta = "Go to Training";
+    href = "/training?tab=library";
+    cta = "View Drills";
   } else if (state === "stale" || profile.practicedCount === 0) {
     title = `No drills in the last ${PRACTICE_PROFILE_WINDOW_DAYS} days`;
     detail = "Log a drill to refresh your balance.";
-    href = "/training";
-    cta = "Go to Training";
+    href = "/training?tab=library";
+    cta = "View Drills";
   } else if (unpracticed) {
     title = `Try ${unpracticed.label} next`;
     detail = `You haven't practiced ${unpracticed.label.toLowerCase()} in the last ${PRACTICE_PROFILE_WINDOW_DAYS} days.`;

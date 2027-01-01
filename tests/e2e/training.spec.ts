@@ -10,8 +10,11 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(page).toHaveURL(/\/training/);
   await expect(page.getByRole("heading", { name: "Training & Challenges", exact: true })).toBeVisible();
 
-  // Switch to the Drill Library tab
-  await page.getByTestId("tab-drill-library").click();
+  // Before any drills are logged, Practice Profile links straight to the Drill Library
+  const initialPractice = page.getByTestId("practice-profile");
+  await initialPractice.getByTestId("practice-profile-toggle").click();
+  await initialPractice.getByRole("link", { name: "View Drills" }).click();
+  await expect(page).toHaveURL(/\/training\?tab=library$/);
 
   // Find the Cross-Court Dinking card (active in both default templates and 202611300002 migration)
   const wallCard = page.getByTestId("challenge-card-ch_crosscourt_dink_streak");

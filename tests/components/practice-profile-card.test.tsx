@@ -114,7 +114,9 @@ describe("PracticeProfileCard", () => {
       <PracticeProfileCard profile={profileWith({}, { daysSinceLastPractice: null })} />,
     );
     expect(html).toContain("Start your practice profile");
-    expect(html).toContain('href="/training"');
+    expect(html).toContain('href="/training?tab=library"');
+    expect(html).toContain("View Drills");
+    expect(html).not.toContain("Go to Training");
     expect(html).not.toContain("<polygon");
     expect(html).toContain("No drills logged yet.");
   });
@@ -124,6 +126,8 @@ describe("PracticeProfileCard", () => {
     expect(html).not.toContain("Start your practice profile");
     expect(html).toContain("No drills in the last 30 days");
     expect(html).toContain("Log a drill to refresh your balance.");
+    expect(html).toContain('href="/training?tab=library"');
+    expect(html).toContain("View Drills");
     expect(html).toContain("Last practiced 45 days ago.");
   });
 });
