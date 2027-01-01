@@ -2,7 +2,8 @@ import React from "react";
 import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
 import { buttonVariants } from "@/components/ui/button";
-import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
+import { MobileScrollHeader } from "@/components/ui/mobile-scroll-header";
+import { HeaderRecordDrillButton } from "@/components/training/header-record-drill-button";
 import {
   getActionRepository,
   getActivePlayerAccountId,
@@ -289,20 +290,34 @@ export default async function TrainingHubPage({
     : 0;
   const planTotalCount = selectedGroupPlan?.items.length ?? 0;
 
-  const personalPlanTotalCount = currentPersonalPlan?.items.length ?? 0;
-  const personalPlanCompletedCount = currentPersonalPlan
-    ? currentPersonalPlan.items.filter((item) =>
-        personalCompletedChallengeIds.includes(item.challengeId),
-      ).length
-    : 0;
+  const headerPlanDrills = selectedGroupId
+    ? (selectedGroupPlan?.items ?? [])
+        .filter((i): i is GroupTrainingPlanItemRecord & { challenge: NonNullable<GroupTrainingPlanItemRecord["challenge"]> } => Boolean(i.challenge))
+        .map((i) => ({
+          challenge: i.challenge,
+          planItemId: i.id,
+          targetBenchmark: i.targetBenchmark ?? null,
+          customGoalDescription: i.customGoalDescription ?? null,
+        }))
+    : (currentPersonalPlan?.items ?? [])
+        .filter((i): i is PersonalTrainingPlanItemRecord & { challenge: NonNullable<PersonalTrainingPlanItemRecord["challenge"]> } => Boolean(i.challenge))
+        .map((i) => ({
+          challenge: i.challenge,
+          targetBenchmark: i.targetBenchmark ?? null,
+          customGoalDescription: i.customGoalDescription ?? null,
+        }));
 
-  const scrollProgressCount = selectedGroupId
-    ? planTotalCount > 0
-      ? `${planCompletedCount}/${planTotalCount}`
-      : null
-    : personalPlanTotalCount > 0
-      ? `${personalPlanCompletedCount}/${personalPlanTotalCount}`
-      : null;
+  const headerCompletedSet = new Set(
+    selectedGroupId ? groupCompletedChallengeIds : personalCompletedChallengeIds,
+  );
+  const firstUncompletedIdx = headerPlanDrills.findIndex(
+    (d) => !headerCompletedSet.has(d.challenge.id),
+  );
+  const headerInitialDrillIndex = firstUncompletedIdx >= 0 ? firstUncompletedIdx : 0;
+  const headerFallbackChallenges = selectedGroupId
+    ? targetChallenges
+    : challenges.filter((c) => c.participantFormat !== "group");
+  const canRecordFromHeader = Boolean(accountId || guestPlayerId);
 
   return (
     <main className="min-h-dvh p-4 pt-8 sm:p-6 sm:pt-8 md:pt-6 lg:p-8 w-full max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-5 text-black pb-28 sm:pb-24 md:pb-12">
@@ -312,8 +327,18 @@ export default async function TrainingHubPage({
         backLabel="Back to group"
         title={selectedGroupId && group ? group.name : "Training"}
         rightSlot={
-          scrollProgressCount ? (
-            <MobileScrollStatusPill label={scrollProgressCount} tone="accent" />
+          canRecordFromHeader ? (
+            <HeaderRecordDrillButton
+              planDrills={headerPlanDrills}
+              fallbackChallenges={headerFallbackChallenges}
+              initialDrillIndex={headerInitialDrillIndex}
+              personalBests={personalBestsRecord}
+              recentResultsByChallenge={recentResultsByChallenge}
+              lastResults={lastResults}
+              rosterPlayers={selectedGroupId ? rosterPlayers : personalPartnerOptions}
+              currentUserId={accountId}
+              groupId={selectedGroupId}
+            />
           ) : undefined
         }
       >

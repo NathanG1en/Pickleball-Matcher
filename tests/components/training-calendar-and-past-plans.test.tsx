@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { TrainingCalendar } from "@/components/training/training-calendar";
 import { PastPlansModal } from "@/components/training/past-plans-modal";
 import { PersonalTrainingPlanCard } from "@/components/training/personal-training-plan-card";
+import { HeaderRecordDrillButton } from "@/components/training/header-record-drill-button";
 import { InlineResultLogger } from "@/components/training/inline-result-logger";
 import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
@@ -389,6 +390,20 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
     expect(completeHtml).toContain("+80 XP");
     expect(completeHtml).not.toContain('data-testid="week-complete-badge"');
     expect(completeHtml).not.toContain("Week Complete!");
+  });
+
+  it("renders HeaderRecordDrillButton as a compact lime + button in the training mobile scroll header", () => {
+    const html = renderToStaticMarkup(
+      <HeaderRecordDrillButton
+        planDrills={[{ challenge: mockChallenges[0] }]}
+        fallbackChallenges={mockChallenges}
+        currentUserId="acc_1"
+      />,
+    );
+
+    expect(html).toContain('data-testid="header-record-drill-button"');
+    expect(html).toContain('aria-label="Log drill attempt"');
+    expect(html).toContain("bg-accent");
   });
 });
 
