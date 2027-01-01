@@ -1,8 +1,8 @@
 /**
- * Fails when package-lock.json has a package version published more recently than
+ * Fails when pnpm-lock.yaml has a package version published more recently than
  * `min-release-age` days ago (.npmrc), or one from outside the npm registry, whose age can't be
- * checked. CI runs it before `npm ci`, so a new release's install scripts never run.
- * It must use only Node built-ins, because nothing is installed yet.
+ * checked. CI runs it before `pnpm install --frozen-lockfile`, so a new release's install scripts
+ * never run. It must use only Node built-ins, because nothing is installed yet.
  */
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -23,16 +23,62 @@ export function readAgePolicy(npmrc) {
   return { days, exempt };
 }
 
-/** Every package version the lockfile downloads. Bundled packages ship inside their parent. */
-export function lockedPackages(lock) {
+/**
+ * Every external package version pnpm-lock.yaml downloads (lockfile v9 `packages:` section).
+ * Local directory links are skipped; non-registry tarballs and git/url specs are flagged.
+ */
+export function lockedPackages(lockfileYaml) {
   const found = new Map();
-  for (const [path, entry] of Object.entries(lock.packages ?? {})) {
-    if (!path.includes("node_modules/") || entry.link || entry.inBundle) continue;
-    const name = entry.name ?? path.slice(path.lastIndexOf("node_modules/") + "node_modules/".length);
-    // The tarball must be this package's own, so an entry can't show one name and fetch another.
-    const fromRegistry = Boolean(entry.resolved?.startsWith(`${REGISTRY}${name}/-/`));
-    found.set(`${name}@${entry.version}|${fromRegistry}`, { name, version: entry.version, fromRegistry });
+  const lines = lockfileYaml.split(/\r?\n/);
+  let inPackages = false;
+  let current = null;
+
+  const commit = () => {
+    if (!current || current.isDirectory) return;
+    const key = `${current.name}@${current.version}|${current.fromRegistry}`;
+    found.set(key, { name: current.name, version: current.version, fromRegistry: current.fromRegistry });
+  };
+
+  for (const line of lines) {
+    if (!inPackages) {
+      if (line === "packages:") inPackages = true;
+      continue;
+    }
+    if (/^[^\s#]/.test(line)) break;
+
+    const entryMatch = /^  (?:'([^']+)'|"([^"]+)"|([^\s].*?)):$/.exec(line);
+    if (entryMatch) {
+      commit();
+      const rawKey = entryMatch[1] ?? entryMatch[2] ?? entryMatch[3];
+      const at = rawKey.lastIndexOf("@");
+      const name = at > 0 ? rawKey.slice(0, at) : rawKey;
+      const version = at > 0 ? rawKey.slice(at + 1) : "";
+      const hasProtocol = /^(?:https?:|git\+|file:|link:)/.test(version);
+      current = { name, version, fromRegistry: !hasProtocol && version.length > 0, isDirectory: false };
+      continue;
+    }
+
+    if (!current) continue;
+    const resMatch = /^    resolution:\s*\{([^}]*)\}/.exec(line);
+    if (resMatch) {
+      const body = resMatch[1];
+      if (/\bdirectory:/.test(body)) {
+        current.isDirectory = true;
+        continue;
+      }
+      if (/\b(?:commit|repo|type):/.test(body)) {
+        current.fromRegistry = false;
+        continue;
+      }
+      const tarballMatch = /\btarball:\s*['"]?([^,'"\s}]+)['"]?/.exec(body);
+      if (tarballMatch) {
+        current.fromRegistry = tarballMatch[1].startsWith(`${REGISTRY}${current.name}/-/`);
+      } else if (!/\bintegrity:/.test(body)) {
+        current.fromRegistry = false;
+      }
+    }
   }
+  commit();
   return [...found.values()];
 }
 
@@ -73,8 +119,8 @@ async function npmPublishTimes(name) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const policy = readAgePolicy(readFileSync(".npmrc", "utf8"));
-  const packages = lockedPackages(JSON.parse(readFileSync("package-lock.json", "utf8")));
-  if (packages.length === 0) throw new Error("package-lock.json lists no packages.");
+  const packages = lockedPackages(readFileSync("pnpm-lock.yaml", "utf8"));
+  if (packages.length === 0) throw new Error("pnpm-lock.yaml lists no packages.");
   const problems = await findProblems(packages, policy, npmPublishTimes);
   if (problems.length > 0) {
     console.error(`${problems.length} package(s) can't be installed (minimum age ${policy.days} days):`);

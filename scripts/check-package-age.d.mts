@@ -8,7 +8,7 @@ export interface LockedPackage {
   readonly fromRegistry: boolean;
 }
 export function readAgePolicy(npmrc: string): AgePolicy;
-export function lockedPackages(lock: unknown): LockedPackage[];
+export function lockedPackages(lockfileYaml: string): LockedPackage[];
 export function findProblems(
   packages: readonly LockedPackage[],
   policy: AgePolicy,
