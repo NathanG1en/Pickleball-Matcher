@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui";
+import { RallyScene } from "@/components/moments/scenes";
 import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 
 /** No lineup yet: the organizer generates the next round or adds a game; players wait. */
@@ -21,6 +22,7 @@ export function WaitingForRoundCard({
 }) {
   return (
     <div className="text-center p-8 bg-white rounded-2xl border-[3px] border-black space-y-4">
+      {!canManage && <RallyScene />}
       <p className="font-display text-xl font-black uppercase text-black">
         {canManage ? "Ready for the next round?" : "Waiting for Next Round"}
       </p>

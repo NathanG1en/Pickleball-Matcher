@@ -35,7 +35,7 @@ export function LineupPlayerChip({
       }`;
   const Tag = isTeam ? "div" : "span";
   return (
-    <Tag {...interaction.chipHandlers(playerId)} className={chipClass}>
+    <Tag {...interaction.chipHandlers(playerId)} data-deal-chip className={chipClass}>
       {isUnlocked && <span className="text-neutral-600 select-none text-xs">⋮⋮</span>}
       {isTeam ? <span>{name}</span> : name}
       {isTeam && isUnlocked && (

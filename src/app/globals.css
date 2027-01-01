@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../components/recap/recap-posters.css";
+@import "../components/moments/moments.css";
 
 @custom-variant standalone (@media (display-mode: standalone));
 

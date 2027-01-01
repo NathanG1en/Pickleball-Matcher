@@ -16,6 +16,7 @@ import {
   haversineDistanceMiles,
   isApplePlatform,
 } from "@/lib/polls/location";
+import { CourtFill } from "@/components/moments/court-fill";
 import { ConfirmVenueSheet } from "./confirm-venue-sheet";
 import {
   buildWeatherQueryItems,
@@ -471,6 +472,8 @@ export function CourtPollClient({
                           )}
                         </div>
                       )}
+
+                      <CourtFill count={projectedVoteCount} className="mt-2 pl-[30px]" />
 
                       {forecast && (
                         <div className="mt-2 pl-[30px]">
