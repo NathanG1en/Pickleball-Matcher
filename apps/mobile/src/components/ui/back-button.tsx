@@ -1,0 +1,66 @@
+import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
+import { Pressable, StyleSheet, Text } from "react-native";
+
+import { borders, colors, radii, touchTargets } from "@relly/design-tokens";
+
+export interface BackButtonProps {
+  readonly label?: string;
+  readonly onPress?: () => void;
+}
+
+/**
+ * Single canonical back-navigation pill matching DESIGN.md:
+ * white bordered pill (`minHeight: 44`, `2px` black border, `2px` interactive offset shadow).
+ */
+export function BackButton({ label = "Back", onPress }: BackButtonProps) {
+  const router = useRouter();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Back to ${label}`}
+      onPress={() => {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        if (onPress) onPress();
+        else router.back();
+      }}
+      style={({ pressed }) => [
+        styles.pill,
+        {
+          boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+          transform: pressed ? [{ translateX: 1 }, { translateY: 1 }] : undefined,
+        },
+      ]}
+    >
+      <Text style={styles.chevron}>‹</Text>
+      <Text style={styles.label}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  pill: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    minHeight: touchTargets.md,
+    paddingHorizontal: 14,
+    borderRadius: radii.control,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+  },
+  chevron: {
+    fontSize: 22,
+    fontWeight: "800",
+    lineHeight: 22,
+    color: colors.ink,
+  },
+  label: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.ink,
+  },
+});

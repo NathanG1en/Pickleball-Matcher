@@ -256,7 +256,7 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
           name?: string;
           courtCount: number;
           courtPlayerCounts?: readonly (2 | 3 | 4)[];
-          presentPlayerIds: readonly string[];
+          playerIds: readonly string[];
           stayTogetherPairs?: readonly (readonly [string, string])[];
         },
       ) => request<{ session: unknown }>("POST", `/api/v1/groups/${groupId}/sessions`, input),
@@ -287,7 +287,15 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
       completeRound: (
         groupId: string,
         sessionId: string,
-        input: { roundId: string },
+        input: {
+          roundId: string;
+          expectedVersion?: number;
+          results?: readonly {
+            matchId: string;
+            team1Score: number;
+            team2Score: number;
+          }[];
+        },
         reqOptions?: RequestOptions,
       ) =>
         request<unknown>(
