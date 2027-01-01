@@ -6,7 +6,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
-import { EditableAttemptRow } from "@/components/training/drill-history-client";
+import { AttemptList } from "@/components/training/attempt-list";
 import { EditableTargetBenchmark } from "@/components/training/editable-target-benchmark";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 import { RellyMascot } from "@/components/ui/relly-mascot";
@@ -16,7 +16,7 @@ import {
   getSafeYouTubeUrl,
   splitMetricParts,
 } from "@/lib/domain/training-calculator";
-import { formatLastResultValue, formatShortDate, type LastResultSummary } from "@/lib/domain/training-history";
+import type { LastResultSummary } from "@/lib/domain/training-history";
 import type { ChallengeTemplateRecord, TrainingResultRecord } from "@/lib/domain/types";
 
 export interface DrawerDrillEntry {
@@ -517,91 +517,15 @@ export function DrillPreviewDrawer({
                           </div>
                         )}
 
-                        {/* Hairline-divided Recent Results */}
-                        <ul className="border-t-2 border-black/10 divide-y divide-black/10">
-                          {visibleResults.map((r) => {
-                            const formatted = formatLastResultValue(challenge, {
-                              scorePrimary: r.scorePrimary,
-                              scoreSecondary: r.scoreSecondary ?? null,
-                              metricValue: r.metricValue,
-                            });
-                            const parts = splitMetricParts({
-                              trackingFormat: challenge.trackingFormat,
-                              metricValue: r.metricValue,
-                              scoreUnit: challenge.scoreUnit,
-                              scorePrimary: r.scorePrimary,
-                            });
-                            const isPbRow =
-                              personalBest != null &&
-                              Math.abs(r.metricValue - personalBest) < 0.001;
-                            const dateObj =
-                              r.recordedAt instanceof Date ? r.recordedAt : new Date(r.recordedAt);
-                            const dateLabel = formatShortDate(dateObj);
-                            const fullDateLabel = dateObj.toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            });
-                            const partners = (r.participants ?? [])
-                              .filter((p) => p.role === "partner" && p.playerName)
-                              .map((p) => p.playerName!);
-                            const isPartnerAttempt = Boolean(
-                              currentUserId &&
-                                currentUserId !== "signed-in" &&
-                                r.accountId !== currentUserId &&
-                                r.loggedByPlayerId !== currentUserId &&
-                                (r.participants ?? []).some(
-                                  (p) =>
-                                    (p.accountId === currentUserId || p.playerId === currentUserId) &&
-                                    p.status === "accepted",
-                                ),
-                            );
-
-                            return (
-                              <li key={r.id} className="py-3">
-                                <EditableAttemptRow
-                                  resultId={r.id}
-                                  challenge={challenge}
-                                  groupId={groupId ?? null}
-                                  initialScorePrimary={r.scorePrimary}
-                                  initialScoreSecondary={r.scoreSecondary}
-                                  initialNotes={r.notes}
-                                  initialRecordedAt={dateObj}
-                                  attemptLabel={`${formatted} on ${dateLabel}`}
-                                  canEdit={true}
-                                  canDelete={true}
-                                  deleteInsideEdit={false}
-                                  isPartnerAttempt={isPartnerAttempt}
-                                >
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="font-display text-2xl font-black text-black leading-none tabular-nums">
-                                      {parts.value}
-                                    </span>
-                                    {parts.unit && (
-                                      <span className="text-sm font-extrabold text-black">
-                                        {parts.unit}
-                                      </span>
-                                    )}
-                                    {isPbRow && (
-                                      <span className="px-1.5 py-0.5 rounded-md border-[1.5px] border-black bg-accent text-[10px] font-black uppercase leading-none text-black">
-                                        PB
-                                      </span>
-                                    )}
-                                  </div>
-                                  <span className="text-xs font-semibold text-neutral-600 block mt-0.5">
-                                    {fullDateLabel}
-                                    {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
-                                  </span>
-                                  {r.notes && (
-                                    <span className="text-xs font-medium text-black block mt-1">
-                                      &ldquo;{r.notes}&rdquo;
-                                    </span>
-                                  )}
-                                </EditableAttemptRow>
-                              </li>
-                            );
-                          })}
-                        </ul>
+                        {/* Hairline-divided Recent Results using shared AttemptList */}
+                        <AttemptList
+                          challenge={challenge}
+                          results={visibleResults}
+                          targetBenchmark={effectiveTarget}
+                          personalBest={personalBest}
+                          groupId={groupId ?? null}
+                          currentUserId={currentUserId ?? null}
+                        />
 
                         {/* Full History Link */}
                         <Link

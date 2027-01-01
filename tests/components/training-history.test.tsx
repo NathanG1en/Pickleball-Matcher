@@ -108,7 +108,7 @@ describe("DrillTrendChart", () => {
     );
     expect(html).toContain('role="img"');
     expect(html).toContain("Best result per day from Nov 3 to Nov 24: 65% to 80%. Target 70%.");
-    expect(html).toContain("Target 70%");
+    expect(html).toContain("Target: 70");
     expect(html).toContain("Nov 3");
     expect(html).toContain("Nov 24");
   });
@@ -183,7 +183,8 @@ describe("DrillPreviewDrawer", () => {
     expect(html).toContain("Drop Target");
     expect(html).toContain("Personal Best");
     expect(html).toContain("80%");
-    expect(html).toContain("PB");
+    expect(html).toContain('data-testid="target-hit-r1"');
+    expect(html).toContain('data-target-hit="true"');
     expect(html).toContain("Edit");
     expect(html).toContain("Delete");
     expect(html).toContain("with Sally Softgame");

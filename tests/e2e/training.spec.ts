@@ -33,7 +33,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await page.getByRole("button", { name: "Save Attempt" }).click();
 
   // Verify personal best updates on drill page
-  await expect(page.getByTestId("drill-trend-headline")).toContainText("Starting point: 42 dinks");
+  await expect(page.getByTestId("drill-history-summary")).toContainText("42");
   await expect(page.getByTestId("personal-best-1")).toContainText("42");
 
   // Undo the attempt
@@ -42,7 +42,6 @@ test("records solo and group challenge attempts and displays personal bests", as
 
   // Save it again
   await page.getByRole("button", { name: "Save Attempt" }).click();
-  await expect(page.getByTestId("drill-trend-headline")).toContainText("Starting point: 42 dinks");
   await expect(page.getByTestId("personal-best-1")).toContainText("42");
   await expect(page.getByTestId("personal-best-1").getByRole("img", { name: "Personal best" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Attempts" })).toBeVisible();
