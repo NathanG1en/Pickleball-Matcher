@@ -106,6 +106,7 @@ describe("AttendanceManager Component", () => {
     );
 
     expect(html).toContain("mobile-action-bar");
+    expect(html).toContain("session-fixed-action-bar");
     expect(html).toContain("Continue to Pairings");
   });
 

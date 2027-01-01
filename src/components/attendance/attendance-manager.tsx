@@ -243,7 +243,7 @@ export function AttendanceManager({
     choice.courts.every((s, i) => s === currentCourts[i]);
 
   return (
-    <div className="attendance-manager space-y-6 pb-28 text-black">
+    <div className="attendance-manager space-y-6 pb-32 text-black">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Court Count Card (Left column on desktop) */}
         <div className="lg:col-span-5 xl:col-span-5 space-y-6">
@@ -456,8 +456,8 @@ export function AttendanceManager({
         </div>
       </div>
 
-      {/* Sticky Mobile Action Bar */}
-      <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] bg-surface/95 backdrop-blur-md border-t-2 border-black z-40">
+      {/* Fixed Bottom Action Bar anchored right above mobile nav (and viewport bottom on desktop) */}
+      <div className="mobile-action-bar session-fixed-action-bar bg-surface/95 backdrop-blur-md border-t-2 border-black">
         {(capacity > count || count < 2) && (
           <div
             role="alert"
@@ -470,7 +470,7 @@ export function AttendanceManager({
             </div>
           </div>
         )}
-        <div className="p-4">
+        <div className="px-4 pt-3">
           <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 text-left">
               <p className="text-base font-bold text-black tracking-tight">

@@ -279,7 +279,7 @@ export function NewSessionClient({
     return (
         <main
           key="step-stay-together"
-          className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-28 md:pb-28 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black"
+          className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-28 lg:pb-28 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black"
         >
           <FlowStepHeader
             key="scroll-step-stay-together"
@@ -313,7 +313,7 @@ export function NewSessionClient({
           {/* Fixed Bottom Action Bar anchored to viewport bottom (above mobile nav) */}
           <div
             data-testid="stay-together-action-bar"
-            className="session-fixed-action-bar bg-surface border-t-2 border-ink px-4 pt-3"
+            className="mobile-action-bar session-fixed-action-bar bg-surface border-t-2 border-ink px-4 pt-3"
           >
             <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex items-center justify-between gap-4">
               <div className="text-left">

@@ -50,6 +50,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
 
   const rememberedPathsJson = useSyncExternalStore(
     subscribeRememberedTabPaths,
@@ -104,6 +105,43 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [accountMenuOpen]);
+
+  // Keep --mobile-bottom-nav-height synced to the exact rendered height of the mobile bottom nav
+  // so fixed session action bars sit flush above it across browsers, safe areas, and standalone PWA mode.
+  useEffect(() => {
+    const root = document.documentElement;
+    const nav = mobileNavRef.current;
+    if (!nav) {
+      root.style.removeProperty("--mobile-bottom-nav-height");
+      return;
+    }
+
+    const syncNavHeight = () => {
+      const height = nav.getBoundingClientRect().height;
+      if (height > 0) {
+        root.style.setProperty("--mobile-bottom-nav-height", `${height}px`);
+      } else {
+        root.style.removeProperty("--mobile-bottom-nav-height");
+      }
+    };
+
+    syncNavHeight();
+
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", syncNavHeight);
+      return () => {
+        window.removeEventListener("resize", syncNavHeight);
+        root.style.removeProperty("--mobile-bottom-nav-height");
+      };
+    }
+
+    const observer = new ResizeObserver(syncNavHeight);
+    observer.observe(nav);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--mobile-bottom-nav-height");
+    };
+  }, [playerAccount, pathname]);
 
   // Hide navigation entirely on player sign-in page so the card is centered in the full viewport without scrolling
   if (pathname === "/player-login") {
@@ -355,6 +393,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
          ========================================================================= */}
       {Boolean(playerAccount) && (
         <nav
+          ref={mobileNavRef}
           aria-label="Mobile bottom navigation"
           className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface border-t-2 border-black"
           style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom, 0px))" }}
