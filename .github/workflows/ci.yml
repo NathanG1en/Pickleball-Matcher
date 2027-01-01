@@ -24,29 +24,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
       - name: Check Package Ages
         run: node scripts/check-package-age.mjs
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Code Quality (ESLint)
-        run: npm run lint
+        run: pnpm lint
 
       - name: Typecheck (TypeScript)
-        run: npm run typecheck
+        run: pnpm typecheck
 
       - name: Unit & Component Tests (Vitest)
-        run: npm test
+        run: pnpm test
 
       - name: Matchmaking Fairness & Simulation Suite
-        run: npm run test:simulation
+        run: pnpm test:simulation
 
   # -------------------------------------------------------------
   # Job 2: Integration & Maintenance Tests (Runs in parallel with Job 1 & 3)
@@ -83,33 +86,36 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
       - name: Check Package Ages
         run: node scripts/check-package-age.mjs
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Maintenance CLI Permissions and Transaction Tests
-        run: npm run test:maintenance
+        run: pnpm test:maintenance
         env:
           MAINTENANCE_TEST_ADMIN_URL: postgresql://postgres@127.0.0.1:15432/postgres
 
       - name: Setup Test Database
-        run: node scripts/create-test-db.js
+        run: node apps/web/scripts/create-test-db.js
 
       - name: Run Database Migrations
         run: |
-          npm run db:migrate
-          DATABASE_URL="$TEST_DATABASE_URL" npm run db:migrate
+          pnpm db:migrate
+          DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate
 
       - name: Integration Tests (Database & Server Actions)
-        run: npm run test:integration
+        run: pnpm test:integration
 
   # -------------------------------------------------------------
   # Job 3: Build & End-to-End Acceptance Tests (Playwright)
@@ -153,44 +159,39 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v5
         with:
           node-version: 22
+          cache: pnpm
 
       # One lockfile hash for every cache key below.
       - name: Hash lockfile
         id: lockfile
-        run: echo "hash=${{ hashFiles('package-lock.json') }}" >> "$GITHUB_OUTPUT"
-
-      # Restoring node_modules takes seconds; a fresh install takes ~45s.
-      - name: Cache node_modules
-        uses: actions/cache@v4
-        id: node-modules-cache
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-node22-${{ steps.lockfile.outputs.hash }}
+        run: echo "hash=${{ hashFiles('pnpm-lock.yaml') }}" >> "$GITHUB_OUTPUT"
 
       - name: Check Package Ages
         run: node scripts/check-package-age.mjs
 
-      - name: Install dependencies (Cache Miss)
-        if: steps.node-modules-cache.outputs.cache-hit != 'true'
-        run: npm ci
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Setup Test Database
-        run: node scripts/create-test-db.js
+        run: node apps/web/scripts/create-test-db.js
 
       - name: Run Database Migrations
         run: |
-          npm run db:migrate
-          DATABASE_URL="$TEST_DATABASE_URL" npm run db:migrate
+          pnpm db:migrate
+          DATABASE_URL="$TEST_DATABASE_URL" pnpm db:migrate
 
       # Keyed on the installed Playwright version (playwright.dev/docs/ci), which only
       # changes when Playwright does.
       - name: Read Playwright version
         id: playwright-version
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(pnpm --filter @relly/web exec node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright Browsers
         uses: actions/cache@v4
@@ -201,26 +202,26 @@ jobs:
 
       - name: Install Playwright Browsers (Cache Miss)
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
+        run: pnpm --filter @relly/web exec playwright install --with-deps chromium
 
       - name: Install Playwright OS Dependencies (Cache Hit)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: pnpm --filter @relly/web exec playwright install-deps chromium
 
       # Next.js reuses compiled output from .next/cache between builds.
       - name: Cache Next.js build
         uses: actions/cache@v4
         with:
-          path: .next/cache
-          key: nextjs-${{ runner.os }}-${{ steps.lockfile.outputs.hash }}-${{ hashFiles('src/**', 'next.config.*', 'tsconfig.json') }}
+          path: apps/web/.next/cache
+          key: nextjs-${{ runner.os }}-${{ steps.lockfile.outputs.hash }}-${{ hashFiles('apps/web/src/**', 'apps/web/next.config.*', 'apps/web/tsconfig.json', 'packages/**') }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ steps.lockfile.outputs.hash }}-
 
       - name: Production Build (Next.js)
-        run: npm run build
+        run: pnpm build
 
       - name: End-to-End Acceptance & Accessibility Tests
-        run: npx playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --workers=3
+        run: pnpm --filter @relly/web exec playwright test --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --workers=3
 
       # Traces from failing tests (trace: on-first-retry), so CI failures can be opened
       # with `npx playwright show-trace`.
@@ -229,7 +230,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-test-results-${{ matrix.shardIndex }}
-          path: test-results
+          path: apps/web/test-results
           retention-days: 7
 
   # -------------------------------------------------------------

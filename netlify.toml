@@ -1,11 +1,12 @@
 [build]
-  command = "npm run build"
+  base = "apps/web"
+  command = "pnpm build"
   # The Pickleball Recap branch (#153) is previewed on Cloudflare only: skip Netlify
   # builds for it (exit 0 = skip). Remove this line when #153 merges.
   ignore = "test \"$BRANCH\" = \"153-pickleball-recap\""
 
 [context.production]
-  command = "npm run db:migrate && npm run build"
+  command = "pnpm db:migrate && pnpm build"
 
 [build.environment]
   NODE_VERSION = "22"

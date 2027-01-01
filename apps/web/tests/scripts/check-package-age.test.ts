@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findProblems, lockedPackages, readAgePolicy } from "../../scripts/check-package-age.mjs";
+import { findProblems, lockedPackages, readAgePolicy } from "../../../../scripts/check-package-age.mjs";
 
 const NOW = Date.parse("2026-12-20T00:00:00Z");
 const tarball = (name: string) => `https://registry.npmjs.org/${name}/-/x-1.0.0.tgz`;
@@ -16,18 +16,28 @@ describe("package age check", () => {
   });
 
   it("refuses new, unpublished and non-registry versions, and allows old and exempt ones", async () => {
-    const packages = lockedPackages({
-      packages: {
-        "": { version: "1.0.0" },
-        "node_modules/old": { version: "1.0.0", resolved: tarball("old") },
-        "node_modules/old/node_modules/@scope/fresh": { version: "1.0.1", resolved: tarball("@scope/fresh") },
-        "node_modules/urgent": { version: "1.0.1", resolved: tarball("urgent") },
-        "node_modules/gone": { version: "9.9.9", resolved: tarball("gone") },
-        "node_modules/swapped": { version: "1.0.0", resolved: tarball("something-else") },
-        "node_modules/from-git": { version: "1.0.0", resolved: "git+ssh://git@example.test/x.git" },
-        "node_modules/old/node_modules/bundled": { version: "1.0.1", inBundle: true },
-      },
-    });
+    const lockfile = [
+      "lockfileVersion: '9.0'",
+      "packages:",
+      "  old@1.0.0:",
+      "    resolution: {integrity: sha512-abc}",
+      "  '@scope/fresh@1.0.1':",
+      "    resolution: {integrity: sha512-def}",
+      "  urgent@1.0.1:",
+      "    resolution: {integrity: sha512-ghi}",
+      "  gone@9.9.9:",
+      "    resolution: {integrity: sha512-jkl}",
+      "  swapped@1.0.0:",
+      `    resolution: {integrity: sha512-mno, tarball: ${tarball("something-else")}}`,
+      "  from-git@1.0.0:",
+      "    resolution: {commit: abc123, repo: git+ssh://git@example.test/x.git, type: git}",
+      "  local-pkg@file:packages/core:",
+      "    resolution: {directory: packages/core, type: directory}",
+      "snapshots:",
+      "  ignored@1.0.1: {}",
+    ].join("\n");
+
+    const packages = lockedPackages(lockfile);
     expect(await findProblems(packages, policy, times, NOW)).toEqual([
       "@scope/fresh@1.0.1 was published 3.0 days ago.",
       "from-git@1.0.0 is not downloaded from its own npm registry page.",

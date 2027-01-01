@@ -25,16 +25,16 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = process.cwd();
 
-const UI_ROOTS = ["src/components", "src/app"];
+const UI_ROOTS = ["apps/web/src/components", "apps/web/src/app"];
 const UI_EXTENSIONS = new Set([".tsx", ".jsx", ".css"]);
 
 // Files where raw palette/print colors are intentionally defined or previewed.
 const EXCLUDED_PATH_PATTERNS = [
-  /^src\/app\/globals\.css$/,
-  /^src\/components\/recap\/recap-posters\.css$/,
-  /^src\/components\/recap\/recap-pages\.tsx$/,
-  /^src\/components\/recap\/recap-rally\.tsx$/,
-  /^src\/app\/recap-design-preview\//,
+  /^(?:apps\/web\/)?src\/app\/globals\.css$/,
+  /^(?:apps\/web\/)?src\/components\/recap\/recap-posters\.css$/,
+  /^(?:apps\/web\/)?src\/components\/recap\/recap-pages\.tsx$/,
+  /^(?:apps\/web\/)?src\/components\/recap\/recap-rally\.tsx$/,
+  /^(?:apps\/web\/)?src\/app\/recap-design-preview\//,
 ];
 
 const HEX_SUGGESTIONS = {
