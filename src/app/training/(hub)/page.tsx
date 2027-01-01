@@ -25,7 +25,11 @@ import type {
   GroupTrainingPlanItemRecord,
   PersonalTrainingPlanItemRecord,
 } from "@/lib/domain/types";
-import { formatWeekOf, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
+import {
+  calculateWeeklyDrillXp,
+  formatWeekOf,
+  getWeekNumberFromDate,
+} from "@/lib/domain/training-calculator";
 import { toLastResultRecord } from "@/lib/domain/training-history";
 
 export default async function TrainingHubPage({
@@ -101,6 +105,7 @@ export default async function TrainingHubPage({
 
   let personalCompletedChallengeIds: string[] = [];
   let personalWeeklyAttemptCounts: Record<string, number> = {};
+  let personalWeeklyDrillXp: Record<string, number> = {};
   let personalPlanChallengeIds = new Set<string>();
   if (currentPersonalPlan) {
     const planResults = await repo.listTrainingResultsForPersonalPlan(currentPersonalPlan.plan.id);
@@ -109,6 +114,21 @@ export default async function TrainingHubPage({
       acc[r.challengeId] = (acc[r.challengeId] ?? 0) + 1;
       return acc;
     }, {});
+    const targetsByChallenge = new Map<string, number | null>(
+      currentPersonalPlan.items.map((i) => [
+        i.challengeId,
+        i.targetBenchmark ?? i.challenge?.defaultTargetGoal ?? null,
+      ]),
+    );
+    const higherIsBetterByChallenge = new Map<string, boolean>(
+      currentPersonalPlan.items.map((i) => [i.challengeId, i.challenge?.higherIsBetter ?? true]),
+    );
+    personalWeeklyDrillXp = calculateWeeklyDrillXp({
+      planResults,
+      targetsByChallenge,
+      higherIsBetterByChallenge,
+      personalBests,
+    }).byChallenge;
     personalPlanChallengeIds = new Set(currentPersonalPlan.items.map((i) => i.challengeId));
   }
 
@@ -442,10 +462,13 @@ export default async function TrainingHubPage({
             <>
               <PartnerDrillRequestsCard requests={pendingPartnerRequests} />
 
+              {practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
+
               <PersonalTrainingPlanCard
                 currentPlan={currentPersonalPlan}
                 completedChallengeIds={personalCompletedChallengeIds}
                 weeklyAttemptCounts={personalWeeklyAttemptCounts}
+                weeklyDrillXp={personalWeeklyDrillXp}
                 isSignedIn={Boolean(accountId)}
                 currentAccountId={accountId}
                 availableChallenges={challenges.filter((c) => c.participantFormat !== "group")}
@@ -481,8 +504,6 @@ export default async function TrainingHubPage({
                   recentResultsByChallenge={recentResultsByChallenge}
                 />
               ))}
-
-              {practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
 
               {/* All-time practice totals */}
               {(accountId || guestPlayerId) && (

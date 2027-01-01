@@ -46,6 +46,8 @@ export interface PersonalTrainingPlanCardProps {
   } | null;
   readonly completedChallengeIds?: readonly string[];
   readonly weeklyAttemptCounts?: Readonly<Record<string, number>>;
+  /** XP earned per challenge in this training week (computed via calculateAttemptPoints). */
+  readonly weeklyDrillXp?: Readonly<Record<string, number>>;
   readonly isSignedIn: boolean;
   readonly currentAccountId?: string | null;
   readonly availableChallenges?: readonly ChallengeTemplateRecord[];
@@ -90,6 +92,7 @@ export function PersonalTrainingPlanCard({
   currentPlan,
   completedChallengeIds = [],
   weeklyAttemptCounts = {},
+  weeklyDrillXp = {},
   isSignedIn,
   currentAccountId = null,
   availableChallenges = [],
@@ -203,6 +206,11 @@ export function PersonalTrainingPlanCard({
 
   const completedCount = items.filter((i) => completedSet.has(i.challengeId)).length;
   const progressPercent = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0;
+  const totalWeekXp = items.reduce((sum, item) => {
+    const serverXp = weeklyDrillXp[item.challengeId] ?? 0;
+    const localExtra = (sessionSaveCounts[item.challengeId] ?? 0) * 10;
+    return sum + serverXp + localExtra;
+  }, 0);
 
   const planTitle = isViewingPastPlan
     ? currentPlan?.plan.title && !isGeneratedPlanTitle(currentPlan.plan.title)
@@ -332,7 +340,7 @@ export function PersonalTrainingPlanCard({
           <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
             <TargetIcon className="w-4 h-4 text-black" />
           </span>
-          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight truncate">
+          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none truncate">
             {planTitle}
           </h2>
         </div>
@@ -343,7 +351,7 @@ export function PersonalTrainingPlanCard({
             data-testid="expand-plan-picker-btn"
             aria-label="Edit week drills"
             onClick={() => setIsEditSheetOpen(true)}
-            className="relative inline-flex h-8 items-center justify-center px-3 rounded-lg bg-white hover:bg-neutral-100 text-black border-[1.5px] border-black text-xs font-bold shadow-[1.5px_1.5px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer select-none shrink-0 before:absolute before:-inset-1.5 before:content-['']"
+            className="relative inline-flex h-8 items-center justify-center px-3 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer select-none shrink-0 before:absolute before:-inset-1.5 before:content-['']"
           >
             Edit
           </button>
@@ -353,7 +361,7 @@ export function PersonalTrainingPlanCard({
       {/* Sub-row: Week Date on left, < > steppers pinned on right */}
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <span className="text-sm font-bold text-black block leading-tight">
+          <span className="text-sm font-bold text-neutral-700 block leading-tight">
             Week of {weekDateStr}
           </span>
           {isViewingPastPlan && (
@@ -370,39 +378,51 @@ export function PersonalTrainingPlanCard({
           <Link
             href={`/training?year=${prevYear}&week=${prevWeek}`}
             aria-label="Previous training week"
-            className="relative inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white border-2 border-black text-black hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color] before:absolute before:-inset-1.5 before:content-['']"
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white border-2 border-black text-black hover:bg-neutral-50 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] before:absolute before:-inset-1.5 before:content-['']"
           >
             <ChevronLeftIcon className="w-3.5 h-3.5" />
           </Link>
           <Link
             href={`/training?year=${nextYear}&week=${nextWeek}`}
             aria-label="Next training week"
-            className="relative inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white border-2 border-black text-black hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color] before:absolute before:-inset-1.5 before:content-['']"
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white border-2 border-black text-black hover:bg-neutral-50 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] before:absolute before:-inset-1.5 before:content-['']"
           >
             <ChevronRightIcon className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
 
-      {/* Inline Progress Bar */}
+      {/* Inline Progress Bar + Free-floating XP Readout */}
       {items.length > 0 && (
-        <div className="flex items-center gap-3">
-          <div
-            role="progressbar"
-            aria-valuenow={completedCount}
-            aria-valuemin={0}
-            aria-valuemax={items.length}
-            aria-label={`${completedCount} of ${items.length} drills practiced`}
-            className="h-2.5 flex-1 rounded-full bg-neutral-200 border border-black/20 overflow-hidden"
-          >
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-3">
             <div
-              className="h-full rounded-full bg-accent transition-[width] duration-300"
-              style={{ width: `${progressPercent}%` }}
-            />
+              role="progressbar"
+              aria-valuenow={completedCount}
+              aria-valuemin={0}
+              aria-valuemax={items.length}
+              aria-label={`${completedCount} of ${items.length} drills practiced`}
+              className="h-3 flex-1 rounded-full bg-white border-2 border-black overflow-hidden"
+            >
+              <div
+                className="h-full rounded-full bg-accent transition-[width] duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+            <span className="font-mono text-xs sm:text-sm font-black text-black tabular-nums shrink-0">
+              {`${completedCount}/${items.length}`}
+            </span>
+            <span
+              data-testid="weekly-xp-total"
+              className="inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight text-black tabular-nums shrink-0"
+            >
+              <ZapIcon className="w-4 h-4 fill-accent text-black shrink-0" />
+              <span>{totalWeekXp > 0 ? `+${totalWeekXp} XP` : "0 XP"}</span>
+            </span>
           </div>
-          <span className="text-xs sm:text-sm font-bold text-neutral-600 tabular-nums shrink-0">
-            {completedCount} / {items.length} practiced
-          </span>
+          <p className="text-[11px] font-bold text-neutral-600 tabular-nums">
+            Log +10 · Daily +5 · Target +15 · PB +25 XP
+          </p>
         </div>
       )}
 
@@ -481,6 +501,12 @@ export function PersonalTrainingPlanCard({
             const attempts =
               (weeklyAttemptCounts[item.challengeId] ?? 0) +
               (sessionSaveCounts[item.challengeId] ?? 0);
+            const hasTarget =
+              item.targetBenchmark != null || item.challenge?.defaultTargetGoal != null;
+            const earnedXp =
+              (weeklyDrillXp[item.challengeId] ?? 0) +
+              (sessionSaveCounts[item.challengeId] ?? 0) * 10;
+            const maxAttemptXp = hasTarget ? 55 : 40;
 
             return (
               <button
@@ -488,14 +514,14 @@ export function PersonalTrainingPlanCard({
                 type="button"
                 onClick={() => setPreviewIndex(idx)}
                 aria-label={`Open ${title} to log an attempt`}
-                className="w-full text-left rounded-2xl border-2 border-black bg-white hover:bg-neutral-50 p-3.5 sm:p-4 flex items-center gap-3.5 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation"
+                className="w-full text-left rounded-2xl border-2 border-black bg-white hover:bg-neutral-50 p-3.5 sm:p-4 flex items-center gap-3 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation"
               >
                 <span
                   aria-hidden="true"
                   className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${
                     isCompleted
                       ? "bg-accent border-black text-black"
-                      : "bg-white border-neutral-400 text-transparent"
+                      : "bg-white border-black text-transparent"
                   }`}
                 >
                   <CheckIcon className="w-3.5 h-3.5 stroke-[3]" />
@@ -507,7 +533,7 @@ export function PersonalTrainingPlanCard({
                       {title}
                     </span>
                     {attempts > 0 && (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-neutral-100 text-neutral-700 border border-black/20 tabular-nums">
+                      <span className="text-xs font-black text-neutral-600 tabular-nums">
                         {attempts}×
                       </span>
                     )}
@@ -519,7 +545,25 @@ export function PersonalTrainingPlanCard({
                   )}
                 </div>
 
-                <ChevronRightIcon className="w-4 h-4 text-neutral-600 shrink-0" />
+                {/* Free-floating Duolingo-style XP callout (no pill chrome) */}
+                <span
+                  data-testid={`drill-xp-${item.challengeId}`}
+                  className={`inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight tabular-nums shrink-0 ${
+                    isCompleted ? "text-emerald-700" : "text-black"
+                  }`}
+                >
+                  {isCompleted ? (
+                    <>
+                      <span>+{earnedXp > 0 ? earnedXp : 10} XP</span>
+                      <CheckIcon className="w-4 h-4 stroke-[3] text-emerald-700 shrink-0" />
+                    </>
+                  ) : (
+                    <>
+                      <ZapIcon className="w-3.5 h-3.5 fill-accent text-black shrink-0" />
+                      <span>+10–{maxAttemptXp} XP</span>
+                    </>
+                  )}
+                </span>
               </button>
             );
           })}

@@ -138,6 +138,40 @@ export function formatCalendarDateLabel(dateStr: string): string {
   return dateStr;
 }
 
+export function getCalendarDayButtonClassName({
+  isSelected,
+  isToday,
+  isCurrentMonth,
+}: {
+  readonly isSelected: boolean;
+  readonly isToday: boolean;
+  readonly isCurrentMonth: boolean;
+}): string {
+  const stateClasses = isSelected
+    ? "sm:bg-accent sm:text-black sm:font-black sm:border-2 sm:border-black sm:shadow-[2px_2px_0px_0px_#000]"
+    : isToday
+      ? "sm:bg-white sm:text-black sm:border-2 sm:border-black sm:hover:bg-neutral-50"
+      : isCurrentMonth
+        ? "sm:border sm:border-black/15 sm:bg-white sm:hover:bg-neutral-50 sm:text-black"
+        : "sm:border sm:border-transparent sm:bg-transparent sm:text-neutral-500";
+  return `relative min-h-[48px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-1 rounded-none bg-transparent border-0 active:bg-black/5 sm:active:bg-transparent sm:min-h-[52px] sm:p-1.5 sm:rounded-xl sm:justify-between sm:gap-0 transition-colors touch-manipulation cursor-pointer ${stateClasses}`;
+}
+
+export function CalendarWeekdayHeader() {
+  return (
+    <div className="grid grid-cols-7 sm:gap-1.5 text-center pb-1">
+      {DAYS_OF_WEEK.map((day) => (
+        <span
+          key={day}
+          className="text-[10px] sm:text-[11px] font-bold uppercase text-neutral-600"
+        >
+          {day}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function CalendarMonthStepper({
   monthName,
   viewYear,
@@ -329,16 +363,7 @@ export function ActivityCalendar<T>({
 
       {/* Calendar Grid */}
       <div className="space-y-1.5 sm:space-y-2.5">
-        <div className="grid grid-cols-7 sm:gap-1.5 text-center pb-1">
-          {DAYS_OF_WEEK.map((day) => (
-            <span
-              key={day}
-              className="text-[10px] sm:text-[11px] font-bold uppercase text-neutral-600"
-            >
-              {day}
-            </span>
-          ))}
-        </div>
+        <CalendarWeekdayHeader />
 
         <div className="divide-y divide-black/10 border-t border-black/10 sm:divide-y-0 sm:border-t-0 sm:space-y-1.5">
           {calendarWeeks.map((week) => (
@@ -359,15 +384,11 @@ export function ActivityCalendar<T>({
                     onClick={() => setSelectedDateStr(cell.dateStr)}
                     aria-label={`${cell.dateStr}: ${count} ${count === 1 ? "session" : "sessions"}${getItemCount && gameCount > 0 ? `, ${gameCount} ${gameCount === 1 ? "game" : "games"}` : ""}`}
                     aria-pressed={isSelected}
-                    className={`relative min-h-[48px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-1 rounded-none bg-transparent border-0 active:bg-black/5 sm:active:bg-transparent sm:min-h-[52px] sm:p-1.5 sm:rounded-xl sm:justify-between sm:gap-0 transition-colors touch-manipulation cursor-pointer ${
-                      isSelected
-                        ? "sm:bg-accent sm:text-black sm:font-black sm:border-2 sm:border-black sm:shadow-[2px_2px_0px_0px_#000]"
-                        : cell.isToday
-                          ? "sm:bg-white sm:text-black sm:border-2 sm:border-black sm:hover:bg-neutral-50"
-                          : cell.isCurrentMonth
-                            ? "sm:border sm:border-black/15 sm:bg-white sm:hover:bg-neutral-50 sm:text-black"
-                            : "sm:border sm:border-transparent sm:bg-transparent sm:text-neutral-500"
-                    }`}
+                    className={getCalendarDayButtonClassName({
+                      isSelected,
+                      isToday: cell.isToday,
+                      isCurrentMonth: cell.isCurrentMonth,
+                    })}
                   >
                     <CalendarDayNumber
                       dayNumber={cell.dayNumber}

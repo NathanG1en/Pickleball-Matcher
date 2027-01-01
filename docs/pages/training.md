@@ -14,7 +14,7 @@ The Training Hub enables players to practice drills solo or with peers, track pe
 ## Page Order & Tabs
 
 `/training` is divided into two tabs via `TrainingHubTabs`:
-- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then **My Training Week** (`PersonalTrainingPlanCard`), then any active group plans, then the collapsed-by-default **Practice Profile** disclosure card (30-day **Practice Balance** hexagon, **Personal Progress** skill bars linking to `/training?category=[skill]`, and focus suggestion), then **All-time practice** totals, then the **Training Activity** calendar and **Activity Details** card.
+- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then the always-expanded **Practice Profile** card at the top (`X/6 skills practiced`, 30-day **Practice Balance** hexagon, Relly mascot with a coaching tip speech bubble, and a 3×2 grid of 4-segment skill health bars linking to `/training?category=[skill]`), then **My Training Week** (`PersonalTrainingPlanCard` with free-floating XP progress), then any active group plans, then **All-time practice** totals, then the zoomed-in **This Week** calendar card (with a **Calendar ↗** pop-out to the full monthly calendar).
 - **Drill Library (`?tab=library`, or auto-selected when `?category=`, `?level=`, `?q=`, or `?format=` is present):** Shows the **Drill Library** search, category/skill-level/format filters, and drill cards. Clicking any drill card body opens the **Drill Drawer** pop-out (`DrillPreviewDrawer`) for that drill.
 
 ## Partner Drill Requests — `/training`
@@ -24,33 +24,23 @@ When another player records a partner drill with you selected (`status = 'pendin
 - **Accept:** Marks the participant record as accepted (`status = 'accepted'`), adding the attempt and your score to your training history, calendar, and personal bests.
 - **Reject:** Marks the participant record as rejected (`status = 'rejected'`), dismissing the request without adding it to your training history or stats.
 
-## Training Activity Calendar (Strava-Inspired)
+## This Week & Full Training Calendar
 
-Signed-in players have a Strava-inspired Training Activity Calendar directly on `/training` to visualize daily consistency, track practice volume, and inspect workout history:
-- **Monthly Consistency Highlights:** Above the calendar matrix, a 4-metric summary arranged in a compact 2x2 grid highlights performance for the viewed month:
-  - **Active Days:** Count of unique days with recorded drill attempts during the month.
-  - **Drills Logged:** Total volume of drill attempts completed during the month.
-  - **Personal Bests:** Count of personal best breakthroughs smashed during the month.
-  - **Current Streak:** Consecutive Sunday–Saturday weeks with practice activity (with flame indicator).
-- **Month Stepper Controls:** Allows browsing historical months with `←` and `→` navigation buttons, alongside a **Today** quick-jump button that immediately returns to the current month and selects today's date.
-- **7-Column Calendar Matrix:** Standard Sunday-through-Saturday grid displaying every day of the month:
-  - Days outside the current month are softly muted.
-  - **Mobile Week Rows:** On mobile screens, days are arranged in clean horizontal week rows separated by subtle dividers (Apple Calendar style) instead of individual boxed tiles, with a circular ring around today's date, a filled `#ccff00` circle with black border on the selected date number, and a small color-coded bar underneath active dates indicating drill volume (`#ccff00` lime for 1 drill, `#65a30d` green for 2–3 drills, black for 4+ drills).
-  - **Desktop Activity Tiles:** On `sm+` screens, each date sits in a rounded tile with a black circular count bubble showing the number of drill attempts logged that day and a `#ccff00` selected-tile highlight.
-  - **Personal Best Badges:** A golden dot marks calendar dates where a personal best was achieved.
-  - **Selected Date State:** Tapping any day updates the activity inspector below.
-- **Day Activity Inspector:** Directly below the calendar (separated by a subtle divider without a nested black border), inspecting a selected date shows:
-  - Formatted date heading (e.g. "Wednesday, Nov 25, 2026") on the same row as the **+ Log Drill** button (for today or any past date), with a link to that week's training week with drill completion progress (e.g. "Training Week (4/5 drills) →") below when present.
-  - Compact list of all drill attempts logged on that day, including drill title (linking to the drill's history), matching pickleball podium medals (**PB**, **2**, **3**) for top-3 results, formatted score/metric value, local time of day, linked partner name(s), any player notes, and an inline **Edit** control for attempts owned by the player.
-  - Simple empty-day notice ("No training drills logged on [date].") when no training was logged on the selected date.
+Signed-in players see a zoomed-in **This Week** calendar card directly on `/training`, with a **Calendar ↗** button to pop out the full monthly calendar view:
+- **Zoomed-In Weekly Strip:** Shows the current Sunday–Saturday week (`S M T W T F S`) with circular day buttons (lime filled with black border when selected, white bordered ring on today) and a flame icon (`FlameIcon`) under each day with logged drills.
+- **Pop-Out Full Calendar (`Calendar ↗`):** Opens a `BottomSheet` (centered modal on desktop) displaying:
+  - **Monthly Consistency Highlights:** A 4-metric summary (`Active Days`, `Drills Logged`, `Personal Bests`, and `Current Streak` with `FlameIcon`).
+  - **Month Stepper Controls:** Browse historical months with `←` / `→` buttons and a **Today** quick-jump button.
+  - **7-Column Calendar Matrix:** Full Sunday-through-Saturday month grid with mobile intensity bars, desktop attempt count bubbles, and golden personal best dots.
+  - **Day Activity Inspector:** Shared day feed below both the weekly strip and the full calendar showing the selected date heading, **+ Log Drill** button (for today or past dates), linked training week progress, and editable attempt rows with podium medals.
 - **Signed-Out State:** Signed-out visitors see a preview card describing daily consistency tracking, personal bests, and streak logging with a direct link to sign in.
 
 ## My Training Week & Past Weeks — `/training`
 
 Signed-in players always have a default training week ready on `/training` for the current week, eliminating any requirement to "create plan" to get started:
 - **Header & Week Navigation:** Top row shows the target icon badge, title (**My Training Week** or **Past Training Week**, or custom title), and an **Edit** button on the right. The sub-row shows "Week of [Sunday Date]" on the left (with an inline **Current Week →** return link directly beneath it when viewing a past week) and compact `<` / `>` week stepper buttons pinned on the right. No "Past Weeks" footer is shown at the bottom of the card.
-- **Inline Progress Bar:** Directly below the week row, a horizontal progress bar fills in lime with `X / Y practiced` aligned to the right.
-- **Drill Cards:** Each drill renders as an individual white `rounded-2xl` card inside the cream container, showing a practice checkbox indicator, drill title, attempt count badge, target line, and right chevron (tapping opens the Drill Drawer).
+- **Inline Progress Bar & XP Readout:** Directly below the week row, a chunky lime progress bar shows `X/Y` completion alongside a free-floating XP total (`+N XP` with `ZapIcon`, no pill chrome) and a compact formula line (`Log +10 · Daily +5 · Target +15 · PB +25 XP`).
+- **Drill Cards:** Each drill renders as an individual white `rounded-2xl` card inside the cream container, showing a practice checkbox indicator, drill title, attempt count (`N×`), target line, and a free-floating XP callout on the right (`+10–55 XP` / `+10–40 XP` before logging, or earned `+N XP ✓` once logged; tapping opens the Drill Drawer).
 - **Default Empty State:** When empty, displays **No drills in this week yet** with a **+ Pick Focus Drills** primary button, an optional **Copy Last Week** button when a prior training week has drills, and a **Focus suggestion** shortcut (derived from the player's 30-day Practice Profile) that opens the picker pre-filtered to the suggested skill category.
 - **Pick Focus Drills Sheet / Modal (`Edit`):** Tapping **Edit** (or **+ Pick Focus Drills**) opens a `BottomSheet` on mobile and a centered modal on desktop (`pick-focus-drills-sheet`):
   - Header with **Pick Focus Drills**, live `{N} / 6` count badge, the target week ("Week of [Sunday Date]"), and the sheet close button.

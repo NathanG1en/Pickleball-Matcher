@@ -15,6 +15,8 @@ export const PRACTICE_PROFILE_WINDOW_DAYS = 30;
 
 export type SkillTrend = "pr" | "up" | "steady" | "down" | null;
 
+export type SkillHealthLevel = 0 | 1 | 2 | 3 | 4;
+
 export interface PracticeSkillScore {
   readonly key: ChallengeSkillCategory;
   readonly label: string;
@@ -26,6 +28,24 @@ export interface PracticeSkillScore {
   readonly balanceRatio: number;
   /** Personal trend across numeric drills with 2+ attempts in the window. Null when not enough data. */
   readonly trend: SkillTrend;
+  /** Calendar days since the most recent attempt in this skill (null if unpracticed in the window). */
+  readonly daysSinceLastAttempt: number | null;
+  /** 0–4 freshness bar that fills on practice and decays over days without practice. */
+  readonly healthLevel: SkillHealthLevel;
+}
+
+/**
+ * Maps days since last practice in a skill to a 0–4 health bar level.
+ * Practicing refills to 4; neglecting the skill decays 4 → 3 → 2 → 1 → 0 over the 30-day window.
+ */
+export function computeSkillHealthLevel(daysSinceLastAttempt: number | null): SkillHealthLevel {
+  if (daysSinceLastAttempt === null || daysSinceLastAttempt >= PRACTICE_PROFILE_WINDOW_DAYS) {
+    return 0;
+  }
+  if (daysSinceLastAttempt <= 4) return 4;
+  if (daysSinceLastAttempt <= 10) return 3;
+  if (daysSinceLastAttempt <= 18) return 2;
+  return 1;
 }
 
 export interface PracticeProfile {
@@ -110,7 +130,11 @@ export function computePracticeProfile({
 
   const perSkill = new Map<
     ChallengeSkillCategory,
-    { attempts: number; drills: Map<string, { challenge: ChallengeTemplateRecord; entries: TrainingResultRecord[] }> }
+    {
+      attempts: number;
+      lastAttemptAt: Date | null;
+      drills: Map<string, { challenge: ChallengeTemplateRecord; entries: TrainingResultRecord[] }>;
+    }
   >();
 
   for (const r of results) {
@@ -120,10 +144,13 @@ export function computePracticeProfile({
 
     let bucket = perSkill.get(challenge.skillCategory);
     if (!bucket) {
-      bucket = { attempts: 0, drills: new Map() };
+      bucket = { attempts: 0, lastAttemptAt: null, drills: new Map() };
       perSkill.set(challenge.skillCategory, bucket);
     }
     bucket.attempts += 1;
+    if (!bucket.lastAttemptAt || r.recordedAt > bucket.lastAttemptAt) {
+      bucket.lastAttemptAt = r.recordedAt;
+    }
 
     let drillBucket = bucket.drills.get(challenge.id);
     if (!drillBucket) {
@@ -141,11 +168,23 @@ export function computePracticeProfile({
   const skills: PracticeSkillScore[] = PRACTICE_SKILLS.map(({ key, label }) => {
     const bucket = perSkill.get(key);
     if (!bucket || bucket.attempts === 0) {
-      return { key, label, attempts: 0, drillsTried: 0, balanceRatio: 0, trend: null };
+      return {
+        key,
+        label,
+        attempts: 0,
+        drillsTried: 0,
+        balanceRatio: 0,
+        trend: null,
+        daysSinceLastAttempt: null,
+        healthLevel: 0,
+      };
     }
     const drillTrends = [...bucket.drills.values()]
       .filter((d) => isTrendableDrill(d.challenge))
       .map((d) => computeDrillTrend(d.entries, d.challenge.higherIsBetter));
+    const daysSinceLastAttempt = bucket.lastAttemptAt
+      ? Math.max(0, calendarDaysBetween(bucket.lastAttemptAt, now))
+      : null;
 
     return {
       key,
@@ -154,6 +193,8 @@ export function computePracticeProfile({
       drillsTried: bucket.drills.size,
       balanceRatio: maxAttempts > 0 ? bucket.attempts / maxAttempts : 0,
       trend: combineTrends(drillTrends),
+      daysSinceLastAttempt,
+      healthLevel: computeSkillHealthLevel(daysSinceLastAttempt),
     };
   });
 

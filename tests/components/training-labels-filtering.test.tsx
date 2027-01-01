@@ -481,7 +481,8 @@ describe("Training Labels and Filtering", () => {
       expect(personalHtml).toContain("Open Kitchen Dink 50");
       expect(personalHtml).not.toContain("+ Log Attempt");
       expect(personalHtml).not.toContain("+ Add Drill from Library");
-      expect(personalHtml).toContain("0 / 1 practiced");
+      expect(personalHtml).toContain("0/1");
+      expect(personalHtml).toContain("+10–55 XP");
       expect(personalHtml).not.toContain("Goals Met");
 
       const groupHtml = renderToStaticMarkup(

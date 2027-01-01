@@ -148,7 +148,7 @@ describe("Training Calendar (Strava-inspired)", () => {
     expect(html).toContain("/player-login?returnTo=/training");
   });
 
-  it("renders the calendar grid with monthly stats and day cells when signed in", () => {
+  it("renders the zoomed-in weekly calendar strip with flame indicators and full calendar pop-out button", () => {
     const pbs = new Map([["ch_wall_streak", 42]]);
     const html = renderToStaticMarkup(
       <TrainingCalendar
@@ -161,24 +161,16 @@ describe("Training Calendar (Strava-inspired)", () => {
       />,
     );
 
-    expect(html).toContain("Training Activity");
-    expect(html).not.toContain("Your practice activity");
-    expect(html).toContain("Active Days");
-    expect(html).toContain("Drills Logged");
-    expect(html).toContain("Personal Bests");
-    expect(html).toContain("Current Streak");
-    expect(html).toContain("3");
-    expect(html).toContain("weeks");
-    expect(html).toContain("Sun");
-    expect(html).toContain("Sat");
-    // Verify mobile intensity bar and desktop activity bubble are rendered
-    expect(html).toContain('data-testid="training-calendar-bar-');
-    expect(html).toContain('data-intensity="medium"');
-    expect(html).toContain('data-testid="activity-bubble-');
+    expect(html).toContain("This Week");
+    expect(html).toContain('data-testid="open-full-calendar-btn"');
+    expect(html).toContain("Calendar");
+    expect(html).toContain('data-testid="weekly-calendar-strip"');
+    expect(html).toContain('data-testid="week-day-flame-');
     expect(html).toContain('data-testid="calendar-day-inspector"');
+    expect(html).not.toContain("🔥");
   });
 
-  it("displays personal best indicator on the attempt and in stats", () => {
+  it("displays logged drill attempts and personal best medal for the selected day", () => {
     const pbs = new Map([["ch_wall_streak", 42]]);
     const html = renderToStaticMarkup(
       <TrainingCalendar
@@ -190,9 +182,9 @@ describe("Training Calendar (Strava-inspired)", () => {
       />,
     );
 
-    // Personal bests count is calculated
-    expect(html).toContain("Personal Bests");
-    expect(html).toContain("week");
+    expect(html).toContain("Wall Dink Rally Streak");
+    expect(html).toContain("Third Shot Drop Target Test");
+    expect(html).toContain("+ Log Drill");
   });
 });
 

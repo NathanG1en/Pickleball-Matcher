@@ -230,6 +230,64 @@ export function calculateTotalPracticePoints({
 }
 
 /**
+ * Calculates XP earned per challenge within a set of weekly plan results, using the
+ * existing attempt formula (+10 base, +5 first attempt of day, +15 target hit, +25 PB).
+ */
+export function calculateWeeklyDrillXp({
+  planResults,
+  targetsByChallenge,
+  higherIsBetterByChallenge,
+  personalBests,
+}: {
+  readonly planResults: readonly {
+    readonly challengeId: string;
+    readonly metricValue: number;
+    readonly recordedAt: Date;
+  }[];
+  readonly targetsByChallenge: ReadonlyMap<string, number | null>;
+  readonly higherIsBetterByChallenge: ReadonlyMap<string, boolean>;
+  readonly personalBests: ReadonlyMap<string, number>;
+}): { readonly byChallenge: Record<string, number>; readonly totalXp: number } {
+  const sorted = [...planResults].sort(
+    (a, b) => a.recordedAt.getTime() - b.recordedAt.getTime(),
+  );
+  const seenDays = new Set<string>();
+  const awardedPb = new Set<string>();
+  const byChallenge: Record<string, number> = {};
+  let totalXp = 0;
+
+  for (const r of sorted) {
+    const d = r.recordedAt;
+    const dayKey = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    const isFirstAttemptToday = !seenDays.has(dayKey);
+    seenDays.add(dayKey);
+
+    const target = targetsByChallenge.get(r.challengeId);
+    const higherIsBetter = higherIsBetterByChallenge.get(r.challengeId) ?? true;
+    const metTargetBenchmark = didHitTarget(r.metricValue, target, higherIsBetter);
+
+    const pb = personalBests.get(r.challengeId);
+    const isPersonalBest =
+      pb !== undefined &&
+      !awardedPb.has(r.challengeId) &&
+      Math.abs(r.metricValue - pb) < 0.001;
+    if (isPersonalBest) {
+      awardedPb.add(r.challengeId);
+    }
+
+    const pts = calculateAttemptPoints({
+      isPersonalBest,
+      metTargetBenchmark,
+      isFirstAttemptToday,
+    });
+    byChallenge[r.challengeId] = (byChallenge[r.challengeId] ?? 0) + pts;
+    totalXp += pts;
+  }
+
+  return { byChallenge, totalXp };
+}
+
+/**
  * Calculates the Sunday date starting the week for a given (year, weekNumber).
  */
 export function getSundayFromYearWeek(year: number, weekNumber: number): Date {
