@@ -239,10 +239,10 @@ export function EditableTargetBenchmark({
       }}
       title="Click to edit target"
       aria-label={`Edit target benchmark for ${challengeTitle}`}
-      className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-dashed border-black/30 hover:border-black hover:bg-neutral-100 text-xs font-bold text-neutral-700 hover:text-black transition-colors cursor-pointer text-left"
+      className="inline-flex items-center gap-1.5 py-0.5 text-xs sm:text-sm font-bold text-neutral-600 hover:text-black transition-colors cursor-pointer text-left"
     >
       <span>{targetText}</span>
-      <span aria-hidden="true" className="text-[11px] text-neutral-500">✎</span>
+      <PencilIcon className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
     </button>
   );
 }

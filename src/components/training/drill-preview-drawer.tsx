@@ -270,7 +270,7 @@ export function DrillPreviewDrawer({
           className={`flex w-full ${
             hasMultipleDrills
               ? "gap-4 overflow-x-auto snap-x snap-mandatory overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              : "overflow-hidden"
+              : ""
           }`}
         >
           {normalizedDrills.map((entry) => {
@@ -317,7 +317,7 @@ export function DrillPreviewDrawer({
             return (
               <div
                 key={challenge.id}
-                className="w-full shrink-0 snap-start snap-always space-y-4"
+                className="w-full shrink-0 snap-start snap-always space-y-4 pb-1 pr-1"
               >
                 {/* Header */}
                 <div className={`space-y-1 ${hasHelp ? "pr-28" : "pr-14"}`}>

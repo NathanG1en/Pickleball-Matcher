@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteTrainingResultAction, recordTrainingResultAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
-import { CalendarIcon, CheckIcon, PencilIcon } from "@/components/ui/icons";
+import { CalendarIcon, CheckIcon } from "@/components/ui/icons";
 import { formatMetricDisplay } from "@/lib/domain/training-calculator";
 import { formatLastResultValue, type LastResultSummary } from "@/lib/domain/training-history";
 
@@ -288,7 +288,7 @@ export function InlineResultLogger({
           onSubmit={handleSubmit}
           className={
             drawerMode
-              ? "space-y-4 overflow-hidden max-w-full"
+              ? "space-y-4 max-w-full"
               : "p-3.5 sm:p-4 bg-white/95 rounded-2xl border-2 border-black space-y-3.5 overflow-hidden max-w-full"
           }
         >
@@ -573,7 +573,7 @@ export function InlineResultLogger({
                           step={isTimed ? 0.1 : undefined}
                           value={scorePrimary}
                           onChange={(e) => setScorePrimary(Number(e.target.value))}
-                          className="w-full min-w-0 h-16 sm:h-[72px] text-center font-display text-4xl sm:text-[42px] font-black text-black bg-white tabular-nums focus:outline-none focus:bg-surface"
+                          className="w-full min-w-0 h-16 sm:h-[72px] text-center font-display !text-[44px] sm:!text-[52px] leading-none font-black text-black bg-white tabular-nums focus:outline-none focus:bg-surface"
                         />
                         <button
                           type="button"
@@ -712,7 +712,6 @@ export function InlineResultLogger({
                 >
                   <CalendarIcon className="h-4 w-4 text-neutral-600 shrink-0" />
                   <span>{formatToggleDateLabel(practiceDate, todayStr)}</span>
-                  <PencilIcon className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
                 </button>
 
                 <button
