@@ -303,6 +303,92 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
     expect(html).toContain("Copy Last Week");
     expect(html).not.toContain('data-testid="suggested-skill-picker-btn"');
   });
+
+  it("renders unlogged drills with +10 XP and +bonus, and logged drills with combined attempt/target subtitle, earned XP pill, bonus tags, and WEEK COMPLETE! when all done", () => {
+    const plan = {
+      plan: {
+        id: "ptp_quest",
+        accountId: "acc_1",
+        year: 2026,
+        weekNumber: 47,
+        title: "Week of Nov 15, 2026 Training Plan",
+        status: "active" as const,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      items: [
+        {
+          id: "i1",
+          planId: "ptp_quest",
+          challengeId: mockChallenges[0].id,
+          customGoalDescription: null,
+          targetBenchmark: 40,
+          sortOrder: 0,
+          challenge: mockChallenges[0],
+        },
+        {
+          id: "i2",
+          planId: "ptp_quest",
+          challengeId: mockChallenges[1].id,
+          customGoalDescription: null,
+          targetBenchmark: 15,
+          sortOrder: 1,
+          challenge: mockChallenges[1],
+        },
+      ],
+    };
+
+    const partialHtml = renderToStaticMarkup(
+      <PersonalTrainingPlanCard
+        currentPlan={plan}
+        completedChallengeIds={[mockChallenges[0].id]}
+        weeklyAttemptCounts={{ [mockChallenges[0].id]: 3 }}
+        weeklyDrillXp={{ [mockChallenges[0].id]: 65 }}
+        weeklyDrillBonuses={{
+          [mockChallenges[0].id]: { hitTarget: true, hitPb: true },
+        }}
+        isSignedIn={true}
+        availableChallenges={mockChallenges}
+        currentYear={2026}
+        currentWeekNumber={47}
+      />,
+    );
+
+    // Header & progress row
+    expect(partialHtml).toContain("1/2");
+    expect(partialHtml).toContain("+65 XP");
+    expect(partialHtml).not.toContain('data-testid="week-complete-badge"');
+
+    // Unlogged drill shows "+10 XP" + "+bonus" (never "+10–55 XP")
+    expect(partialHtml).toContain("+10 XP");
+    expect(partialHtml).toContain("+bonus");
+    expect(partialHtml).not.toContain("+10–55 XP");
+    expect(partialHtml).not.toContain("+10–40 XP");
+
+    // Logged drill shows single combined subtitle "3× · Target: ..." + earned XP + Target & PB tags
+    expect(partialHtml).toContain("3× · Target: 40");
+    expect(partialHtml).toContain(">Target<");
+    expect(partialHtml).toContain(">PB<");
+
+    // All drills completed surfaces "Week Complete!" badge
+    const completeHtml = renderToStaticMarkup(
+      <PersonalTrainingPlanCard
+        currentPlan={plan}
+        completedChallengeIds={[mockChallenges[0].id, mockChallenges[1].id]}
+        weeklyAttemptCounts={{ [mockChallenges[0].id]: 3, [mockChallenges[1].id]: 1 }}
+        weeklyDrillXp={{ [mockChallenges[0].id]: 65, [mockChallenges[1].id]: 15 }}
+        isSignedIn={true}
+        availableChallenges={mockChallenges}
+        currentYear={2026}
+        currentWeekNumber={47}
+      />,
+    );
+
+    expect(completeHtml).toContain("2/2");
+    expect(completeHtml).toContain("+80 XP");
+    expect(completeHtml).toContain('data-testid="week-complete-badge"');
+    expect(completeHtml).toContain("Week Complete!");
+  });
 });
 
 describe("Courtside InlineResultLogger & DrillPreviewDrawer", () => {

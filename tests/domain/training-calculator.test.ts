@@ -10,6 +10,7 @@ import {
   getSafeYouTubeUrl,
   calculateAttemptPoints,
   calculateTotalPracticePoints,
+  calculateWeeklyDrillXp,
   calculateWeeklyStreak,
   getSundayFromYearWeek,
   getWeekNumberFromDate,
@@ -219,6 +220,35 @@ describe("Training Calculator", () => {
           personalBestsCount: 1,
         }),
       ).toBe(75); // 4*10 + 2*5 + 1*25
+    });
+  });
+
+  describe("calculateWeeklyDrillXp", () => {
+    it("computes per-drill XP and tracks Target and PB bonuses hit", () => {
+      const result = calculateWeeklyDrillXp({
+        planResults: [
+          { challengeId: "c1", metricValue: 40, recordedAt: new Date("2026-11-22T10:00:00Z") },
+          { challengeId: "c1", metricValue: 20, recordedAt: new Date("2026-11-22T11:00:00Z") },
+          { challengeId: "c2", metricValue: 5, recordedAt: new Date("2026-11-23T10:00:00Z") },
+        ],
+        targetsByChallenge: new Map([
+          ["c1", 40],
+          ["c2", 10],
+        ]),
+        higherIsBetterByChallenge: new Map([
+          ["c1", true],
+          ["c2", true],
+        ]),
+        personalBests: new Map([["c1", 40]]),
+      });
+
+      // c1 attempt 1: 10 base + 5 first of day + 15 target + 25 PB = 55; attempt 2: 10 base => 65
+      expect(result.byChallenge).toEqual({ c1: 65, c2: 15 });
+      expect(result.bonusesByChallenge).toEqual({
+        c1: { hitTarget: true, hitPb: true },
+        c2: { hitTarget: false, hitPb: false },
+      });
+      expect(result.totalXp).toBe(80);
     });
   });
 

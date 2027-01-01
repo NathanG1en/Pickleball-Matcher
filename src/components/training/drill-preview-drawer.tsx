@@ -46,7 +46,12 @@ export interface DrillPreviewDrawerProps {
   readonly customGoalDescription?: string | null;
   readonly groupId?: string | null;
   readonly initialTab?: "log" | "history";
-  readonly onResultSaved?: (challengeId: string, metricValue: number, isPersonalBest: boolean) => void;
+  readonly onResultSaved?: (
+    challengeId: string,
+    metricValue: number,
+    isPersonalBest: boolean,
+    details?: { readonly pointsEarned: number },
+  ) => void;
   readonly onResultUndone?: (challengeId: string, personalBest: number | null) => void;
 }
 
@@ -451,7 +456,11 @@ export function DrillPreviewDrawer({
                               pointsEarned: details?.pointsEarned ?? 10,
                               isPersonalBest: isPB,
                             });
-                            if (onResultSaved) onResultSaved(challenge.id, metricValue, isPB);
+                            if (onResultSaved) {
+                              onResultSaved(challenge.id, metricValue, isPB, {
+                                pointsEarned: details?.pointsEarned ?? 10,
+                              });
+                            }
                           }}
                           onResultUndone={(pb) => {
                             if (onResultUndone) onResultUndone(challenge.id, pb);

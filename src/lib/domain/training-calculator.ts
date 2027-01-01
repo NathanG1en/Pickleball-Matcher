@@ -229,8 +229,13 @@ export function calculateTotalPracticePoints({
   return totalCompleted * 10 + totalDaysPracticed * 5 + personalBestsCount * 25;
 }
 
+export interface WeeklyDrillBonusSummary {
+  readonly hitTarget: boolean;
+  readonly hitPb: boolean;
+}
+
 /**
- * Calculates XP earned per challenge within a set of weekly plan results, using the
+ * Calculates XP earned and bonuses hit per challenge within a set of weekly plan results, using the
  * existing attempt formula (+10 base, +5 first attempt of day, +15 target hit, +25 PB).
  */
 export function calculateWeeklyDrillXp({
@@ -247,13 +252,18 @@ export function calculateWeeklyDrillXp({
   readonly targetsByChallenge: ReadonlyMap<string, number | null>;
   readonly higherIsBetterByChallenge: ReadonlyMap<string, boolean>;
   readonly personalBests: ReadonlyMap<string, number>;
-}): { readonly byChallenge: Record<string, number>; readonly totalXp: number } {
+}): {
+  readonly byChallenge: Record<string, number>;
+  readonly bonusesByChallenge: Record<string, WeeklyDrillBonusSummary>;
+  readonly totalXp: number;
+} {
   const sorted = [...planResults].sort(
     (a, b) => a.recordedAt.getTime() - b.recordedAt.getTime(),
   );
   const seenDays = new Set<string>();
   const awardedPb = new Set<string>();
   const byChallenge: Record<string, number> = {};
+  const bonusesByChallenge: Record<string, { hitTarget: boolean; hitPb: boolean }> = {};
   let totalXp = 0;
 
   for (const r of sorted) {
@@ -281,10 +291,15 @@ export function calculateWeeklyDrillXp({
       isFirstAttemptToday,
     });
     byChallenge[r.challengeId] = (byChallenge[r.challengeId] ?? 0) + pts;
+    const prevBonus = bonusesByChallenge[r.challengeId] ?? { hitTarget: false, hitPb: false };
+    bonusesByChallenge[r.challengeId] = {
+      hitTarget: prevBonus.hitTarget || metTargetBenchmark,
+      hitPb: prevBonus.hitPb || isPersonalBest,
+    };
     totalXp += pts;
   }
 
-  return { byChallenge, totalXp };
+  return { byChallenge, bonusesByChallenge, totalXp };
 }
 
 /**

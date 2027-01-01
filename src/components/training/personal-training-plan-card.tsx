@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useTransition } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,17 +15,20 @@ import type {
   TrainingResultRecord,
 } from "@/lib/domain/types";
 import {
+  didHitTarget,
   formatTargetDisplay,
   formatWeekOf,
   formatWeekRangeShort,
   getWeekNumberFromDate,
   getSundayFromYearWeek,
+  type WeeklyDrillBonusSummary,
 } from "@/lib/domain/training-calculator";
 import { drillSkillLevelSearchText } from "@/lib/domain/drill-skill-levels";
 import {
   TargetIcon,
   CheckIcon,
   ZapIcon,
+  InfoIcon,
   PlusIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -49,6 +52,8 @@ export interface PersonalTrainingPlanCardProps {
   readonly weeklyAttemptCounts?: Readonly<Record<string, number>>;
   /** XP earned per challenge in this training week (computed via calculateAttemptPoints). */
   readonly weeklyDrillXp?: Readonly<Record<string, number>>;
+  /** Bonus tags hit per challenge in this training week (Target / PB). */
+  readonly weeklyDrillBonuses?: Readonly<Record<string, WeeklyDrillBonusSummary>>;
   readonly isSignedIn: boolean;
   readonly currentAccountId?: string | null;
   readonly availableChallenges?: readonly ChallengeTemplateRecord[];
@@ -90,7 +95,9 @@ const ALL_PICKER_CATEGORIES: readonly { readonly key: string; readonly label: st
 export function PersonalTrainingPlanCard({
   currentPlan,
   completedChallengeIds = [],
+  weeklyAttemptCounts = {},
   weeklyDrillXp = {},
+  weeklyDrillBonuses = {},
   isSignedIn,
   currentAccountId = null,
   availableChallenges = [],
@@ -132,6 +139,10 @@ export function PersonalTrainingPlanCard({
     setItems(currentPlan?.items ?? []);
   }
   const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
+  const [sessionEarnedXp, setSessionEarnedXp] = useState<Record<string, number>>({});
+  const [sessionBonuses, setSessionBonuses] = useState<
+    Record<string, { readonly hitTarget: boolean; readonly hitPb: boolean }>
+  >({});
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
   const [pickerSearchQuery, setPickerSearchQuery] = useState("");
@@ -141,23 +152,15 @@ export function PersonalTrainingPlanCard({
   const [isCopyingLastWeek, setIsCopyingLastWeek] = useState(false);
   const [pickerFeedback, setPickerFeedback] = useState<string | null>(null);
   const [showXpBreakdown, setShowXpBreakdown] = useState(false);
-  const xpPopoverRef = useRef<HTMLDivElement | null>(null);
   const [isPending, startAddTransition] = useTransition();
 
   useEffect(() => {
     if (!showXpBreakdown) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (xpPopoverRef.current && !xpPopoverRef.current.contains(event.target as Node)) {
-        setShowXpBreakdown(false);
-      }
-    };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setShowXpBreakdown(false);
     };
-    document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [showXpBreakdown]);
@@ -219,18 +222,47 @@ export function PersonalTrainingPlanCard({
     ...completedChallengeIds,
     ...Object.keys(sessionSaveCounts).filter((id) => (sessionSaveCounts[id] ?? 0) > 0),
   ]);
-  const adjustSessionSaves = (challengeId: string, delta: number) => {
+  const handleLocalResultSaved = (
+    challengeId: string,
+    metricValue: number,
+    isPersonalBest: boolean,
+    pointsEarned: number,
+  ) => {
     setSessionSaveCounts((prev) => ({
       ...prev,
-      [challengeId]: Math.max(0, (prev[challengeId] ?? 0) + delta),
+      [challengeId]: (prev[challengeId] ?? 0) + 1,
+    }));
+    setSessionEarnedXp((prev) => ({
+      ...prev,
+      [challengeId]: (prev[challengeId] ?? 0) + pointsEarned,
+    }));
+    const item = items.find((i) => i.challengeId === challengeId);
+    const target = item?.targetBenchmark ?? item?.challenge?.defaultTargetGoal ?? null;
+    const higherIsBetter = item?.challenge?.higherIsBetter ?? true;
+    const hitTargetNow = didHitTarget(metricValue, target, higherIsBetter);
+    if (hitTargetNow || isPersonalBest) {
+      setSessionBonuses((prev) => ({
+        ...prev,
+        [challengeId]: {
+          hitTarget: (prev[challengeId]?.hitTarget ?? false) || hitTargetNow,
+          hitPb: (prev[challengeId]?.hitPb ?? false) || isPersonalBest,
+        },
+      }));
+    }
+  };
+  const handleLocalResultUndone = (challengeId: string) => {
+    setSessionSaveCounts((prev) => ({
+      ...prev,
+      [challengeId]: Math.max(0, (prev[challengeId] ?? 0) - 1),
     }));
   };
 
   const completedCount = items.filter((i) => completedSet.has(i.challengeId)).length;
+  const isWeekComplete = items.length > 0 && completedCount === items.length;
   const progressPercent = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0;
   const totalWeekXp = items.reduce((sum, item) => {
     const serverXp = weeklyDrillXp[item.challengeId] ?? 0;
-    const localExtra = (sessionSaveCounts[item.challengeId] ?? 0) * 10;
+    const localExtra = sessionEarnedXp[item.challengeId] ?? 0;
     return sum + serverXp + localExtra;
   }, 0);
 
@@ -356,127 +388,149 @@ export function PersonalTrainingPlanCard({
       data-testid="personal-training-plan-card"
       className="bg-surface border-2 border-black rounded-2xl p-5 space-y-4"
     >
-      {/* Tight Header + Compact Date Stepper */}
-      <div className="space-y-1">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
-              <TargetIcon className="w-4 h-4 text-black" />
-            </span>
-            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none truncate">
+      {/* Header: 38px neon-lime target icon + two-line title/week stack + Edit pill */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <span className="w-[38px] h-[38px] rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
+            <TargetIcon className="w-5 h-5 text-black" />
+          </span>
+
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl sm:text-[26px] font-black uppercase text-black leading-none tracking-tight truncate">
               {planTitle}
             </h2>
-          </div>
 
-          {availableChallenges.length > 0 && (
-            <button
-              type="button"
-              data-testid="expand-plan-picker-btn"
-              aria-label="Edit week drills"
-              onClick={() => setIsEditSheetOpen(true)}
-              className="relative inline-flex h-8 items-center justify-center px-3 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer select-none shrink-0 before:absolute before:-inset-1.5 before:content-['']"
-            >
-              Edit
-            </button>
-          )}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 -ml-1">
+              <div className="inline-flex items-center gap-0.5">
+                <Link
+                  href={`/training?year=${prevYear}&week=${prevWeek}`}
+                  aria-label="Previous training week"
+                  className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
+                >
+                  <ChevronLeftIcon className="w-3.5 h-3.5" />
+                </Link>
+                <span
+                  data-testid="training-week-range"
+                  className="text-xs font-bold text-neutral-600 tabular-nums leading-tight px-0.5"
+                >
+                  {weekRangeStr}
+                </span>
+                <Link
+                  href={`/training?year=${nextYear}&week=${nextWeek}`}
+                  aria-label="Next training week"
+                  className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
+                >
+                  <ChevronRightIcon className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {isViewingPastPlan && (
+                <Link
+                  href="/training"
+                  className="text-xs font-bold text-neutral-600 hover:text-black underline underline-offset-2 transition-colors"
+                >
+                  Current Week →
+                </Link>
+              )}
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pl-0.5">
-          <div className="inline-flex items-center gap-0.5">
-            <Link
-              href={`/training?year=${prevYear}&week=${prevWeek}`}
-              aria-label="Previous training week"
-              className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
-            >
-              <ChevronLeftIcon className="w-3.5 h-3.5" />
-            </Link>
-            <span
-              data-testid="training-week-range"
-              className="text-xs font-bold text-neutral-600 tabular-nums leading-tight px-0.5"
-            >
-              {weekRangeStr}
-            </span>
-            <Link
-              href={`/training?year=${nextYear}&week=${nextWeek}`}
-              aria-label="Next training week"
-              className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
-            >
-              <ChevronRightIcon className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {isViewingPastPlan && (
-            <Link
-              href="/training"
-              className="text-xs font-bold text-neutral-600 hover:text-black underline underline-offset-2 transition-colors"
-            >
-              Current Week →
-            </Link>
-          )}
-        </div>
+        {availableChallenges.length > 0 && (
+          <button
+            type="button"
+            data-testid="expand-plan-picker-btn"
+            aria-label="Edit week drills"
+            onClick={() => setIsEditSheetOpen(true)}
+            className="relative inline-flex h-9 items-center justify-center px-4 rounded-full bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer select-none shrink-0 before:absolute before:-inset-1 before:content-['']"
+          >
+            Edit
+          </button>
+        )}
       </div>
 
-      {/* Inline Progress Bar + Tappable Free-floating XP Readout */}
+      {/* Duolingo-Style Chunky Progress Bar + Completion Count + Tappable XP Badge */}
       {items.length > 0 && (
-        <div className="flex items-center gap-3">
-          <div
-            role="progressbar"
-            aria-valuenow={completedCount}
-            aria-valuemin={0}
-            aria-valuemax={items.length}
-            aria-label={`${completedCount} of ${items.length} drills practiced`}
-            className="h-3 flex-1 rounded-full bg-white border-2 border-black overflow-hidden"
-          >
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <div
-              className="h-full rounded-full bg-accent transition-[width] duration-300"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-          <span className="font-mono text-xs sm:text-sm font-black text-black tabular-nums shrink-0">
-            {`${completedCount}/${items.length}`}
-          </span>
-          <div ref={xpPopoverRef} className="relative shrink-0">
+              role="progressbar"
+              aria-valuenow={completedCount}
+              aria-valuemin={0}
+              aria-valuemax={items.length}
+              aria-label={`${completedCount} of ${items.length} drills practiced`}
+              className="h-4 sm:h-[18px] flex-1 rounded-full bg-neutral-100 border-2 border-black overflow-hidden"
+            >
+              <div
+                className="h-full rounded-full bg-accent transition-[width] duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+
+            <span className="font-mono text-xs sm:text-sm font-black text-black tabular-nums shrink-0">
+              {`${completedCount}/${items.length}`}
+            </span>
+
             <button
               type="button"
               data-testid="weekly-xp-total"
               aria-expanded={showXpBreakdown}
               aria-label="Show XP breakdown"
               onClick={() => setShowXpBreakdown((prev) => !prev)}
-              className="inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight text-black hover:opacity-80 tabular-nums cursor-pointer touch-manipulation select-none"
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full border-2 border-black px-3 text-xs sm:text-sm font-black text-black tabular-nums cursor-pointer touch-manipulation select-none transition-colors shrink-0 ${
+                showXpBreakdown
+                  ? "bg-accent"
+                  : isWeekComplete
+                  ? "bg-accent/40 hover:bg-accent/60"
+                  : "bg-white hover:bg-neutral-100"
+              }`}
             >
-              <ZapIcon className="w-4 h-4 fill-accent text-black shrink-0" />
+              <ZapIcon className="w-3.5 h-3.5 fill-warning text-black shrink-0" />
               <span>{totalWeekXp > 0 ? `+${totalWeekXp} XP` : "0 XP"}</span>
+              <InfoIcon className="w-3.5 h-3.5 text-neutral-600 shrink-0" />
             </button>
-
-            {showXpBreakdown && (
-              <div
-                role="dialog"
-                aria-label="XP breakdown"
-                data-testid="xp-breakdown-popover"
-                className="absolute right-0 top-full mt-2 z-30 w-48 rounded-xl border-2 border-black bg-white p-3 space-y-1.5 text-xs"
-              >
-                <p className="font-black uppercase tracking-wide text-black">How XP works</p>
-                <dl className="space-y-1 font-bold text-neutral-700 tabular-nums">
-                  <div className="flex items-center justify-between gap-2">
-                    <dt>Log attempt</dt>
-                    <dd className="font-black text-black">+10 XP</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <dt>First of day</dt>
-                    <dd className="font-black text-black">+5 XP</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <dt>Hit target</dt>
-                    <dd className="font-black text-black">+15 XP</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <dt>New PB</dt>
-                    <dd className="font-black text-black">+25 XP</dd>
-                  </div>
-                </dl>
-              </div>
-            )}
           </div>
+
+          {isWeekComplete && (
+            <div className="flex items-center">
+              <span
+                data-testid="week-complete-badge"
+                className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-accent px-3 py-0.5 font-display text-xs font-black uppercase tracking-wide text-black"
+              >
+                <CheckIcon className="w-3.5 h-3.5 stroke-[3]" />
+                <span>Week Complete!</span>
+              </span>
+            </div>
+          )}
+
+          {showXpBreakdown && (
+            <div
+              role="region"
+              aria-label="How XP works"
+              data-testid="xp-breakdown-popover"
+              className="rounded-xl border-2 border-black bg-white p-3 space-y-2 text-xs"
+            >
+              <p className="font-black uppercase tracking-wide text-black">How XP Works</p>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 font-bold text-neutral-700 tabular-nums">
+                <div className="flex items-center justify-between gap-2">
+                  <dt>Log a drill</dt>
+                  <dd className="font-black text-black shrink-0">+10 XP</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt>Daily bonus</dt>
+                  <dd className="font-black text-black shrink-0">+5 XP</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt>Hit target</dt>
+                  <dd className="font-black text-black shrink-0">+15 XP</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt>New PB</dt>
+                  <dd className="font-black text-black shrink-0">+25 XP</dd>
+                </div>
+              </dl>
+            </div>
+          )}
         </div>
       )}
 
@@ -528,24 +582,37 @@ export function PersonalTrainingPlanCard({
           {items.map((item, idx) => {
             const isCompleted = completedSet.has(item.challengeId);
             const title = item.challenge?.title ?? "Drill";
+            const effectiveTarget =
+              item.targetBenchmark ?? item.challenge?.defaultTargetGoal ?? null;
             const targetText =
-              item.targetBenchmark != null && item.challenge
+              item.customGoalDescription
+                ? `Goal: ${item.customGoalDescription}`
+                : effectiveTarget != null && item.challenge
                 ? `Target: ${formatTargetDisplay({
                     trackingFormat: item.challenge.trackingFormat,
-                    target: item.targetBenchmark,
+                    target: effectiveTarget,
                     scoreUnit: item.challenge.scoreUnit,
                   })}`
-                : item.customGoalDescription
-                ? `Goal: ${item.customGoalDescription}`
-                : item.challenge?.defaultTargetGoal
-                ? `Target: ${item.challenge.defaultTargetGoal}`
                 : null;
-            const hasTarget =
-              item.targetBenchmark != null || item.challenge?.defaultTargetGoal != null;
+            const attemptCount = Math.max(
+              isCompleted ? 1 : 0,
+              (weeklyAttemptCounts[item.challengeId] ?? 0) +
+                (sessionSaveCounts[item.challengeId] ?? 0),
+            );
+            const subtitleText = isCompleted
+              ? targetText
+                ? `${attemptCount}× · ${targetText}`
+                : `${attemptCount}×`
+              : targetText;
             const earnedXp =
               (weeklyDrillXp[item.challengeId] ?? 0) +
-              (sessionSaveCounts[item.challengeId] ?? 0) * 10;
-            const maxAttemptXp = hasTarget ? 55 : 40;
+              (sessionEarnedXp[item.challengeId] ?? 0);
+            const hitTarget =
+              (weeklyDrillBonuses[item.challengeId]?.hitTarget ?? false) ||
+              (sessionBonuses[item.challengeId]?.hitTarget ?? false);
+            const hitPb =
+              (weeklyDrillBonuses[item.challengeId]?.hitPb ?? false) ||
+              (sessionBonuses[item.challengeId]?.hitPb ?? false);
 
             return (
               <DividedListRow key={item.id} as="li" className="py-0">
@@ -553,7 +620,7 @@ export function PersonalTrainingPlanCard({
                   type="button"
                   onClick={() => setPreviewIndex(idx)}
                   aria-label={`Open ${title} to log an attempt`}
-                  className="w-full text-left py-3 px-2 -mx-2 rounded-xl hover:bg-black/[0.03] active:bg-black/[0.06] flex items-center gap-3 transition-colors cursor-pointer touch-manipulation"
+                  className="w-full text-left py-3.5 sm:py-4 px-2 -mx-2 rounded-xl hover:bg-black/[0.03] active:bg-black/[0.06] flex items-center gap-3 transition-colors cursor-pointer touch-manipulation"
                 >
                   <span
                     aria-hidden="true"
@@ -570,29 +637,50 @@ export function PersonalTrainingPlanCard({
                     <span className="font-bold text-sm sm:text-base text-black leading-snug block">
                       {title}
                     </span>
-                    {targetText && (
+                    {subtitleText && (
                       <p className="text-xs sm:text-sm font-medium text-neutral-600 mt-0.5 truncate">
-                        {targetText}
+                        {subtitleText}
                       </p>
                     )}
                   </div>
 
-                  {/* Free-floating Duolingo-style XP callout (no pill chrome) */}
-                  <span
-                    data-testid={`drill-xp-${item.challengeId}`}
-                    className={`inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight tabular-nums shrink-0 ${
-                      isCompleted ? "text-emerald-700" : "text-black"
-                    }`}
-                  >
-                    {isCompleted ? (
-                      <span>+{earnedXp > 0 ? earnedXp : 10} XP</span>
-                    ) : (
-                      <>
-                        <ZapIcon className="w-3.5 h-3.5 fill-accent text-black shrink-0" />
-                        <span>+10–{maxAttemptXp} XP</span>
-                      </>
-                    )}
-                  </span>
+                  {isCompleted ? (
+                    <div
+                      data-testid={`drill-xp-${item.challengeId}`}
+                      className="flex flex-col items-end shrink-0 text-right"
+                    >
+                      <span className="inline-flex items-center rounded-full border border-black/25 bg-accent/35 px-2.5 py-0.5 font-mono text-xs sm:text-sm font-black text-black tabular-nums">
+                        +{earnedXp > 0 ? earnedXp : 10} XP
+                      </span>
+                      {(hitTarget || hitPb) && (
+                        <div className="flex items-center justify-end gap-1 mt-1">
+                          {hitTarget && (
+                            <span className="rounded-md border border-black/20 bg-white px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-neutral-700 leading-none">
+                              Target
+                            </span>
+                          )}
+                          {hitPb && (
+                            <span className="rounded-md border border-black bg-warning px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-black leading-none">
+                              PB
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div
+                      data-testid={`drill-xp-${item.challengeId}`}
+                      className="flex flex-col items-end shrink-0 text-right"
+                    >
+                      <span className="inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight text-black tabular-nums leading-none">
+                        <ZapIcon className="w-3.5 h-3.5 fill-warning text-black shrink-0" />
+                        <span>+10 XP</span>
+                      </span>
+                      <span className="text-[11px] font-bold text-neutral-600 leading-tight mt-0.5">
+                        +bonus
+                      </span>
+                    </div>
+                  )}
                 </button>
               </DividedListRow>
             );
@@ -763,8 +851,15 @@ export function PersonalTrainingPlanCard({
         lastResults={lastResults}
         rosterPlayers={rosterPlayers}
         currentUserId={currentAccountId ?? (isSignedIn ? "signed-in" : null)}
-        onResultSaved={(challengeId) => adjustSessionSaves(challengeId, 1)}
-        onResultUndone={(challengeId) => adjustSessionSaves(challengeId, -1)}
+        onResultSaved={(challengeId, metricValue, isPersonalBest, details) =>
+          handleLocalResultSaved(
+            challengeId,
+            metricValue,
+            isPersonalBest,
+            details?.pointsEarned ?? 10,
+          )
+        }
+        onResultUndone={(challengeId) => handleLocalResultUndone(challengeId)}
       />
     </section>
   );
