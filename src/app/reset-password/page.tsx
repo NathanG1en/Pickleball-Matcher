@@ -13,7 +13,6 @@ export default async function ResetPasswordPage({
   return (
     <AuthSplitLayout
       title="Set New Password"
-      description="Use at least 10 characters."
       backHref="/player-login"
       backAriaLabel="Back to sign in"
       centerForm
