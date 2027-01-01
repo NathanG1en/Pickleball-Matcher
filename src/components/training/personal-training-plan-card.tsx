@@ -34,6 +34,7 @@ import {
   ChevronRightIcon,
 } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { Button } from "@/components/ui/button";
 import { DividedList, DividedListRow } from "@/components/ui/divided-list";
 import { SearchBar } from "@/components/ui/search-bar";
 import { type RosterPlayerOption } from "@/components/training/inline-result-logger";
@@ -386,9 +387,9 @@ export function PersonalTrainingPlanCard({
   return (
     <section
       data-testid="personal-training-plan-card"
-      className="bg-surface border-2 border-black rounded-2xl p-5 space-y-4"
+      className="bg-surface border-2 border-black rounded-2xl p-5 space-y-3"
     >
-      {/* Header: 38px neon-lime target icon + two-line title/week stack + Edit pill */}
+      {/* Header: 38px neon-lime target icon + two-line title/week stack + Edit button */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
           <span className="w-[38px] h-[38px] rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
@@ -400,12 +401,12 @@ export function PersonalTrainingPlanCard({
               {planTitle}
             </h2>
 
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 -ml-1">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 -ml-1">
               <div className="inline-flex items-center gap-0.5">
                 <Link
                   href={`/training?year=${prevYear}&week=${prevWeek}`}
                   aria-label="Previous training week"
-                  className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
+                  className="relative inline-flex h-5 w-5 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
                 >
                   <ChevronLeftIcon className="w-3.5 h-3.5" />
                 </Link>
@@ -418,7 +419,7 @@ export function PersonalTrainingPlanCard({
                 <Link
                   href={`/training?year=${nextYear}&week=${nextWeek}`}
                   aria-label="Next training week"
-                  className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
+                  className="relative inline-flex h-5 w-5 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
                 >
                   <ChevronRightIcon className="w-3.5 h-3.5" />
                 </Link>
@@ -437,21 +438,23 @@ export function PersonalTrainingPlanCard({
         </div>
 
         {availableChallenges.length > 0 && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             data-testid="expand-plan-picker-btn"
             aria-label="Edit week drills"
             onClick={() => setIsEditSheetOpen(true)}
-            className="relative inline-flex h-9 items-center justify-center px-4 rounded-full bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs sm:text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer select-none shrink-0 before:absolute before:-inset-1 before:content-['']"
+            className="shrink-0"
           >
             Edit
-          </button>
+          </Button>
         )}
       </div>
 
       {/* Duolingo-Style Chunky Progress Bar + Completion Count + Tappable XP Badge */}
       {items.length > 0 && (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <div className="flex items-center gap-2.5 sm:gap-3">
             <div
               role="progressbar"
@@ -477,7 +480,7 @@ export function PersonalTrainingPlanCard({
               aria-expanded={showXpBreakdown}
               aria-label="Show XP breakdown"
               onClick={() => setShowXpBreakdown((prev) => !prev)}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full border-2 border-black px-3 text-xs sm:text-sm font-black text-black tabular-nums cursor-pointer touch-manipulation select-none transition-colors shrink-0 ${
+              className={`relative inline-flex h-8 items-center gap-1.5 rounded-full border-2 border-black px-2.5 text-xs sm:text-sm font-black text-black tabular-nums cursor-pointer touch-manipulation select-none transition-colors shrink-0 before:absolute before:-inset-1.5 before:content-[''] ${
                 showXpBreakdown
                   ? "bg-accent"
                   : isWeekComplete
@@ -508,7 +511,7 @@ export function PersonalTrainingPlanCard({
               role="region"
               aria-label="How XP works"
               data-testid="xp-breakdown-popover"
-              className="rounded-xl border-2 border-black bg-white p-3 space-y-2 text-xs"
+              className="rounded-xl border-2 border-black bg-neutral-100 p-3 space-y-2 text-xs disclosure-animate"
             >
               <p className="font-black uppercase tracking-wide text-black">How XP Works</p>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 font-bold text-neutral-700 tabular-nums">

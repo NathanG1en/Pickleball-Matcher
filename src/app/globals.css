@@ -1072,11 +1072,33 @@ body:has(nav[aria-label="Mobile bottom navigation"]) .app-main-container {
     animation: filter-panel-pop 200ms var(--ease-out) both;
     transform-origin: top right;
   }
+
+  /* Inline disclosure / expandable panel entrance animation */
+  .disclosure-animate {
+    animation: disclosure-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: top center;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .filter-panel-pop {
     animation: filter-panel-fade 150ms ease-out both;
+  }
+
+  .disclosure-animate {
+    animation: filter-panel-fade 120ms ease-out both;
+  }
+}
+
+@keyframes disclosure-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.96);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
   }
 }
 
