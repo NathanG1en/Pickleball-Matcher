@@ -12,6 +12,23 @@ import {
 } from "@/lib/domain/rating-display";
 import { useHydrated } from "@/lib/utils/hydration";
 
+export const MOUSE_DRAG_THRESHOLD_PX = 4;
+
+export function hasExceededMouseDragThreshold(
+  startX: number,
+  startY: number,
+  currentX: number,
+  currentY: number
+): boolean {
+  return Math.hypot(currentX - startX, currentY - startY) > MOUSE_DRAG_THRESHOLD_PX;
+}
+
+export function computePointHitRadius(pointCount: number): number {
+  if (pointCount <= 1) return 16;
+  const stepX = 336 / (pointCount - 1);
+  return Math.max(4, Math.min(16, stepX / 2));
+}
+
 export function findClosestSessionIndex(
   points: readonly { readonly x: number }[],
   svgX: number
@@ -174,13 +191,32 @@ export function ScoreHistoryChart({
   const chartAreaRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
+  const isMouseDownRef = useRef(false);
   const isDraggingRef = useRef(false);
   const hasDraggedRef = useRef(false);
+  const hasDraggedResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startXRef = useRef(0);
   const startYRef = useRef(0);
   const isTouchRef = useRef(false);
   const touchPendingRef = useRef(false);
   const isScrollingRef = useRef(false);
+
+  const clearHasDraggedResetTimer = () => {
+    if (hasDraggedResetTimerRef.current !== null) {
+      clearTimeout(hasDraggedResetTimerRef.current);
+      hasDraggedResetTimerRef.current = null;
+    }
+  };
+
+  const scheduleHasDraggedReset = () => {
+    clearHasDraggedResetTimer();
+    hasDraggedResetTimerRef.current = setTimeout(() => {
+      hasDraggedRef.current = false;
+      hasDraggedResetTimerRef.current = null;
+    }, 100);
+  };
+
+  useEffect(() => clearHasDraggedResetTimer, []);
 
   const handleRangeChange = (range: RatingTimeRange) => {
     setTimeRange(range);
@@ -240,6 +276,9 @@ export function ScoreHistoryChart({
     x: filtered.length === 1 ? 200 : 48 + (index / (filtered.length - 1)) * 336,
     y: 180 - ((value - minimum) / span) * 155,
   }));
+  const pointHitRadius = computePointHitRadius(points.length);
+  const hasInteractiveChart =
+    filtered.length > 0 && !(history.length === 1 && filtered.length === 1);
 
   const activeIndex = hoveredIndex ?? selectedIndex;
   const activeRecord = activeIndex !== null && activeIndex < filtered.length ? filtered[activeIndex] : null;
@@ -272,6 +311,7 @@ export function ScoreHistoryChart({
     if (filtered.length === 0) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
 
+    clearHasDraggedResetTimer();
     startXRef.current = e.clientX;
     startYRef.current = e.clientY;
     hasDraggedRef.current = false;
@@ -280,37 +320,36 @@ export function ScoreHistoryChart({
     if (e.pointerType === "mouse") {
       isTouchRef.current = false;
       touchPendingRef.current = false;
-      isDraggingRef.current = true;
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        // Ignore if pointer capture unsupported
-      }
+      isMouseDownRef.current = true;
+      isDraggingRef.current = false;
     } else {
+      isMouseDownRef.current = false;
       isTouchRef.current = true;
       touchPendingRef.current = true;
       isDraggingRef.current = false;
+      setHoveredIndex(null);
     }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (filtered.length === 0) return;
 
-    if (!resolveTouchDragMove(e.clientX, e.clientY, {
-      isTouchRef,
-      isScrollingRef,
-      touchPendingRef,
-      isDraggingRef,
-      hasDraggedRef,
-      startXRef,
-      startYRef,
-    })) {
-      return;
-    }
+    if (e.pointerType !== "mouse") {
+      if (!resolveTouchDragMove(e.clientX, e.clientY, {
+        isTouchRef,
+        isScrollingRef,
+        touchPendingRef,
+        isDraggingRef,
+        hasDraggedRef,
+        startXRef,
+        startYRef,
+      })) {
+        return;
+      }
 
-    if (isTouchRef.current) {
       if (isDraggingRef.current) {
         hasDraggedRef.current = true;
+        setHoveredIndex(null);
         try {
           if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) {
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -327,73 +366,105 @@ export function ScoreHistoryChart({
     }
 
     // Mouse movement
-    if (isDraggingRef.current) {
-      hasDraggedRef.current = true;
-      const idx = getIndexFromClientX(e.clientX);
-      if (idx !== null) {
-        setSelectedIndex(idx);
+    if (isMouseDownRef.current) {
+      if (
+        !isDraggingRef.current &&
+        hasExceededMouseDragThreshold(
+          startXRef.current,
+          startYRef.current,
+          e.clientX,
+          e.clientY
+        )
+      ) {
+        isDraggingRef.current = true;
+        hasDraggedRef.current = true;
+        setHoveredIndex(null);
+        try {
+          if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+        } catch {
+          // Ignore if pointer capture unsupported
+        }
       }
-    } else {
-      const idx = getIndexFromClientX(e.clientX);
-      if (idx !== null) {
-        setHoveredIndex(idx);
+
+      if (isDraggingRef.current) {
+        const idx = getIndexFromClientX(e.clientX);
+        if (idx !== null) {
+          setSelectedIndex(idx);
+        }
       }
+      return;
+    }
+
+    const idx = getIndexFromClientX(e.clientX);
+    if (idx !== null) {
+      setHoveredIndex(idx);
     }
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    isMouseDownRef.current = false;
+
     if (isTouchRef.current) {
       if (isScrollingRef.current) {
         isScrollingRef.current = false;
         touchPendingRef.current = false;
         isDraggingRef.current = false;
+        isTouchRef.current = false;
         return;
       }
 
       if (isDraggingRef.current) {
         try {
-          e.currentTarget.releasePointerCapture(e.pointerId);
+          if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
         } catch {
           // Ignore
         }
         isDraggingRef.current = false;
-        setTimeout(() => {
-          hasDraggedRef.current = false;
-        }, 100);
+        scheduleHasDraggedReset();
       }
 
       touchPendingRef.current = false;
       isScrollingRef.current = false;
+      isTouchRef.current = false;
       return;
     }
 
     if (isDraggingRef.current) {
       try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
+        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
       } catch {
         // Ignore
       }
       isDraggingRef.current = false;
-      setTimeout(() => {
-        hasDraggedRef.current = false;
-      }, 100);
+      scheduleHasDraggedReset();
     }
   };
 
   const handlePointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isDraggingRef.current) {
+    const wasDragging = isDraggingRef.current;
+    if (wasDragging) {
       try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
+        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
       } catch {
         // Ignore
       }
     }
+    isMouseDownRef.current = false;
     isDraggingRef.current = false;
+    isTouchRef.current = false;
     touchPendingRef.current = false;
     isScrollingRef.current = false;
-    setTimeout(() => {
-      hasDraggedRef.current = false;
-    }, 100);
+    if (wasDragging) {
+      scheduleHasDraggedReset();
+    }
   };
 
   const handlePointerLeave = () => {
@@ -403,7 +474,11 @@ export function ScoreHistoryChart({
   };
 
   const handleChartClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (hasDraggedRef.current) return;
+    if (hasDraggedRef.current) {
+      clearHasDraggedResetTimer();
+      hasDraggedRef.current = false;
+      return;
+    }
     const idx = getIndexFromClientX(e.clientX);
     if (idx !== null) {
       setSelectedIndex((prev) => (prev === idx ? null : idx));
@@ -411,6 +486,7 @@ export function ScoreHistoryChart({
   };
 
   useEffect(() => {
+    if (!hasInteractiveChart) return;
     const el = chartAreaRef.current;
     if (!el) return;
 
@@ -447,7 +523,7 @@ export function ScoreHistoryChart({
       el.removeEventListener("touchstart", onTouchStart);
       el.removeEventListener("touchmove", onTouchMove);
     };
-  }, []);
+  }, [hasInteractiveChart]);
 
   return (
     <div ref={containerRef} className="relative space-y-1">
@@ -583,11 +659,18 @@ export function ScoreHistoryChart({
                     aria-label={`Rating ${pointRating} on ${pointDate}`}
                     aria-pressed={isSelected}
                     className="cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-black focus-visible:outline-offset-2"
-                    onMouseEnter={() => setHoveredIndex(index)}
-                    onMouseLeave={() => setHoveredIndex(null)}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === "mouse" && !isDraggingRef.current) {
+                        setHoveredIndex(index);
+                      }
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (hasDraggedRef.current) return;
+                      if (hasDraggedRef.current) {
+                        clearHasDraggedResetTimer();
+                        hasDraggedRef.current = false;
+                        return;
+                      }
                       setSelectedIndex((prev) => (prev === index ? null : index));
                     }}
                     onFocus={() => setHoveredIndex(index)}
@@ -600,8 +683,8 @@ export function ScoreHistoryChart({
                     }}
                   >
                     <title>{`${pointRating} Rating - ${pointDate}`}</title>
-                    {/* Invisible enlarged hit target for easy mouse and touch interactions */}
-                    <circle cx={point.x} cy={point.y} r="16" fill="transparent" />
+                    {/* Invisible enlarged hit target sized so dense points never overlap neighbors */}
+                    <circle cx={point.x} cy={point.y} r={pointHitRadius} fill="transparent" />
 
                     {/* Ring indicator when active */}
                     {isActive && (

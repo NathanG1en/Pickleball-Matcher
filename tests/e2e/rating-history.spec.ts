@@ -37,6 +37,7 @@ test("joining a new session without playing does not reset the rating graph", as
     // Equal provisional teams gain rating according to point-share DUPR: 1000 -> 1014.555, displayed as 3.536.
     await expect(page.locator("header").first()).toContainText("3.536");
     await page.getByTestId("profile-tab-insights").click();
+    const firstPoint = page.getByTestId("rating-point-0");
     const lastPoint = page.getByTestId("rating-point-1");
     await expect(lastPoint).toHaveAttribute("aria-label", /^Rating 3\.536 on /);
     // Hovering shows the tooltip; moving away hides it
@@ -46,11 +47,32 @@ test("joining a new session without playing does not reset the rating graph", as
     await expect(tooltip.getByTestId("tooltip-date")).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(tooltip).toBeHidden();
-    // Clicking pins it; Escape dismisses it
+    // Clicking individual dots pins each point; Escape dismisses it
+    await firstPoint.click();
+    await expect(page.getByTestId("tooltip-rating")).toContainText("3.536");
     await lastPoint.click();
     await expect(page.getByTestId("tooltip-rating")).toContainText("3.536");
     await page.keyboard.press("Escape");
     await expect(tooltip).toBeHidden();
+    // Click-and-drag across the chart smoothly scrubs between points and pins the release point
+    const scrubberBox = await page.getByTestId("rating-chart-scrubber").boundingBox();
+    expect(scrubberBox).not.toBeNull();
+    if (scrubberBox) {
+      const y = scrubberBox.y + scrubberBox.height / 2;
+      const startX = scrubberBox.x + scrubberBox.width * 0.85;
+      const endX = scrubberBox.x + scrubberBox.width * 0.15;
+      await page.mouse.move(startX, y);
+      await page.mouse.down();
+      await expect(tooltip).toBeVisible();
+      await page.mouse.move(endX, y, { steps: 10 });
+      await expect(firstPoint).toHaveAttribute("aria-pressed", "true");
+      await page.mouse.up();
+      await page.mouse.move(0, 0);
+      await expect(tooltip).toBeVisible();
+      await expect(firstPoint).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("Escape");
+      await expect(tooltip).toBeHidden();
+    }
     await page.reload();
     await expect(lastPoint).toHaveAttribute("aria-label", /^Rating 3\.536 on /);
   }
