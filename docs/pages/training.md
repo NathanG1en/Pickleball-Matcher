@@ -32,7 +32,7 @@ Signed-in players see a zoomed-in **This Week** calendar card directly on `/trai
   - **Monthly Consistency Highlights:** A 4-metric summary (`Active Days`, `Drills Logged`, `Personal Bests`, and `Current Streak` with `FlameIcon`).
   - **Month Stepper Controls:** Browse historical months with `←` / `→` buttons and a **Today** quick-jump button.
   - **7-Column Calendar Matrix:** Full Sunday-through-Saturday month grid with mobile intensity bars, desktop attempt count bubbles, and golden personal best dots.
-  - **Day Activity Inspector:** Shared day feed below both the weekly strip and the full calendar showing the short selected date heading (e.g. `THU, DEC 31`), **+ Log Drill** button (for today or past dates), and editable attempt rows with podium medals.
+  - **Day Activity Inspector:** Shared day feed below both the weekly strip and the full calendar showing the short selected date heading (e.g. `THU, DEC 31`), a **+ Log Drill** button (for today or past dates) that opens a `BottomSheet` with a drill selector and the compact drawer logger pre-filled with the selected date, and editable attempt rows with podium medals.
 - **Signed-Out State:** Signed-out visitors see a preview card describing daily consistency tracking, personal bests, and streak logging with a direct link to sign in.
 
 ## Training Plan & Past Weeks — `/training`

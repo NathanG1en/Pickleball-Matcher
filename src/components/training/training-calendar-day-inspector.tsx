@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { EditableAttemptRow } from "@/components/training/drill-history-client";
@@ -60,12 +61,14 @@ export function TrainingCalendarDayInspector({
   const [isLoggingForDate, setIsLoggingForDate] = useState(false);
   const [logChallengeId, setLogChallengeId] = useState<string>(() => challenges[0]?.id ?? "");
 
-  const handleToggleLogging = () => {
+  const handleOpenLogging = () => {
     if (!logChallengeId && challenges[0]) {
       setLogChallengeId(challenges[0].id);
     }
-    setIsLoggingForDate((prev) => !prev);
+    setIsLoggingForDate(true);
   };
+
+  const selectedChallenge = challengeMap.get(logChallengeId) ?? challenges[0] ?? null;
 
   return (
     <div data-testid={testId} className="pt-3 border-t border-black/10 space-y-3">
@@ -77,50 +80,62 @@ export function TrainingCalendarDayInspector({
         {selectedDateStr <= todayStr && challenges.length > 0 && (
           <button
             type="button"
-            onClick={handleToggleLogging}
+            onClick={handleOpenLogging}
             className="shrink-0 min-h-[36px] px-4 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
           >
-            {isLoggingForDate ? "Close Logger" : "+ Log Drill"}
+            + Log Drill
           </button>
         )}
       </div>
 
-      {isLoggingForDate && selectedDateStr <= todayStr && challenges.length > 0 && (
-        <div className="p-3 rounded-xl bg-surface border-2 border-black space-y-2.5">
-          <div>
-            <label htmlFor={selectId} className="block text-xs font-bold text-neutral-600 mb-1">
-              Select Drill for {selectedDateLabel}
-            </label>
-            <select
-              id={selectId}
-              value={logChallengeId}
-              onChange={(e) => setLogChallengeId(e.target.value)}
-              className="w-full h-10 px-3 text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
-            >
-              {challenges.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
+      {selectedDateStr <= todayStr && selectedChallenge && (
+        <BottomSheet
+          isOpen={isLoggingForDate}
+          onClose={() => setIsLoggingForDate(false)}
+          ariaLabel={`Log drill for ${selectedDateLabel}`}
+          dataTestId="calendar-log-drill-sheet"
+          closeButtonAriaLabel="Close drill logger"
+        >
+          <div className="space-y-4">
+            <div className="pr-12 space-y-0.5">
+              <h2 className="font-display text-2xl font-black uppercase tracking-tight text-black leading-none">
+                Log Drill
+              </h2>
+              <p className="text-xs font-bold text-neutral-600">{selectedDateLabel}</p>
+            </div>
+
+            <div>
+              <label htmlFor={selectId} className="block text-xs font-bold text-neutral-600 mb-1">
+                Select Drill
+              </label>
+              <select
+                id={selectId}
+                value={selectedChallenge.id}
+                onChange={(e) => setLogChallengeId(e.target.value)}
+                className="w-full min-h-11 px-3 text-base font-bold rounded-xl border-2 border-black bg-white text-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+              >
+                {challenges.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <InlineResultLogger
+              key={`${selectedChallenge.id}-${selectedDateStr}`}
+              challenge={selectedChallenge}
+              rosterPlayers={rosterPlayers}
+              currentUserId={currentAccountId}
+              initialOpen={true}
+              initialDateStr={selectedDateStr}
+              hideToggleButton={true}
+              hideCloseButton={true}
+              drawerMode={true}
+              onResultSaved={() => setIsLoggingForDate(false)}
+            />
           </div>
-          {(() => {
-            const selectedChallenge = challengeMap.get(logChallengeId) ?? challenges[0];
-            if (!selectedChallenge) return null;
-            return (
-              <InlineResultLogger
-                key={`${selectedChallenge.id}-${selectedDateStr}`}
-                challenge={selectedChallenge}
-                rosterPlayers={rosterPlayers}
-                initialOpen={true}
-                initialDateStr={selectedDateStr}
-                hideToggleButton={true}
-                hideCloseButton={true}
-                onResultSaved={() => setIsLoggingForDate(false)}
-              />
-            );
-          })()}
-        </div>
+        </BottomSheet>
       )}
 
       {selectedActivity && selectedActivity.attempts.length > 0 ? (
