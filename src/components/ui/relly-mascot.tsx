@@ -207,8 +207,8 @@ export function RellyMascot({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={getRellySvgPath(pose)}
-        alt={alt}
-        aria-hidden={decorative ? true : undefined}
+        alt=""
+        aria-hidden="true"
         width={px}
         height={px}
         decoding="async"

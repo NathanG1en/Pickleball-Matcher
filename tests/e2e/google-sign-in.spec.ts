@@ -19,15 +19,15 @@ async function addPendingGoogleSignup(context: BrowserContext, email: string, na
 // The Google leg itself needs a real Google account, so it is checked by hand. This covers the
 // app's side: the button is there, and a return without a finished Neon sign-in is handled.
 test.describe("Google sign-in", () => {
-  test("shows Google below the regular sign-up form", async ({ page }) => {
+  test("shows Google above the regular sign-up form", async ({ page }) => {
     await page.goto("/player-signup");
-    const google = page.getByRole("button", { name: /with Google/ });
+    const google = page.getByRole("button", { name: "Continue with Google" });
     const username = page.locator("#player-username");
     await expect(google).toBeVisible();
     await expect(username).toBeVisible();
     const googleBox = await google.boundingBox();
     const usernameBox = await username.boundingBox();
-    expect(googleBox!.y).toBeGreaterThan(usernameBox!.y + usernameBox!.height);
+    expect(googleBox!.y + googleBox!.height).toBeLessThan(usernameBox!.y);
   });
 
   test("returns to sign in with an error when Google sign-in didn't finish", async ({ page }) => {

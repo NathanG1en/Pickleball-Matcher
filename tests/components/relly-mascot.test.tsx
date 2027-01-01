@@ -42,9 +42,11 @@ describe("RellyMascot", () => {
     const html = renderToStaticMarkup(<RellyMascot pose="celebrate" size="md" alt="Relly celebrating" />);
     expect(html).toContain('src="/mascot-svg/celebrate.svg"');
     expect(html).toContain('width="112"');
-    expect(html).toContain('alt="Relly celebrating"');
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="Relly celebrating"');
+    // Inner fallback <img> stays decorative so screen readers and role queries see a single img.
+    expect(html).toContain('alt=""');
+    expect(html).not.toContain('alt="Relly celebrating"');
   });
 
   it("preserves explicit positioning classes such as absolute without adding relative", () => {
