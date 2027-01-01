@@ -1,66 +1,45 @@
-export interface RecentGroup {
-  id: string;
-  name: string;
-  visitedAt: number;
-}
+import {
+  createRecentGroupsStore,
+  type KeyValueStorage,
+  type RecentGroup,
+} from "@relly/core/storage/adapter";
 
-const STORAGE_KEY = "pickleball_recent_groups";
-const MAX_RECENT_GROUPS = 5;
+export type { RecentGroup };
+
+const browserStorage: KeyValueStorage = {
+  getItem(key) {
+    if (typeof window === "undefined") return null;
+    return localStorage.getItem(key);
+  },
+  setItem(key, value) {
+    if (typeof window === "undefined") return;
+    localStorage.setItem(key, value);
+  },
+  removeItem(key) {
+    if (typeof window === "undefined") return;
+    localStorage.removeItem(key);
+  },
+};
+
+const store = createRecentGroupsStore(browserStorage, () => {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("pickleball_recent_groups_changed"));
+  }
+});
 
 export function saveRecentGroup(group: { id: string; name: string }): void {
   if (typeof window === "undefined") return;
-
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const existing: RecentGroup[] = raw ? JSON.parse(raw) : [];
-
-    // Filter out if already in list (match by id or name)
-    const filtered = existing.filter(
-      (g) => g.id !== group.id && g.name.toLowerCase() !== group.name.toLowerCase()
-    );
-
-    filtered.unshift({
-      id: group.id,
-      name: group.name.trim(),
-      visitedAt: Date.now(),
-    });
-
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(filtered.slice(0, MAX_RECENT_GROUPS))
-    );
-
-    // Notify listeners in same tab
-    window.dispatchEvent(new Event("pickleball_recent_groups_changed"));
-  } catch {
-    // Gracefully handle storage quota or private-browsing restrictions
-  }
+  store.save(group);
 }
 
 export function removeRecentGroup(groupId: string): void {
   if (typeof window === "undefined") return;
-
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const existing: RecentGroup[] = JSON.parse(raw);
-    const filtered = existing.filter((g) => g.id !== groupId);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
-    window.dispatchEvent(new Event("pickleball_recent_groups_changed"));
-  } catch {
-    // Ignore errors
-  }
+  store.remove(groupId);
 }
 
 export function clearRecentGroups(): void {
   if (typeof window === "undefined") return;
-
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-    window.dispatchEvent(new Event("pickleball_recent_groups_changed"));
-  } catch {
-    // Ignore errors
-  }
+  store.clear();
 }
 
 export function subscribeRecentGroups(callback: () => void): () => void {
@@ -78,13 +57,9 @@ export function subscribeRecentGroups(callback: () => void): () => void {
 
 export function getRecentGroupsSnapshot(): string {
   if (typeof window === "undefined") return "[]";
-  return localStorage.getItem(STORAGE_KEY) || "[]";
+  return store.getSnapshot();
 }
 
 export function getRecentGroups(): RecentGroup[] {
-  try {
-    return JSON.parse(getRecentGroupsSnapshot());
-  } catch {
-    return [];
-  }
+  return store.list();
 }
