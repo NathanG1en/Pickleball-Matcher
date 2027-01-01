@@ -482,13 +482,22 @@ export function DrillPreviewDrawer({
                             Your first score sets your starting point.
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab("log")}
-                          className="inline-flex items-center justify-center w-full min-h-[50px] py-3 px-4 rounded-2xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation select-none"
-                        >
-                          Log First Attempt
-                        </button>
+                        <div className="space-y-2.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab("log")}
+                            className="inline-flex items-center justify-center w-full min-h-[50px] py-3 px-4 rounded-2xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation select-none"
+                          >
+                            Log First Attempt
+                          </button>
+                          <Link
+                            href={historyHref}
+                            onClick={onClose}
+                            className="inline-flex items-center justify-center w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] touch-manipulation select-none"
+                          >
+                            View Full History →
+                          </Link>
+                        </div>
                       </div>
                     ) : (
                       <>

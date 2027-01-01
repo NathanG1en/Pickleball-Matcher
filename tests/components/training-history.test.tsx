@@ -209,5 +209,7 @@ describe("DrillPreviewDrawer", () => {
     expect(html).toContain("No attempts logged yet.");
     expect(html).toContain("Your first score sets your starting point.");
     expect(html).toContain("Log First Attempt");
+    expect(html).toContain("View Full History →");
+    expect(html).toContain("/training/drills/ch_drop");
   });
 });
