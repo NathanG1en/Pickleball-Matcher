@@ -34,11 +34,11 @@ export function ForgotPasswordForm() {
   if (submitted) {
     return (
       <div className="space-y-4">
-        <div
-          role="status"
-          className="rounded-xl border-2 border-black bg-white p-3.5 text-center text-sm font-bold text-black"
-        >
-          {message}
+        <div role="status" className="space-y-1 text-center">
+          <p className="text-sm font-bold text-black">{message}</p>
+          <p className="text-sm font-medium text-neutral-700">
+            Check your spam folder if it doesn&apos;t arrive soon.
+          </p>
         </div>
         {localDevUrl && (
           <div className="rounded-xl border-2 border-black bg-accent p-3 text-left text-xs font-bold text-black">
@@ -51,9 +51,6 @@ export function ForgotPasswordForm() {
             </Link>
           </div>
         )}
-        <p className="text-center text-sm font-medium text-neutral-700">
-          Check your spam folder if it doesn&apos;t arrive soon.
-        </p>
         <Link
           href={`/reset-password${identifier.includes("@") ? `?email=${encodeURIComponent(identifier)}` : ""}`}
           className={buttonVariants({ variant: "primary", size: "lg", className: "w-full text-lg" })}
