@@ -166,6 +166,10 @@ describe("HomePage authentication states", () => {
     expect(html).toContain("@player1");
     expect(html).not.toContain("Log Out");
 
+    // Signed-in hero shows a personalized encouraging prompt instead of the signed-out tagline
+    expect(html).toContain('data-testid="home-hero-prompt"');
+    expect(html).not.toContain("Fair rounds. Fresh partners.");
+
     // Standalone greeting between hero and your groups is removed
     expect(html).not.toContain("WELCOME BACK, Player One");
 
@@ -325,6 +329,37 @@ describe("HomePage authentication states", () => {
     expect(html).not.toContain("Left Behind");
     expect(html).toContain("Sign In to Play");
     expect(html).toContain("Create an Account");
+  });
+
+  it("shows a milestone prompt on the signed-in hero card when approaching a game milestone", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [
+        { id: "grp-1", name: "Sunset Pickleballers", createdAt: new Date(), ownerAccountId: "usr-1" },
+      ],
+      playerAccounts: [
+        { id: "usr-1", username: "player1", name: "Player One", passwordHash: "hash", skillLevel: "intermediate", initialRating: 1000, createdAt: new Date() },
+      ],
+    });
+    vi.spyOn(repo, "listPlayerSessionHistory").mockResolvedValue([
+      {
+        sessionId: "ses-1",
+        groupId: "grp-1",
+        groupName: "Sunset Pickleballers",
+        startedAt: new Date(),
+        wins: 28,
+        losses: 21,
+        rating: 1050,
+      },
+    ]);
+    vi.spyOn(repo, "listPlayerRecapMatches").mockResolvedValue([]);
+    setTestDependencies({ repository: repo });
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
+
+    const html = await renderStreamed(HomePage());
+
+    expect(html).toContain('data-testid="home-hero-prompt"');
+    expect(html).toContain("Milestone:");
+    expect(html).toContain("1 match away from your 50th game!");
   });
 });
 

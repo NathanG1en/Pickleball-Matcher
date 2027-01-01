@@ -32,6 +32,8 @@ import { hasOpenedRecapYear, hasSeenRecapYear } from "@/lib/preferences/ui-prefe
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { ChevronRightIcon, UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
 import { RellyMascot } from "@/components/ui/relly-mascot";
+import { getFallbackHeroPrompt, type HeroPrompt } from "@/lib/home/hero-prompt";
+import { loadHomeHeroPrompt } from "@/app/(home)/load-home-hero-prompt";
 
 
 async function getGuestGroups(): Promise<Record<string, string>> {
@@ -198,6 +200,36 @@ function HomeGroupsSkeleton() {
   );
 }
 
+async function HomeHeroPromptText({
+  promptPromise,
+}: {
+  promptPromise: Promise<HeroPrompt>;
+}) {
+  const prompt = await promptPromise;
+  return (
+    <p
+      data-testid="home-hero-prompt"
+      className="text-sm sm:text-base font-bold text-neutral-700 text-balance max-w-md mx-auto min-h-[1.25rem]"
+    >
+      {prompt.prefix ? (
+        <span className="text-black font-extrabold">{prompt.prefix} </span>
+      ) : null}
+      {prompt.text}
+    </p>
+  );
+}
+
+function HomeHeroPromptFallback() {
+  return (
+    <p
+      aria-hidden="true"
+      className="text-sm sm:text-base font-bold text-neutral-700 min-h-[1.25rem]"
+    >
+      &nbsp;
+    </p>
+  );
+}
+
 async function HomeContent({
   searchParams,
 }: {
@@ -279,9 +311,13 @@ async function HomeContent({
     );
   }
 
+  const now = defaultDependencies.now();
   const homeGroupsPromise: Promise<HomeGroupSummary[]> = repo
     ? loadHomeGroups(repo, playerAccount.id, undefined).catch(() => [])
     : Promise.resolve([]);
+  const heroPromptPromise: Promise<HeroPrompt> = repo
+    ? loadHomeHeroPrompt(repo, playerAccount.id, now)
+    : Promise.resolve(getFallbackHeroPrompt(playerAccount.id, now));
 
   const recapAvailable = canViewRecap(playerAccount.username);
   const showRecapPortal =
@@ -320,9 +356,9 @@ async function HomeContent({
             <h1 id="home-title" className="sr-only">
               Relly
             </h1>
-            <p className="text-sm font-bold text-neutral-700">
-              Fair rounds. Fresh partners.
-            </p>
+            <Suspense fallback={<HomeHeroPromptFallback />}>
+              <HomeHeroPromptText promptPromise={heroPromptPromise} />
+            </Suspense>
           </div>
 
           {/* Subtle, horizontally aligned profile footer row */}
