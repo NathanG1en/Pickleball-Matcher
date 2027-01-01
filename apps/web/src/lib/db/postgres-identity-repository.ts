@@ -12,7 +12,7 @@ import type {
 import { parseProfileVisibilitySettings } from "@/lib/privacy/profile-visibility";
 import { parseUiPreferences, type ResolvedUiPreferences } from "@/lib/preferences/ui-preferences";
 import { accountCompetitorId } from "@/lib/domain/competitor";
-import { freshCompetitorId } from "@/lib/db/postgres-competitors";
+import { deleteUnusedCompetitors, freshCompetitorId } from "@/lib/db/postgres-competitors";
 
 export type PlayerAccountRow = {
   id: string;
@@ -161,6 +161,22 @@ export class PostgresIdentityRepository implements IdentityRepository {
       select ${account.id}, ${account.username.trim().toLowerCase()}, ${account.name}, ${account.gender ?? null}, ${account.isPublic ?? true}, ${visibilityJson}::jsonb, ${account.passwordHash ?? null}, ${account.skillLevel}, ${account.email?.trim().toLowerCase() ?? null}, ${account.emailVerified ?? false}, ${account.createdAt}, competitor.id
       from competitor
     `;
+  }
+
+  async deletePlayerAccount(accountId: string): Promise<boolean> {
+    const deleted = await this.query<{ competitor_id: string | null }[]>`
+      delete from player_accounts
+      where id = ${accountId}
+      returning competitor_id
+    `;
+    if (deleted.length === 0) return false;
+    const competitorIds = deleted
+      .map((row) => row.competitor_id)
+      .filter((id): id is string => Boolean(id));
+    if (competitorIds.length > 0) {
+      await deleteUnusedCompetitors(this.query, competitorIds);
+    }
+    return true;
   }
 
   async updatePlayerAccountEmail(accountId: string, email: string | null, emailVerified: boolean): Promise<void> {

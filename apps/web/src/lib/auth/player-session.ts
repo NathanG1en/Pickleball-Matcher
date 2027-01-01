@@ -7,7 +7,15 @@ import { getPlayerSessionSigningKey } from "@/lib/auth/session-secret";
 export const PLAYER_SESSION_COOKIE = "player_session";
 const SESSION_ISSUER = "pickleball-matchmaker";
 const SESSION_AUDIENCE = "pickleball-player";
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+export const PLAYER_SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+const SESSION_TTL_SECONDS = PLAYER_SESSION_TTL_SECONDS;
+
+/** Parses `Authorization: Bearer <token>` (case-insensitive scheme), returning the raw token or undefined. */
+export function extractBearerToken(authorizationHeader: string | null | undefined): string | undefined {
+  if (!authorizationHeader) return undefined;
+  const match = /^Bearer\s+(\S+)$/i.exec(authorizationHeader.trim());
+  return match?.[1];
+}
 
 /** The key that signs player sessions; also signs the short-lived pending Google sign-up. */
 export function getSecret(): Uint8Array {

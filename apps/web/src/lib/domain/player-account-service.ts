@@ -32,6 +32,7 @@ export type PlayerAccountRepository = Transactional<
     | "getPlayerAccountByUsername"
     | "getPlayerAccountByEmail"
     | "createPlayerAccount"
+    | "deletePlayerAccount"
     | "updatePlayerAccountName"
     | "updatePlayerAccountUsername"
     | "updatePlayerAccountGender"
@@ -123,6 +124,14 @@ export class PlayerAccountService {
 
   async isEmailTaken(email: string): Promise<boolean> {
     return Boolean(await this.repository.getPlayerAccountByEmail(email));
+  }
+
+  /** Permanently deletes the player account inside a transaction (App Store 5.1.1(v) / Play compliance). */
+  async deleteAccount(accountId: string): Promise<void> {
+    await this.repository.transaction(async (transaction) => {
+      const deleted = await transaction.deletePlayerAccount(accountId);
+      if (!deleted) notFound("Account not found.");
+    });
   }
 
   /** Whether `username` is free for this account (an account's own username counts as free). */
