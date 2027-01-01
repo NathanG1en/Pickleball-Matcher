@@ -26,6 +26,7 @@ import {
 import { drillSkillLevelSearchText } from "@/lib/domain/drill-skill-levels";
 import {
   TargetIcon,
+  TargetBullseyeIcon,
   CheckIcon,
   ZapIcon,
   InfoIcon,
@@ -33,6 +34,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@/components/ui/icons";
+import { PickleballMedal } from "@/components/training/pickleball-medal";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { DividedList, DividedListRow } from "@/components/ui/divided-list";
@@ -96,7 +98,6 @@ const ALL_PICKER_CATEGORIES: readonly { readonly key: string; readonly label: st
 export function PersonalTrainingPlanCard({
   currentPlan,
   completedChallengeIds = [],
-  weeklyAttemptCounts = {},
   weeklyDrillXp = {},
   weeklyDrillBonuses = {},
   isSignedIn,
@@ -259,7 +260,6 @@ export function PersonalTrainingPlanCard({
   };
 
   const completedCount = items.filter((i) => completedSet.has(i.challengeId)).length;
-  const isWeekComplete = items.length > 0 && completedCount === items.length;
   const progressPercent = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0;
   const totalWeekXp = items.reduce((sum, item) => {
     const serverXp = weeklyDrillXp[item.challengeId] ?? 0;
@@ -483,8 +483,6 @@ export function PersonalTrainingPlanCard({
               className={`relative inline-flex h-8 items-center gap-1.5 rounded-full border-2 border-black px-2.5 text-xs sm:text-sm font-black text-black tabular-nums cursor-pointer touch-manipulation select-none transition-colors shrink-0 before:absolute before:-inset-1.5 before:content-[''] ${
                 showXpBreakdown
                   ? "bg-accent"
-                  : isWeekComplete
-                  ? "bg-accent/40 hover:bg-accent/60"
                   : "bg-white hover:bg-neutral-100"
               }`}
             >
@@ -493,18 +491,6 @@ export function PersonalTrainingPlanCard({
               <InfoIcon className="w-3.5 h-3.5 text-neutral-600 shrink-0" />
             </button>
           </div>
-
-          {isWeekComplete && (
-            <div className="flex items-center">
-              <span
-                data-testid="week-complete-badge"
-                className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-accent px-3 py-0.5 font-display text-xs font-black uppercase tracking-wide text-black"
-              >
-                <CheckIcon className="w-3.5 h-3.5 stroke-[3]" />
-                <span>Week Complete!</span>
-              </span>
-            </div>
-          )}
 
           {showXpBreakdown && (
             <div
@@ -597,25 +583,17 @@ export function PersonalTrainingPlanCard({
                     scoreUnit: item.challenge.scoreUnit,
                   })}`
                 : null;
-            const attemptCount = Math.max(
-              isCompleted ? 1 : 0,
-              (weeklyAttemptCounts[item.challengeId] ?? 0) +
-                (sessionSaveCounts[item.challengeId] ?? 0),
-            );
-            const subtitleText = isCompleted
-              ? targetText
-                ? `${attemptCount}× · ${targetText}`
-                : `${attemptCount}×`
-              : targetText;
             const earnedXp =
               (weeklyDrillXp[item.challengeId] ?? 0) +
               (sessionEarnedXp[item.challengeId] ?? 0);
             const hitTarget =
-              (weeklyDrillBonuses[item.challengeId]?.hitTarget ?? false) ||
-              (sessionBonuses[item.challengeId]?.hitTarget ?? false);
+              isCompleted &&
+              ((weeklyDrillBonuses[item.challengeId]?.hitTarget ?? false) ||
+                (sessionBonuses[item.challengeId]?.hitTarget ?? false));
             const hitPb =
-              (weeklyDrillBonuses[item.challengeId]?.hitPb ?? false) ||
-              (sessionBonuses[item.challengeId]?.hitPb ?? false);
+              isCompleted &&
+              ((weeklyDrillBonuses[item.challengeId]?.hitPb ?? false) ||
+                (sessionBonuses[item.challengeId]?.hitPb ?? false));
 
             return (
               <DividedListRow key={item.id} as="li" className="py-0">
@@ -637,39 +615,40 @@ export function PersonalTrainingPlanCard({
                   </span>
 
                   <div className="min-w-0 flex-1">
-                    <span className="font-bold text-sm sm:text-base text-black leading-snug block">
-                      {title}
-                    </span>
-                    {subtitleText && (
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-bold text-sm sm:text-base text-black leading-snug">
+                        {title}
+                      </span>
+                      {hitTarget && (
+                        <span
+                          role="img"
+                          aria-label="Target hit"
+                          title="Target hit"
+                          data-testid={`drill-target-hit-${item.challengeId}`}
+                          className="inline-flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-black bg-accent text-black shrink-0"
+                        >
+                          <TargetBullseyeIcon className="h-3.5 w-3.5" />
+                        </span>
+                      )}
+                      {hitPb && (
+                        <PickleballMedal rank={1} size={20} className="shrink-0" />
+                      )}
+                    </div>
+                    {targetText && (
                       <p className="text-xs sm:text-sm font-medium text-neutral-600 mt-0.5 truncate">
-                        {subtitleText}
+                        {targetText}
                       </p>
                     )}
                   </div>
 
                   {isCompleted ? (
-                    <div
+                    <span
                       data-testid={`drill-xp-${item.challengeId}`}
-                      className="flex flex-col items-end shrink-0 text-right"
+                      className="inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight text-black tabular-nums leading-none shrink-0"
                     >
-                      <span className="inline-flex items-center rounded-full border border-black/25 bg-accent/35 px-2.5 py-0.5 font-mono text-xs sm:text-sm font-black text-black tabular-nums">
-                        +{earnedXp > 0 ? earnedXp : 10} XP
-                      </span>
-                      {(hitTarget || hitPb) && (
-                        <div className="flex items-center justify-end gap-1 mt-1">
-                          {hitTarget && (
-                            <span className="rounded-md border border-black/20 bg-white px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-neutral-700 leading-none">
-                              Target
-                            </span>
-                          )}
-                          {hitPb && (
-                            <span className="rounded-md border border-black bg-warning px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-black leading-none">
-                              PB
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                      <ZapIcon className="w-3.5 h-3.5 fill-accent text-black shrink-0" />
+                      <span>+{earnedXp > 0 ? earnedXp : 10} XP</span>
+                    </span>
                   ) : (
                     <div
                       data-testid={`drill-xp-${item.challengeId}`}

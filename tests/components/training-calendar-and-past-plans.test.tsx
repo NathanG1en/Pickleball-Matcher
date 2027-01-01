@@ -304,7 +304,7 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
     expect(html).not.toContain('data-testid="suggested-skill-picker-btn"');
   });
 
-  it("renders unlogged drills with +10 XP and +bonus, and logged drills with combined attempt/target subtitle, earned XP pill, bonus tags, and WEEK COMPLETE! when all done", () => {
+  it("renders unlogged drills with +10 XP and +bonus, and logged drills with target bullseye icon, PB medal, and native XP readout without attempt counts or Week Complete pill", () => {
     const plan = {
       plan: {
         id: "ptp_quest",
@@ -365,12 +365,13 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
     expect(partialHtml).not.toContain("+10–55 XP");
     expect(partialHtml).not.toContain("+10–40 XP");
 
-    // Logged drill shows single combined subtitle "3× · Target: ..." + earned XP + Target & PB tags
-    expect(partialHtml).toContain("3× · Target: 40");
-    expect(partialHtml).toContain(">Target<");
-    expect(partialHtml).toContain(">PB<");
+    // Logged drill omits attempt count prefix, shows green bullseye target icon beside title, and native XP readout
+    expect(partialHtml).not.toContain("3×");
+    expect(partialHtml).toContain("Target: 40");
+    expect(partialHtml).toContain(`data-testid="drill-target-hit-${mockChallenges[0].id}"`);
+    expect(partialHtml).toContain('aria-label="Target hit"');
 
-    // All drills completed surfaces "Week Complete!" badge
+    // Completing all drills does not render a "Week Complete!" pill
     const completeHtml = renderToStaticMarkup(
       <PersonalTrainingPlanCard
         currentPlan={plan}
@@ -386,8 +387,8 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
 
     expect(completeHtml).toContain("2/2");
     expect(completeHtml).toContain("+80 XP");
-    expect(completeHtml).toContain('data-testid="week-complete-badge"');
-    expect(completeHtml).toContain("Week Complete!");
+    expect(completeHtml).not.toContain('data-testid="week-complete-badge"');
+    expect(completeHtml).not.toContain("Week Complete!");
   });
 });
 
