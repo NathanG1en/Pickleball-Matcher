@@ -1,0 +1,403 @@
+import type { PlayerGender, PlayerSkillLevel, RoundProposal } from "@relly/core";
+
+export interface ApiSuccessEnvelope<T> {
+  readonly ok: true;
+  readonly data: T;
+}
+
+export interface ApiErrorEnvelope {
+  readonly ok: false;
+  readonly error: string;
+  readonly code: string;
+  readonly field?: string;
+}
+
+export type ApiEnvelope<T> = ApiSuccessEnvelope<T> | ApiErrorEnvelope;
+
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly field?: string;
+
+  constructor(status: number, code: string, message: string, field?: string) {
+    super(message);
+    this.name = "ApiClientError";
+    this.status = status;
+    this.code = code;
+    this.field = field;
+  }
+}
+
+export interface ApiSelfAccount {
+  readonly id: string;
+  readonly username: string;
+  readonly name: string;
+  readonly gender: PlayerGender | null;
+  readonly email: string | null;
+  readonly emailVerified: boolean;
+  readonly skillLevel: PlayerSkillLevel;
+  readonly rating: number;
+  readonly dupr: string;
+  readonly ratedGamesPlayed: number;
+  readonly isPublic: boolean;
+  readonly avatarColor: string | null;
+  readonly avatarIcon: string | null;
+  readonly createdAt: string;
+}
+
+export interface AuthSessionResponse {
+  readonly token: string;
+  readonly expiresAt: string;
+  readonly account: ApiSelfAccount;
+}
+
+export type OAuthExchangeResponse =
+  | ({ readonly status: "signed_in" } & AuthSessionResponse)
+  | {
+      readonly status: "needs_profile";
+      readonly provider: "apple" | "google";
+      readonly email: string | null;
+      readonly suggestedName: string | null;
+    };
+
+export interface GroupSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly isPublic: boolean;
+  readonly isHost: boolean;
+  readonly playerCount: number;
+  readonly activeSession: {
+    readonly id: string;
+    readonly name: string | null;
+    readonly type: "structured" | "open_play";
+    readonly currentRoundNumber: number;
+    readonly startedAt: string;
+  } | null;
+  readonly createdAt: string;
+}
+
+export interface RosterPlayerSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly accountId: string | null;
+  readonly rating: number;
+  readonly dupr: string;
+  readonly ratedGamesPlayed: number;
+  readonly avatarColor?: string | null;
+  readonly avatarIcon?: string | null;
+  readonly pinned?: boolean;
+}
+
+export interface GroupDashboardResponse {
+  readonly group: {
+    readonly id: string;
+    readonly name: string;
+    readonly isPublic: boolean;
+    readonly createdAt: string;
+  };
+  readonly permissions: {
+    readonly isHost: boolean;
+    readonly canOrganize: boolean;
+    readonly canManageRoster: boolean;
+    readonly canStartSession: boolean;
+  };
+  readonly activeSession: {
+    readonly id: string;
+    readonly name: string | null;
+    readonly type: "structured" | "open_play";
+    readonly courtCount: number;
+    readonly currentRoundNumber: number;
+    readonly startedAt: string;
+  } | null;
+  readonly roster: readonly RosterPlayerSummary[];
+  readonly recentSessions: readonly {
+    readonly id: string;
+    readonly name: string | null;
+    readonly type: "structured" | "open_play";
+    readonly status: string;
+    readonly courtCount: number;
+    readonly currentRoundNumber: number;
+    readonly startedAt: string;
+    readonly endedAt: string | null;
+  }[];
+}
+
+export interface RellyApiClientOptions {
+  readonly baseUrl: string;
+  readonly getToken?: () => string | null | Promise<string | null>;
+  readonly onUnauthorized?: () => void | Promise<void>;
+  readonly fetch?: typeof globalThis.fetch;
+}
+
+export interface RequestOptions {
+  readonly idempotencyKey?: string;
+  readonly signal?: AbortSignal;
+}
+
+export function createRellyApiClient(options: RellyApiClientOptions) {
+  const baseUrl = options.baseUrl.replace(/\/+$/, "");
+  const fetchFn = options.fetch ?? globalThis.fetch;
+
+  async function request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    reqOptions?: RequestOptions,
+  ): Promise<T> {
+    const headers: Record<string, string> = {
+      accept: "application/json",
+    };
+    const token = options.getToken ? await options.getToken() : null;
+    if (token) headers.authorization = `Bearer ${token}`;
+    if (body !== undefined) headers["content-type"] = "application/json";
+    if (reqOptions?.idempotencyKey) headers["x-idempotency-key"] = reqOptions.idempotencyKey;
+
+    const response = await fetchFn(`${baseUrl}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: reqOptions?.signal,
+    });
+
+    const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
+
+    if (response.status === 401 && options.onUnauthorized) {
+      await options.onUnauthorized();
+    }
+
+    if (!response.ok || !payload || !payload.ok) {
+      const err = payload && !payload.ok ? payload : null;
+      throw new ApiClientError(
+        response.status,
+        err?.code ?? "http_error",
+        err?.error ?? `Request failed (${response.status}).`,
+        err?.field,
+      );
+    }
+
+    return payload.data;
+  }
+
+  return {
+    auth: {
+      login: (input: { identifier: string; password: string }) =>
+        request<AuthSessionResponse>("POST", "/api/v1/auth/login", input),
+      signup: (input: {
+        username: string;
+        name: string;
+        gender: PlayerGender;
+        password: string;
+        skillLevel?: PlayerSkillLevel;
+        customRating?: boolean;
+        initialRating?: number;
+        email?: string | null;
+      }) => request<AuthSessionResponse>("POST", "/api/v1/auth/signup", input),
+      me: () => request<{ account: ApiSelfAccount }>("GET", "/api/v1/auth/me"),
+      refresh: () => request<AuthSessionResponse>("POST", "/api/v1/auth/refresh"),
+      deleteAccount: () => request<{ deleted: true }>("DELETE", "/api/v1/auth/account"),
+      oauthApple: (input: {
+        idToken: string;
+        fullName?: string | null;
+        signup?: {
+          username: string;
+          name: string;
+          gender: PlayerGender;
+          skillLevel?: PlayerSkillLevel;
+          customRating?: boolean;
+          initialRating?: number;
+        };
+      }) => request<OAuthExchangeResponse>("POST", "/api/v1/auth/oauth/apple", input),
+      oauthGoogle: (input: {
+        idToken: string;
+        fullName?: string | null;
+        signup?: {
+          username: string;
+          name: string;
+          gender: PlayerGender;
+          skillLevel?: PlayerSkillLevel;
+          customRating?: boolean;
+          initialRating?: number;
+        };
+      }) => request<OAuthExchangeResponse>("POST", "/api/v1/auth/oauth/google", input),
+    },
+
+    profile: {
+      get: () => request<{ account: ApiSelfAccount }>("GET", "/api/v1/profile"),
+      update: (input: {
+        name?: string;
+        gender?: PlayerGender;
+        avatarColor?: string | null;
+        avatarIcon?: string | null;
+        isPublic?: boolean;
+      }) => request<{ account: ApiSelfAccount }>("PATCH", "/api/v1/profile", input),
+    },
+
+    groups: {
+      list: () => request<{ groups: readonly GroupSummary[] }>("GET", "/api/v1/groups"),
+      create: (input: { name: string; isPublic?: boolean }) =>
+        request<{ group: GroupSummary }>("POST", "/api/v1/groups", input),
+      get: (groupId: string) =>
+        request<GroupDashboardResponse>("GET", `/api/v1/groups/${groupId}`),
+      join: (groupId: string) =>
+        request<{ joined: true; groupId: string }>("POST", `/api/v1/groups/${groupId}/join`),
+      listPlayers: (groupId: string) =>
+        request<{ players: readonly RosterPlayerSummary[] }>("GET", `/api/v1/groups/${groupId}/players`),
+      addPlayer: (
+        groupId: string,
+        input: { name: string; gender?: PlayerGender | null; initialRating?: number },
+      ) =>
+        request<{ player: RosterPlayerSummary }>("POST", `/api/v1/groups/${groupId}/players`, input),
+    },
+
+    sessions: {
+      start: (
+        groupId: string,
+        input: {
+          name?: string;
+          courtCount: number;
+          courtPlayerCounts?: readonly (2 | 3 | 4)[];
+          presentPlayerIds: readonly string[];
+          stayTogetherPairs?: readonly (readonly [string, string])[];
+        },
+      ) => request<{ session: unknown }>("POST", `/api/v1/groups/${groupId}/sessions`, input),
+      get: (groupId: string, sessionId: string) =>
+        request<unknown>("GET", `/api/v1/groups/${groupId}/sessions/${sessionId}`),
+      proposeRound: (
+        groupId: string,
+        sessionId: string,
+        input: { excludeKey?: string; seed?: number } = {},
+      ) =>
+        request<{ proposal: RoundProposal }>(
+          "POST",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/rounds/propose`,
+          input,
+        ),
+      startRound: (
+        groupId: string,
+        sessionId: string,
+        input: { proposal: RoundProposal; sessionVersion?: number },
+        reqOptions?: RequestOptions,
+      ) =>
+        request<{ round: unknown }>(
+          "POST",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/rounds/start`,
+          input,
+          reqOptions,
+        ),
+      completeRound: (
+        groupId: string,
+        sessionId: string,
+        input: { roundId: string },
+        reqOptions?: RequestOptions,
+      ) =>
+        request<unknown>(
+          "POST",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/rounds/complete`,
+          input,
+          reqOptions,
+        ),
+      undoLatestRound: (groupId: string, sessionId: string) =>
+        request<{ round: unknown }>(
+          "POST",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/rounds/undo`,
+        ),
+      recordResults: (
+        groupId: string,
+        sessionId: string,
+        input: {
+          results: readonly {
+            matchId: string;
+            team1Score: number;
+            team2Score: number;
+          }[];
+        },
+        reqOptions?: RequestOptions,
+      ) =>
+        request<{ matches: readonly unknown[] }>(
+          "POST",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/results`,
+          input,
+          reqOptions,
+        ),
+      changeAttendance: (
+        groupId: string,
+        sessionId: string,
+        input: { playerId: string; present: boolean },
+      ) =>
+        request<{ attendance: unknown }>(
+          "PATCH",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/attendance`,
+          input,
+        ),
+      end: (groupId: string, sessionId: string) =>
+        request<{ session: unknown }>(
+          "POST",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/end`,
+        ),
+    },
+
+    openPlay: {
+      start: (groupId: string, input: { name?: string; startedAt?: string } = {}) =>
+        request<{ session: unknown }>("POST", `/api/v1/groups/${groupId}/open-play`, input),
+      join: (groupId: string, sessionId: string) =>
+        request<{ session: unknown }>(
+          "POST",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}/join`,
+        ),
+      addPlayer: (groupId: string, sessionId: string, input: { playerId: string }) =>
+        request<{ session: unknown }>(
+          "POST",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}/players`,
+          input,
+        ),
+      submitGame: (
+        groupId: string,
+        sessionId: string,
+        input: {
+          team1PlayerIds: readonly string[];
+          team2PlayerIds: readonly string[];
+          team1Score: number;
+          team2Score: number;
+          courtNumber?: number;
+          repeatWindowMs?: number;
+        },
+        reqOptions?: RequestOptions,
+      ) =>
+        request<{ session: unknown; match: unknown }>(
+          "POST",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}/games`,
+          input,
+          reqOptions,
+        ),
+      updateGame: (
+        groupId: string,
+        sessionId: string,
+        matchId: string,
+        input: {
+          team1PlayerIds: readonly string[];
+          team2PlayerIds: readonly string[];
+          team1Score: number;
+          team2Score: number;
+          expectedVersion?: number;
+        },
+      ) =>
+        request<{ session: unknown; match: unknown }>(
+          "PATCH",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}/games/${matchId}`,
+          input,
+        ),
+      deleteGame: (groupId: string, sessionId: string, matchId: string) =>
+        request<{ session: unknown; id: string }>(
+          "DELETE",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}/games/${matchId}`,
+        ),
+      end: (groupId: string, sessionId: string) =>
+        request<{ session: unknown }>(
+          "POST",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}/end`,
+        ),
+    },
+  };
+}
+
+export type RellyApiClient = ReturnType<typeof createRellyApiClient>;
