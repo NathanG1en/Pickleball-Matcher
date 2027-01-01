@@ -22,6 +22,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: "Groups" }} />
       <Tabs.Screen name="quick-session" options={{ title: "Quick Play" }} />
+      <Tabs.Screen name="training" options={{ title: "Training" }} />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />
     </Tabs>
   );

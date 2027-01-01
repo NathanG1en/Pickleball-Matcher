@@ -1,13 +1,22 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 
 import { colors, spacing } from "@relly/design-tokens";
 import { Button, Card, Screen } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
+import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
 
 export default function ProfileScreen() {
+  const router = useRouter();
   const { account, api, signOut } = useAuth();
   const [deleting, setDeleting] = useState(false);
+  const [pushStatus, setPushStatus] = useState<string | null>(null);
+
+  async function enablePushAlerts() {
+    const token = await registerForPushNotificationsAsync();
+    setPushStatus(token ? "Push alerts enabled." : "Notifications permission denied.");
+  }
 
   function confirmDeleteAccount() {
     Alert.alert(
@@ -48,6 +57,17 @@ export default function ProfileScreen() {
       ) : null}
 
       <Card style={styles.card}>
+        <Button
+          label="Find Players"
+          variant="secondary"
+          onPress={() => router.push("/players/discover")}
+        />
+        <Button
+          label="Enable Push Alerts"
+          variant="secondary"
+          onPress={() => void enablePushAlerts()}
+        />
+        {pushStatus ? <Text style={styles.username}>{pushStatus}</Text> : null}
         <Button label="Sign Out" variant="secondary" onPress={() => void signOut()} />
         <Button
           label="Delete Account"
