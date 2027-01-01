@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
@@ -9,6 +10,7 @@ import { useAuth } from "@/lib/auth-context";
 
 export default function GroupsHomeScreen() {
   const { api } = useAuth();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
   const [groupName, setGroupName] = useState("");
@@ -75,7 +77,20 @@ export default function GroupsHomeScreen() {
         ) : null}
 
         {groups.map((group) => (
-          <Card key={group.id} style={styles.groupCard}>
+          <Pressable
+            key={group.id}
+            accessibilityRole="button"
+            onPress={() =>
+              router.push({ pathname: "/g/[groupId]", params: { groupId: group.id } })
+            }
+            style={({ pressed }) => [
+              styles.groupPressable,
+              {
+                boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                transform: pressed ? [{ translateX: 1.5 }, { translateY: 1.5 }] : undefined,
+              },
+            ]}
+          >
             <View style={styles.groupHeader}>
               <Text style={styles.groupName}>{group.name}</Text>
               {group.activeSession ? (
@@ -88,7 +103,7 @@ export default function GroupsHomeScreen() {
               {group.playerCount} {group.playerCount === 1 ? "player" : "players"}
               {group.isHost ? " · Host" : ""}
             </Text>
-          </Card>
+          </Pressable>
         ))}
       </ScrollView>
     </SafeAreaView>
@@ -129,7 +144,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.mutedStrong,
   },
-  groupCard: {
+  groupPressable: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.card,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    padding: spacing.lg,
     gap: spacing.xs,
   },
   groupHeader: {

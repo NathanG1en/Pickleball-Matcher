@@ -35,6 +35,9 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="g/[groupId]/index" />
+      <Stack.Screen name="g/[groupId]/sessions/new" />
+      <Stack.Screen name="g/[groupId]/sessions/[sessionId]" />
     </Stack>
   );
 }
