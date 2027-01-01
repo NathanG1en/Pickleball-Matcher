@@ -486,7 +486,7 @@ export async function requestPasswordResetAction(
     return {
       ok: true,
       data: {
-        message: "If an account with a recovery email matches that username or email address, we've sent a 6-digit reset code.",
+        message: "If that account has an email, we sent a code.",
         localDevUrl,
       },
     };

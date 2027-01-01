@@ -34,9 +34,12 @@ export function ForgotPasswordForm() {
   if (submitted) {
     return (
       <div className="space-y-4">
-        <Alert variant="success" size="md" className="text-left">
+        <div
+          role="status"
+          className="rounded-xl border-2 border-black bg-white p-3.5 text-center text-sm font-bold text-black"
+        >
           {message}
-        </Alert>
+        </div>
         {localDevUrl && (
           <div className="rounded-xl border-2 border-black bg-accent p-3 text-left text-xs font-bold text-black">
             <p className="text-xs font-bold">Local Development Link:</p>
