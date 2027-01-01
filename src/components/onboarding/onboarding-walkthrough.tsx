@@ -235,7 +235,7 @@ export function OnboardingWalkthrough({
       if (lastScrolledKeyRef.current !== scrollKey) {
         lastScrolledKeyRef.current = scrollKey;
         const rect = targetEl.getBoundingClientRect();
-        const topSafe = window.innerWidth >= 768 ? 84 : 68;
+        const topSafe = window.innerWidth >= 768 ? 84 : 16;
         const bottomSafe = window.innerWidth >= 768 ? 24 : 96;
         const outOfView = rect.top < topSafe || rect.bottom > window.innerHeight - bottomSafe;
         if (outOfView) {

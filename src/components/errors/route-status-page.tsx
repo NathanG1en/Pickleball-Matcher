@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RellyMascot, type RellyPose } from "@/components/ui/relly-mascot";
 
 export interface RouteStatusPageProps {
   title: string;
   description: string;
+  /** Optional mascot pose rendered above the title. */
+  mascotPose?: RellyPose;
   /** Shown as "Try again" when the page can be re-rendered (error boundaries). */
   onRetry?: () => void;
   /** Next.js error digest, matching the server log entry for this error. */
@@ -21,6 +24,7 @@ export interface RouteStatusPageProps {
 export function RouteStatusPage({
   title,
   description,
+  mascotPose,
   onRetry,
   reference,
   backHref = "/",
@@ -30,6 +34,7 @@ export function RouteStatusPage({
     <main data-fill-screen className="flex flex-1 items-center justify-center p-4 sm:p-6">
       <EmptyState
         titleAs="h1"
+        icon={mascotPose ? <RellyMascot pose={mascotPose} size="lg" /> : undefined}
         title={title}
         description={description}
         className="w-full max-w-sm"

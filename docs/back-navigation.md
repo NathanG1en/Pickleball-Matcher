@@ -63,7 +63,6 @@ if (window.history.length > 1 && !hasExternalReferrer) {
 | `/g/[id]/tournaments/[tournId]` | `< Group` | Deterministic `href` | `/g/[groupId]` |
 | `/g/[id]/sessions/new` | `< Group` | Deterministic `href` | `/g/[groupId]` |
 | `/g/[id]/tournaments/new` | `< Group` | Deterministic `href` | `/g/[groupId]` |
-| `/g/[id]/players` | `< Group` | Deterministic `href` (`prefetchIntent`) | `/g/[groupId]` |
 | `/g/[id]/polls/[pollId]` & `/new` | `< Group` | Deterministic `href` | `/g/[groupId]?tab=polls` |
 | `/g/[id]` (Group Dashboard) | `< Groups` | Deterministic `href` | `/players/groups` |
 | `/guests/[shareToken]` | `< Group` (or `< Back`) | Deterministic `href` / `fallbackHref` | `/g/[groupId]` or `/players/find` |

@@ -59,8 +59,8 @@ describe("HomePage authentication states", () => {
     storageMock.clear();
     Object.defineProperty(globalThis, "window", {
       value: {
-        addEventListener: () => {},
-        removeEventListener: () => {},
+        addEventListener: () => { },
+        removeEventListener: () => { },
         dispatchEvent: () => true,
         localStorage: storageMock,
       },
@@ -101,8 +101,12 @@ describe("HomePage authentication states", () => {
     expect(html).not.toContain("/temporary");
     expect(html).not.toContain("Legacy organizer PIN sign in");
 
-    // Plain-language tagline present, but feature slogans/boxes removed
-    expect(html).toContain("Fair sit-outs, varied partners, balanced games.");
+    // Clickable Relly mascot hero replaces the old tagline/feature slogans
+    expect(html).toContain('data-relly-pose="wave"');
+    expect(html).toContain("cursor-pointer");
+    expect(html).toContain('class="relly-wordmark');
+    expect(html).toContain(">relly<");
+    expect(html).not.toContain("FAIR ROUNDS");
     expect(html).not.toContain("Equal Sits");
     expect(html).not.toContain("New Pairs");
     expect(html).not.toContain("Fair Games");
@@ -113,8 +117,10 @@ describe("HomePage authentication states", () => {
     // Log out button should NOT be visible
     expect(html).not.toContain("Log Out");
 
-    // Signed-out main container expands to fill height and centers vertically
-    expect(html).toContain("flex-1 w-full flex flex-col justify-center");
+    // Signed-out main container fills the screen with centered hero and desktop 2-column split
+    expect(html).toContain("Fair rounds. Fresh partners.");
+    expect(html).toContain("min-h-[100svh]");
+    expect(html).toContain("lg:grid-cols-2");
   });
 
   it("renders logged-in home page with the account's groups above actions, and hides temporary group option and log out button", async () => {
@@ -159,6 +165,10 @@ describe("HomePage authentication states", () => {
     expect(html).toContain("Playing as");
     expect(html).toContain("@player1");
     expect(html).not.toContain("Log Out");
+
+    // Signed-in hero shows a personalized encouraging prompt instead of the signed-out tagline
+    expect(html).toContain('data-testid="home-hero-prompt"');
+    expect(html).not.toContain("Fair rounds. Fresh partners.");
 
     // Standalone greeting between hero and your groups is removed
     expect(html).not.toContain("WELCOME BACK, Player One");
@@ -261,7 +271,7 @@ describe("HomePage authentication states", () => {
     expect(html).toContain(">Court<");
     expect(html).not.toContain("See my court");
     expect(html).not.toContain("Live now ·");
-    expect(html.indexOf("LIVE NOW (2)")).toBeLessThan(html.indexOf("FAIR ROUNDS"));
+    expect(html.indexOf("LIVE NOW (2)")).toBeLessThan(html.indexOf('id="home-title"'));
     // Both rows live inside one grouped banner above the hero, without container drop shadows.
     expect((html.match(/data-testid="home-live-session"/g) ?? []).length).toBe(2);
     expect((html.match(/LIVE NOW \(/g) ?? []).length).toBe(1);
@@ -319,6 +329,37 @@ describe("HomePage authentication states", () => {
     expect(html).not.toContain("Left Behind");
     expect(html).toContain("Sign In to Play");
     expect(html).toContain("Create an Account");
+  });
+
+  it("shows a milestone prompt on the signed-in hero card when approaching a game milestone", async () => {
+    const repo = new InMemoryRepositories({
+      groups: [
+        { id: "grp-1", name: "Sunset Pickleballers", createdAt: new Date(), ownerAccountId: "usr-1" },
+      ],
+      playerAccounts: [
+        { id: "usr-1", username: "player1", name: "Player One", passwordHash: "hash", skillLevel: "intermediate", initialRating: 1000, createdAt: new Date() },
+      ],
+    });
+    vi.spyOn(repo, "listPlayerSessionHistory").mockResolvedValue([
+      {
+        sessionId: "ses-1",
+        groupId: "grp-1",
+        groupName: "Sunset Pickleballers",
+        startedAt: new Date(),
+        wins: 28,
+        losses: 21,
+        rating: 1050,
+      },
+    ]);
+    vi.spyOn(repo, "listPlayerRecapMatches").mockResolvedValue([]);
+    setTestDependencies({ repository: repo });
+    vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr-1");
+
+    const html = await renderStreamed(HomePage());
+
+    expect(html).toContain('data-testid="home-hero-prompt"');
+    expect(html).toContain("Milestone:");
+    expect(html).toContain("1 match away from your 50th game!");
   });
 });
 

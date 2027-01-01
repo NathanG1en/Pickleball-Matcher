@@ -2,6 +2,10 @@
 
 import React, { useState } from "react";
 import { ActivityCalendar, ActivityViewTabs } from "@/components/ui/activity-calendar";
+import { DividedList, DividedListRow } from "@/components/ui/divided-list";
+import { ShowMoreToggle } from "@/components/ui/show-more-toggle";
+
+const INITIAL_VISIBLE_SESSIONS = 4;
 import { SessionOptionsMenu } from "@/components/sessions/session-options-menu";
 import { formatSessionDate } from "@/lib/utils/date";
 import { useHydrated } from "@/lib/utils/hydration";
@@ -68,6 +72,10 @@ export function PastSessionsList({
   const [renamedSessionNames, setRenamedSessionNames] = useState<Record<string, string>>({});
   const [updatedSessionDates, setUpdatedSessionDates] = useState<Record<string, string>>({});
   const [summarySession, setSummarySession] = useState<PastSessionData | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const canCollapse = sessions.length > INITIAL_VISIBLE_SESSIONS;
+  const visibleSessions =
+    canCollapse && !expanded ? sessions.slice(0, INITIAL_VISIBLE_SESSIONS) : sessions;
 
   const renderSessionItem = (session: PastSessionData, isCalendarItem = false) => {
     const currentName = renamedSessionNames[session.id] ?? session.name;
@@ -81,16 +89,8 @@ export function PastSessionsList({
       : "";
     const playerCount = getSessionPlayerCount(session);
 
-    return (
-      <div
-        key={session.id}
-        className={
-          isCalendarItem
-            ? "rounded-xl bg-neutral-100/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
-            : "py-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
-        }
-        data-testid={`past-session-item-${session.id}`}
-      >
+    const rowContent = (
+      <>
         <button
           type="button"
           onClick={() => setSummarySession(session)}
@@ -152,7 +152,29 @@ export function PastSessionsList({
             />
           )}
         </div>
-      </div>
+      </>
+    );
+
+    if (isCalendarItem) {
+      return (
+        <div
+          key={session.id}
+          className="rounded-xl bg-neutral-100/80 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
+          data-testid={`past-session-item-${session.id}`}
+        >
+          {rowContent}
+        </div>
+      );
+    }
+
+    return (
+      <DividedListRow
+        key={session.id}
+        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
+        data-testid={`past-session-item-${session.id}`}
+      >
+        {rowContent}
+      </DividedListRow>
     );
   };
 
@@ -177,9 +199,22 @@ export function PastSessionsList({
             No sessions played yet.
           </p>
         ) : (
-          <div className="divide-y divide-neutral-200" data-testid="past-sessions-list">
-            {sessions.map((session) => renderSessionItem(session, false))}
-          </div>
+          <>
+            <DividedList id="group-past-sessions-list" data-testid="past-sessions-list">
+              {visibleSessions.map((session) => renderSessionItem(session, false))}
+            </DividedList>
+            {canCollapse && (
+              <ShowMoreToggle
+                variant="solid"
+                expanded={expanded}
+                onToggle={() => setExpanded((prev) => !prev)}
+                collapsedLabel={`View all ${sessions.length} sessions`}
+                expandedLabel="Show fewer"
+                ariaControls="group-past-sessions-list"
+                testId="group-past-sessions-toggle"
+              />
+            )}
+          </>
         )
       ) : (
         <ActivityCalendar

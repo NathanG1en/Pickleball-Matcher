@@ -36,6 +36,7 @@ test("joining a new session without playing does not reset the rating graph", as
     await page.goto(route);
     // Equal provisional teams gain rating according to point-share DUPR: 1000 -> 1014.555, displayed as 3.536.
     await expect(page.locator("header").first()).toContainText("3.536");
+    await page.getByTestId("profile-tab-insights").click();
     const lastPoint = page.getByTestId("rating-point-1");
     await expect(lastPoint).toHaveAttribute("aria-label", /^Rating 3\.536 on /);
     // Hovering shows the tooltip; moving away hides it

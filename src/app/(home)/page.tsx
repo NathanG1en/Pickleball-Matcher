@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { HomePickleball } from "@/components/home/home-pickleball";
 import { BouncingPickleballLoader } from "@/components/ui/bouncing-pickleball-loader";
 import { Skeleton, SkeletonCard } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
+import { MobileScrollHeader } from "@/components/ui/mobile-scroll-header";
 import { HomeRecapCard } from "@/components/home/home-recap-card";
 import { HomeRecapPortal } from "@/components/home/home-recap-portal";
 import {
@@ -28,9 +28,12 @@ import {
 } from "@/lib/polls/active";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import type { PlayerAccountRecord } from "@/lib/domain/types";
-import { hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
+import { hasOpenedRecapYear, hasSeenRecapYear } from "@/lib/preferences/ui-preferences";
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { ChevronRightIcon, UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
+import { RellyMascot } from "@/components/ui/relly-mascot";
+import { getFallbackHeroPrompt, type HeroPrompt } from "@/lib/home/hero-prompt";
+import { loadHomeHeroPrompt } from "@/app/(home)/load-home-hero-prompt";
 
 
 async function getGuestGroups(): Promise<Record<string, string>> {
@@ -82,10 +85,10 @@ async function loadHomeGroups(
         name,
         liveSession: active
           ? {
-              id: active.id,
-              roundNumber: active.currentRoundNumber,
-              type: active.type === "open_play" ? "open_play" : "regular",
-            }
+            id: active.id,
+            roundNumber: active.currentRoundNumber,
+            type: active.type === "open_play" ? "open_play" : "regular",
+          }
           : null,
       };
     }),
@@ -197,6 +200,36 @@ function HomeGroupsSkeleton() {
   );
 }
 
+async function HomeHeroPromptText({
+  promptPromise,
+}: {
+  promptPromise: Promise<HeroPrompt>;
+}) {
+  const prompt = await promptPromise;
+  return (
+    <p
+      data-testid="home-hero-prompt"
+      className="text-sm sm:text-base font-bold text-neutral-700 text-balance max-w-md mx-auto min-h-[1.25rem]"
+    >
+      {prompt.prefix ? (
+        <span className="text-black font-extrabold">{prompt.prefix} </span>
+      ) : null}
+      {prompt.text}
+    </p>
+  );
+}
+
+function HomeHeroPromptFallback() {
+  return (
+    <p
+      aria-hidden="true"
+      className="text-sm sm:text-base font-bold text-neutral-700 min-h-[1.25rem]"
+    >
+      &nbsp;
+    </p>
+  );
+}
+
 async function HomeContent({
   searchParams,
 }: {
@@ -215,76 +248,76 @@ async function HomeContent({
     // Fallback in non-db environments
   }
 
-  // When not signed in: show ONLY the welcome hero and sign in / create account options
-  const heroHeader = (
-    <>
-      {/* Distinctive Barlow Condensed Display Heading */}
-      <div className="space-y-1.5 sm:space-y-2">
-        <h1
-          id="home-title"
-          className="font-display text-[2.5rem] sm:text-5xl lg:text-6xl font-black text-black tracking-tight leading-[0.92] uppercase max-w-2xl mx-auto"
-        >
-          FAIR ROUNDS.
-          <br />
-          <span className="inline-block mt-1.5 sm:mt-2 bg-accent text-black px-3.5 sm:px-4 py-0.5 sm:py-1 border-2 border-black rounded-xl -rotate-1">
-            FRESH PARTNERS.
-          </span>
-        </h1>
-        <p className="text-base sm:text-base text-neutral-800 font-medium leading-relaxed max-w-sm mx-auto pt-1">
-          Fair sit-outs, varied partners, balanced games.
-        </p>
-      </div>
-
-      {/* Interactive Pickleball Divider */}
-      <div className="flex items-center justify-center gap-3 py-1 w-full max-w-xs sm:max-w-lg lg:max-w-xl mx-auto">
-        <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-        <HomePickleball />
-        <div className="h-0.5 flex-1 bg-black/20 rounded-full" aria-hidden="true" />
-      </div>
-    </>
-  );
-
   if (!playerAccount) {
     return (
-      <main className="flex-1 w-full flex flex-col justify-center px-4 py-6 sm:py-12 max-w-2xl mx-auto">
-        {/* Welcome / Hero Section with combined Sign In & Registration actions */}
-        <section
-          className="text-center space-y-4 sm:space-y-6 rounded-3xl border-2 border-black bg-surface p-5 pb-7 sm:p-8 sm:pb-10"
-          aria-labelledby="home-title"
-        >
-          {heroHeader}
-
-          {/* Combined Sign In & Create Account Actions */}
-          <div className="pt-2 max-w-md mx-auto space-y-3">
-            <Link
-              href="/player-login"
-              className={buttonVariants({
-                variant: "primary",
-                size: "lg",
-                className: "w-full rounded-2xl font-bold",
-              })}
-            >
-              Sign In to Play →
-            </Link>
-            <Link
-              href="/player-signup"
-              className={buttonVariants({
-                variant: "secondary",
-                size: "md",
-                className: "w-full rounded-2xl font-bold",
-              })}
-            >
-              Create an Account
-            </Link>
+      <main
+        data-fill-screen
+        className="flex-1 w-full min-h-[100svh] flex flex-col justify-between lg:justify-center px-6 py-10 sm:py-14 max-w-md lg:max-w-5xl mx-auto"
+      >
+        <div className="my-auto w-full flex flex-1 lg:flex-none flex-col justify-between lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
+          {/* Left column on desktop: Giant clickable Relly */}
+          <div className="my-auto flex items-center justify-center py-4 lg:py-0">
+            <RellyMascot
+              pose="wave"
+              size="xl"
+              alt="Relly"
+              idleLoopSegment={[45, 96]}
+              className="mx-auto lg:w-80 lg:h-80 xl:w-96 xl:h-96"
+            />
           </div>
-        </section>
+
+          {/* Right column on desktop: Wordmark + Tagline + Sign In / Create Account */}
+          <section
+            className="w-full max-w-sm mx-auto flex flex-col items-center text-center space-y-6 pt-2 lg:pt-0"
+            aria-labelledby="home-title"
+          >
+            <div className="space-y-2">
+              <h1
+                id="home-title"
+                className="relly-wordmark text-5xl sm:text-6xl text-black leading-none"
+              >
+                relly
+              </h1>
+              <p className="text-base sm:text-lg font-bold text-neutral-700">
+                Fair rounds. Fresh partners.
+              </p>
+            </div>
+
+            <div className="w-full space-y-3">
+              <Link
+                href="/player-login"
+                className={buttonVariants({
+                  variant: "primary",
+                  size: "lg",
+                  className: "w-full rounded-2xl font-bold",
+                })}
+              >
+                Sign In to Play →
+              </Link>
+              <Link
+                href="/player-signup"
+                className={buttonVariants({
+                  variant: "secondary",
+                  size: "md",
+                  className: "w-full rounded-2xl font-bold",
+                })}
+              >
+                Create an Account
+              </Link>
+            </div>
+          </section>
+        </div>
       </main>
     );
   }
 
+  const now = defaultDependencies.now();
   const homeGroupsPromise: Promise<HomeGroupSummary[]> = repo
     ? loadHomeGroups(repo, playerAccount.id, undefined).catch(() => [])
     : Promise.resolve([]);
+  const heroPromptPromise: Promise<HeroPrompt> = repo
+    ? loadHomeHeroPrompt(repo, playerAccount.id, now)
+    : Promise.resolve(getFallbackHeroPrompt(playerAccount.id, now));
 
   const recapAvailable = canViewRecap(playerAccount.username);
   const showRecapPortal =
@@ -303,41 +336,63 @@ async function HomeContent({
       {/* Recovery Email Prompt for Users without a connected or verified email */}
 
       {/* 3. Hero Section: Refined brand introduction with compact profile footer */}
-      <section
-        className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-surface p-5 sm:p-7"
-        aria-labelledby="home-title"
+      <MobileScrollHeader
+        align="left"
+        leading={<RellyMascot pose="peek" size="xs" hideExclamation playbackMode="hover" />}
+        title={<span className="relly-wordmark">relly</span>}
       >
-        {heroHeader}
-
-        {/* Subtle, horizontally aligned profile footer row */}
-        <div
-          aria-label="Account status"
-          className="pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-3.5 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
+        <section
+          className="text-center space-y-4 sm:space-y-5 rounded-3xl border-2 border-black bg-surface p-5 sm:p-7"
+          aria-labelledby="home-title"
         >
-          <div className="flex items-center gap-2.5 text-left min-w-[120px] flex-1">
-            <span className="w-8 h-8 rounded-full bg-accent border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shrink-0">
-              {playerAccount.username.charAt(0).toUpperCase()}
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs sm:text-xs font-bold text-neutral-600 leading-none">
-                Playing as
-              </p>
-              <p className="text-sm sm:text-base font-bold text-black leading-tight mt-0.5 truncate">
-                @{playerAccount.username}
-              </p>
-            </div>
+          <div className="space-y-1">
+            <RellyMascot
+              pose="wave"
+              size="lg"
+              alt="Relly"
+              idleLoopSegment={[45, 96]}
+              className="mx-auto"
+            />
+            <h1 id="home-title" className="sr-only">
+              Relly
+            </h1>
+            <Suspense fallback={<HomeHeroPromptFallback />}>
+              <HomeHeroPromptText promptPromise={heroPromptPromise} />
+            </Suspense>
           </div>
-          <Link
-            href="/players"
-            className="inline-flex items-center justify-center text-center leading-tight px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0 cursor-pointer"
+
+          {/* Subtle, horizontally aligned profile footer row */}
+          <div
+            aria-label="Account status"
+            className="pt-1.5 sm:pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-3.5 sm:gap-4 w-full max-w-3xl mx-auto px-1 sm:px-2"
           >
-            View Profile →
-          </Link>
-        </div>
-      </section>
+            <div className="flex items-center gap-2.5 text-left min-w-[120px] flex-1">
+              <span className="w-8 h-8 rounded-full bg-accent border-2 border-black flex items-center justify-center font-display font-black text-sm text-black shrink-0">
+                {playerAccount.username.charAt(0).toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-xs font-bold text-neutral-600 leading-none">
+                  Playing as
+                </p>
+                <p className="text-sm sm:text-base font-bold text-black leading-tight mt-0.5 truncate">
+                  @{playerAccount.username}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/players"
+              className="inline-flex items-center justify-center text-center leading-tight px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black font-bold text-sm sm:text-sm border-2 border-black shadow-[2.5px_2.5px_0px_0px_#000] hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] shrink-0 cursor-pointer"
+            >
+              View Profile →
+            </Link>
+          </div>
+        </section>
+      </MobileScrollHeader>
 
       {/* 4. Pickleball Recap Entry Card */}
-      {recapAvailable && <HomeRecapCard year={RECAP_YEAR} />}
+      {recapAvailable && (
+        <HomeRecapCard year={RECAP_YEAR} opened={hasOpenedRecapYear(playerAccount.uiPreferences, RECAP_YEAR)} />
+      )}
 
       {/* 5. Your Groups Section */}
       <Suspense fallback={<HomeGroupsSkeleton />}>

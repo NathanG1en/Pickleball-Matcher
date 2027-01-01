@@ -520,7 +520,9 @@ test.describe("Permissions and Security Workflow", () => {
     await expect(page.locator("h1")).toContainText(publicUser.name);
     await expect(page.getByText(`@${publicUser.username}`, { exact: true })).toBeVisible();
     await expect(page.getByText("Everyone", { exact: true })).toBeVisible();
+    await page.getByTestId("profile-tab-insights").click();
     await expect(page.getByRole("heading", { name: "Rating over time" })).toBeVisible();
+    await page.getByTestId("profile-tab-activity").click();
     await expect(page.getByRole("heading", { name: "Past Sessions" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Go to session" })).not.toBeVisible();
     await expect(page.getByText("This Profile is Private")).not.toBeVisible();
@@ -591,7 +593,7 @@ test("home lists only groups the player has joined, not ones they only looked at
   // Go to homepage: a group the player only looked at must NOT be listed
   await playerPage.goto("/");
   await dismissHomeRecapPortal(playerPage);
-  await expect(playerPage.getByRole("heading", { name: /FAIR ROUNDS/ })).toBeVisible();
+  await expect(playerPage.getByRole("heading", { name: "Relly" })).toBeVisible();
   await expect(playerPage.getByText(groupName)).not.toBeVisible();
   await expect(playerPage.getByRole("heading", { name: "Your groups" })).not.toBeVisible();
 

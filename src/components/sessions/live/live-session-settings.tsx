@@ -1,6 +1,7 @@
 "use client";
 
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
+import { AddPlayerSheet } from "@/components/players/add-player-sheet";
 import { SessionAttendanceTab } from "@/components/sessions/settings/session-attendance-tab";
 import { SessionCourtsTab } from "@/components/sessions/settings/session-courts-tab";
 import { SessionPartnersTab } from "@/components/sessions/settings/session-partners-tab";
@@ -57,99 +58,107 @@ export function LiveSessionSettings({
   onSessionUpdated: (updated: SessionRecord) => Promise<void>;
 }) {
   const { tab } = settings;
-  const { guest } = attendanceEditor;
+  const { addSheet } = attendanceEditor;
   return (
-    <SessionSettingsModal
-      tab={tab}
-      canManage={canManage}
-      isPending={isPending}
-      dialogRef={settings.dialogRef}
-      presentCount={presentCount}
-      courtCount={settings.courtCount}
-      configCapacity={settings.configCapacity}
-      configSitting={settings.configSitting}
-      isOverCapacity={settings.isOverCapacity}
-      hasDirtyCourtConfig={settings.hasDirtyCourtConfig}
-      onTabChange={settings.setTab}
-      onClose={settings.close}
-      onSaveCourtConfig={settings.saveEditedCourts}
-    >
-      {tab === "attendance" && (
-        <SessionAttendanceTab
+    <>
+      <SessionSettingsModal
+        tab={tab}
+        canManage={canManage}
+        isPending={isPending}
+        dialogRef={settings.dialogRef}
+        presentCount={presentCount}
+        courtCount={settings.courtCount}
+        configCapacity={settings.configCapacity}
+        configSitting={settings.configSitting}
+        isOverCapacity={settings.isOverCapacity}
+        hasDirtyCourtConfig={settings.hasDirtyCourtConfig}
+        onTabChange={settings.setTab}
+        onClose={settings.close}
+        onSaveCourtConfig={settings.saveEditedCourts}
+      >
+        {tab === "attendance" && (
+          <SessionAttendanceTab
+            groupId={groupId}
+            canManage={canManage}
+            isPending={isPending}
+            isCourtConfigPending={isCourtConfigPending}
+            attendance={attendance}
+            pinnedPlayerIds={pinnedPlayerIds}
+            searchQuery={attendanceEditor.searchQuery}
+            displayedPlayers={attendanceEditor.displayedPlayers}
+            presentPlayers={attendanceEditor.presentPlayers}
+            absentPlayers={attendanceEditor.absentPlayers}
+            isPresentNow={attendanceEditor.isPresentNow}
+            onSearchQueryChange={attendanceEditor.setSearchQuery}
+            onToggleAttendance={attendanceEditor.toggleAttendance}
+            onOpenAddSheet={addSheet.open}
+            showRebalancePrompt={settings.shouldShowRebalancePrompt}
+            isOverCapacity={settings.isOverCapacity}
+            presentCount={presentCount}
+            courtCount={settings.courtCount}
+            choices={settings.rebalanceChoices}
+            isChoiceCurrent={settings.isChoiceCurrent}
+            onApplyChoice={settings.applyChoice}
+            onDismissRebalancePrompt={settings.dismissRebalancePrompt}
+          />
+        )}
+        {tab === "court_config" && canManage && (
+          <SessionCourtsTab
+            isPending={isPending}
+            isCourtConfigPending={isCourtConfigPending}
+            presentCount={presentCount}
+            courtCount={settings.courtCount}
+            courtPlayerCounts={settings.courtPlayerCounts}
+            choices={settings.rebalanceChoices}
+            isChoiceCurrent={settings.isChoiceCurrent}
+            onApplyChoice={settings.applyChoice}
+            onDecrease={settings.decreaseCourts}
+            onIncrease={settings.increaseCourts}
+            onCourtSizeChange={settings.resizeCourt}
+          />
+        )}
+        {tab === "preferences" && canManage && (
+          <SessionPreferencesTab
+            confirmMatchups={preferences.confirmMatchups}
+            showFirstServer={preferences.showFirstServer}
+            skipManualEditPrompts={preferences.skipManualEditPrompts}
+            onConfirmMatchupsChange={preferences.setConfirmMatchups}
+            onShowFirstServerChange={preferences.setShowFirstServer}
+            onManualEditPromptsChange={preferences.setManualEditPrompts}
+          />
+        )}
+        {(tab === "partners" || tab === "stay_together") && (
+          <SessionPartnersTab
+            groupId={groupId}
+            session={session}
+            players={players}
+            attendance={attendance}
+            currentViewerPlayerId={currentViewerPlayerId}
+            canManage={canManage}
+            partnerRequests={partnerRequests}
+            isPending={isPending}
+            isActionPending={isActionPending}
+            onSavePairs={onSavePairs}
+            onBusyChange={onBusyChange}
+            onSessionUpdated={onSessionUpdated}
+          />
+        )}
+      </SessionSettingsModal>
+
+      {canManage && (
+        <AddPlayerSheet
+          isOpen={addSheet.isOpen}
+          onClose={addSheet.close}
           groupId={groupId}
-          canManage={canManage}
-          isPending={isPending}
-          isCourtConfigPending={isCourtConfigPending}
-          attendance={attendance}
-          pinnedPlayerIds={pinnedPlayerIds}
-          searchQuery={attendanceEditor.searchQuery}
-          displayedPlayers={attendanceEditor.displayedPlayers}
-          presentPlayers={attendanceEditor.presentPlayers}
-          absentPlayers={attendanceEditor.absentPlayers}
-          isPresentNow={attendanceEditor.isPresentNow}
-          onSearchQueryChange={attendanceEditor.setSearchQuery}
-          onToggleAttendance={attendanceEditor.toggleAttendance}
-          isAddGuestOpen={guest.isOpen}
-          onAddGuestOpenChange={guest.setIsOpen}
-          guestName={guest.name}
-          guestGender={guest.gender}
-          guestRating={guest.rating}
-          onGuestNameChange={guest.setName}
-          onGuestGenderChange={guest.setGender}
-          onGuestRatingChange={guest.setRating}
-          onAddGuest={guest.add}
-          isAddingGuest={guest.isAdding}
-          showRebalancePrompt={settings.shouldShowRebalancePrompt}
-          isOverCapacity={settings.isOverCapacity}
-          presentCount={presentCount}
-          courtCount={settings.courtCount}
-          choices={settings.rebalanceChoices}
-          isChoiceCurrent={settings.isChoiceCurrent}
-          onApplyChoice={settings.applyChoice}
-          onDismissRebalancePrompt={settings.dismissRebalancePrompt}
+          mode="session"
+          canManageAccounts={true}
+          initialAddMode={addSheet.mode}
+          initialSearchUsername={addSheet.initialSearch}
+          onAddAccount={addSheet.addAccount}
+          onAddSharedGuest={addSheet.addSharedGuest}
+          onAddGuest={addSheet.addGuest}
         />
       )}
-      {tab === "court_config" && canManage && (
-        <SessionCourtsTab
-          isPending={isPending}
-          isCourtConfigPending={isCourtConfigPending}
-          presentCount={presentCount}
-          courtCount={settings.courtCount}
-          courtPlayerCounts={settings.courtPlayerCounts}
-          choices={settings.rebalanceChoices}
-          isChoiceCurrent={settings.isChoiceCurrent}
-          onApplyChoice={settings.applyChoice}
-          onDecrease={settings.decreaseCourts}
-          onIncrease={settings.increaseCourts}
-          onCourtSizeChange={settings.resizeCourt}
-        />
-      )}
-      {tab === "preferences" && canManage && (
-        <SessionPreferencesTab
-          confirmMatchups={preferences.confirmMatchups}
-          showFirstServer={preferences.showFirstServer}
-          skipManualEditPrompts={preferences.skipManualEditPrompts}
-          onConfirmMatchupsChange={preferences.setConfirmMatchups}
-          onShowFirstServerChange={preferences.setShowFirstServer}
-          onManualEditPromptsChange={preferences.setManualEditPrompts}
-        />
-      )}
-      {(tab === "partners" || tab === "stay_together") && (
-        <SessionPartnersTab
-          groupId={groupId}
-          session={session}
-          players={players}
-          attendance={attendance}
-          currentViewerPlayerId={currentViewerPlayerId}
-          canManage={canManage}
-          partnerRequests={partnerRequests}
-          isPending={isPending}
-          isActionPending={isActionPending}
-          onSavePairs={onSavePairs}
-          onBusyChange={onBusyChange}
-          onSessionUpdated={onSessionUpdated}
-        />
-      )}
-    </SessionSettingsModal>
+    </>
   );
 }

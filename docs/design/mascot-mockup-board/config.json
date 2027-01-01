@@ -1,0 +1,551 @@
+{
+  "title": "Relly Mascot Mockup Board",
+  "storageKey": "relly_mascot_mockup_board_v1",
+  "screenshotsBasePath": "../../screenshots/pages",
+  "mobileScreenshotsBasePath": "../../screenshots/pages/mobile",
+  "screenshotExtension": ".webp",
+  "mascotsBasePath": "../../../public/mascot-svg",
+  "mascotExtension": ".svg",
+  "poses": [
+    "wave",
+    "peek",
+    "hyped",
+    "celebrate",
+    "running",
+    "training",
+    "confused",
+    "tired",
+    "sad",
+    "short"
+  ],
+  "sizePresets": [
+    { "label": "xs", "px": 48 },
+    { "label": "sm", "px": 80 },
+    { "label": "md", "px": 112 },
+    { "label": "lg", "px": 144 },
+    { "label": "xl", "px": 176 }
+  ],
+  "pages": [
+    {
+      "id": "01-home-logged-out",
+      "group": "Landing & Auth",
+      "title": "Home (Logged Out)",
+      "route": "/",
+      "alreadyHasMascot": true,
+      "note": "Already features Relly (wave) in the hero card and nav bar.",
+      "placements": []
+    },
+    {
+      "id": "02-player-login",
+      "group": "Landing & Auth",
+      "title": "Player Login",
+      "route": "/player-login",
+      "alreadyHasMascot": true,
+      "note": "Already features Relly (wave) above Player Sign In.",
+      "placements": []
+    },
+    {
+      "id": "03-player-signup",
+      "group": "Landing & Auth",
+      "title": "Player Sign Up",
+      "route": "/player-signup",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "hyped",
+          "x": 64,
+          "y": 12,
+          "size": 96,
+          "rotate": 6,
+          "flip": false,
+          "note": "Energetic welcome peeking from top-right of signup card"
+        }
+      ]
+    },
+    {
+      "id": "04-forgot-password",
+      "group": "Landing & Auth",
+      "title": "Forgot Password",
+      "route": "/forgot-password",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "confused",
+          "x": 50,
+          "y": 24,
+          "size": 96,
+          "rotate": 0,
+          "flip": false,
+          "note": "Playful confused Relly above Forgot Password heading"
+        }
+      ]
+    },
+    {
+      "id": "05-reset-password",
+      "group": "Landing & Auth",
+      "title": "Reset Password",
+      "route": "/reset-password",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "peek",
+          "x": 62,
+          "y": 23,
+          "size": 84,
+          "rotate": 0,
+          "flip": false,
+          "note": "Peeking over the top-right edge of the reset card"
+        }
+      ]
+    },
+    {
+      "id": "06-verify-email",
+      "group": "Landing & Auth",
+      "title": "Verify Email",
+      "route": "/verify-email",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "wave",
+          "x": 50,
+          "y": 24,
+          "size": 96,
+          "rotate": 0,
+          "flip": false,
+          "note": "Friendly wave while waiting for email verification"
+        }
+      ]
+    },
+    {
+      "id": "33-player-signup-finish",
+      "group": "Landing & Auth",
+      "title": "Finish Google Sign Up",
+      "route": "/player-signup/finish",
+      "alreadyHasMascot": false,
+      "placements": []
+    },
+    {
+      "id": "07-setup",
+      "group": "Home & Players",
+      "title": "Create Group (/setup)",
+      "route": "/setup",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "peek",
+          "x": 37,
+          "y": 25,
+          "size": 88,
+          "rotate": -4,
+          "flip": false,
+          "note": "Relly peeking over the top-left of the Create Group card"
+        }
+      ]
+    },
+    {
+      "id": "08-home-logged-in",
+      "group": "Home & Players",
+      "title": "Home (Logged In)",
+      "route": "/",
+      "alreadyHasMascot": true,
+      "note": "Already features Relly (peek) on top of the 2026 Recap banner.",
+      "placements": []
+    },
+    {
+      "id": "09-players-own-profile",
+      "group": "Home & Players",
+      "title": "Own Profile",
+      "route": "/players",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "peek",
+          "x": 84,
+          "y": 17,
+          "size": 80,
+          "rotate": 0,
+          "flip": false,
+          "note": "Subtle peek on top-right corner of the profile stats card"
+        }
+      ]
+    },
+    {
+      "id": "10-players-public-profile",
+      "group": "Home & Players",
+      "title": "Public Player Profile",
+      "route": "/players/[username]",
+      "alreadyHasMascot": false,
+      "placements": []
+    },
+    {
+      "id": "11-players-find",
+      "group": "Home & Players",
+      "title": "Find Players",
+      "route": "/players/find",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "running",
+          "x": 86,
+          "y": 13,
+          "size": 88,
+          "rotate": 0,
+          "flip": true,
+          "note": "Running pose near the search header / empty search state"
+        }
+      ]
+    },
+    {
+      "id": "12-players-groups",
+      "group": "Home & Players",
+      "title": "My Groups",
+      "route": "/players/groups",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "wave",
+          "x": 85,
+          "y": 22,
+          "size": 88,
+          "rotate": 0,
+          "flip": false,
+          "note": "Welcoming Relly on the My Groups header or empty state"
+        }
+      ]
+    },
+    {
+      "id": "13-group-dashboard",
+      "group": "Group & Sessions",
+      "title": "Group Dashboard",
+      "route": "/g/[groupId]",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "peek",
+          "x": 88,
+          "y": 22,
+          "size": 78,
+          "rotate": 0,
+          "flip": false,
+          "note": "Peeking over the top-right of the Roster card"
+        }
+      ]
+    },
+    {
+      "id": "14-group-players",
+      "group": "Group & Sessions",
+      "title": "Group Roster",
+      "route": "/g/[groupId]/players",
+      "alreadyHasMascot": false,
+      "placements": []
+    },
+    {
+      "id": "15-group-join",
+      "group": "Group & Sessions",
+      "title": "Join Group",
+      "route": "/g/[groupId]/join",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "wave",
+          "x": 50,
+          "y": 26,
+          "size": 104,
+          "rotate": 0,
+          "flip": false,
+          "note": "Friendly wave perched right above the Group Invitation card"
+        }
+      ]
+    },
+    {
+      "id": "16-session-new",
+      "group": "Group & Sessions",
+      "title": "New Session",
+      "route": "/g/[groupId]/sessions/new",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "hyped",
+          "x": 45,
+          "y": 27,
+          "size": 84,
+          "rotate": 4,
+          "flip": false,
+          "note": "Hyped Relly on top-right of Normal Session card"
+        },
+        {
+          "id": "p2",
+          "pose": "running",
+          "x": 82,
+          "y": 27,
+          "size": 84,
+          "rotate": -4,
+          "flip": false,
+          "note": "Running Relly on top-right of Open Play card"
+        }
+      ]
+    },
+    {
+      "id": "17-session-active",
+      "group": "Group & Sessions",
+      "title": "Active Session",
+      "route": "/g/[groupId]/sessions/[sessionId]",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "tired",
+          "x": 90,
+          "y": 81,
+          "size": 76,
+          "rotate": 0,
+          "flip": false,
+          "note": "Tired Relly resting in the 'Sitting this round' bar"
+        }
+      ]
+    },
+    {
+      "id": "18-poll-new",
+      "group": "Group & Sessions",
+      "title": "New Court Poll",
+      "route": "/g/[groupId]/polls/new",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "peek",
+          "x": 76,
+          "y": 12,
+          "size": 80,
+          "rotate": 0,
+          "flip": false,
+          "note": "Peeking over the poll form header"
+        }
+      ]
+    },
+    {
+      "id": "19-poll-detail",
+      "group": "Group & Sessions",
+      "title": "Court Poll Detail",
+      "route": "/g/[groupId]/polls/[pollId]",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "hyped",
+          "x": 80,
+          "y": 17,
+          "size": 80,
+          "rotate": 6,
+          "flip": false,
+          "note": "Hyped Relly beside the active court poll header"
+        }
+      ]
+    },
+    {
+      "id": "20-tournament-new",
+      "group": "Group & Sessions",
+      "title": "New Tournament",
+      "route": "/g/[groupId]/tournaments/new",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "hyped",
+          "x": 76,
+          "y": 14,
+          "size": 88,
+          "rotate": 5,
+          "flip": false,
+          "note": "Hyped Relly kicking off tournament setup"
+        }
+      ]
+    },
+    {
+      "id": "21-tournament-detail",
+      "group": "Group & Sessions",
+      "title": "Tournament Bracket",
+      "route": "/g/[groupId]/tournaments/[tournamentId]",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "celebrate",
+          "x": 64,
+          "y": 84,
+          "size": 112,
+          "rotate": 0,
+          "flip": false,
+          "note": "Celebratory Relly next to the Finals / Championship match"
+        }
+      ]
+    },
+    {
+      "id": "22-group-training-plan-new",
+      "group": "Group & Sessions",
+      "title": "New Group Training Plan",
+      "route": "/g/[groupId]/training/plan/new",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "training",
+          "x": 77,
+          "y": 14,
+          "size": 92,
+          "rotate": 0,
+          "flip": false,
+          "note": "Training pose in the training plan creator header"
+        }
+      ]
+    },
+    {
+      "id": "23-training-hub",
+      "group": "Training, Guests & Recap",
+      "title": "Training Hub",
+      "route": "/training",
+      "alreadyHasMascot": true,
+      "note": "Already features Relly (training) in the empty weekly drills card.",
+      "placements": []
+    },
+    {
+      "id": "24-training-drill-detail",
+      "group": "Training, Guests & Recap",
+      "title": "Training Drill Detail",
+      "route": "/training/drills/[challengeId]",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "training",
+          "x": 84,
+          "y": 16,
+          "size": 88,
+          "rotate": 0,
+          "flip": false,
+          "note": "Training Relly alongside drill header or empty attempts card"
+        }
+      ]
+    },
+    {
+      "id": "25-training-plan-new",
+      "group": "Training, Guests & Recap",
+      "title": "New Personal Training Plan",
+      "route": "/training/plan/new",
+      "alreadyHasMascot": true,
+      "note": "Redirects to /training.",
+      "placements": []
+    },
+    {
+      "id": "26-guest-profile",
+      "group": "Training, Guests & Recap",
+      "title": "Guest Profile",
+      "route": "/guests/[shareToken]",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "peek",
+          "x": 76,
+          "y": 14,
+          "size": 80,
+          "rotate": 0,
+          "flip": false,
+          "note": "Peeking over the guest claim banner"
+        }
+      ]
+    },
+    {
+      "id": "27-guest-claim",
+      "group": "Training, Guests & Recap",
+      "title": "Claim Guest Profile",
+      "route": "/guests/[shareToken]/claim",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "wave",
+          "x": 37,
+          "y": 24,
+          "size": 88,
+          "rotate": -6,
+          "flip": false,
+          "note": "Welcoming Relly peeking over the Claim Profile card"
+        }
+      ]
+    },
+    {
+      "id": "28-recap",
+      "group": "Training, Guests & Recap",
+      "title": "Player Recap",
+      "route": "/recap",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "celebrate",
+          "x": 50,
+          "y": 20,
+          "size": 112,
+          "rotate": 0,
+          "flip": false,
+          "note": "Celebrating Relly on the recap cover / empty recap state"
+        }
+      ]
+    },
+    {
+      "id": "29-recap-design-preview",
+      "group": "Training, Guests & Recap",
+      "title": "Recap Design Preview",
+      "route": "/recap-design-preview",
+      "alreadyHasMascot": false,
+      "placements": []
+    },
+    {
+      "id": "30-connect-sign-in",
+      "group": "MCP & Dev",
+      "title": "Connect Sign In (MCP)",
+      "route": "/connect/sign-in",
+      "alreadyHasMascot": false,
+      "placements": [
+        {
+          "id": "p1",
+          "pose": "confused",
+          "x": 50,
+          "y": 34,
+          "size": 112,
+          "rotate": 0,
+          "flip": false,
+          "note": "Great reference for 404 page: confused Relly above 404 message"
+        }
+      ]
+    },
+    {
+      "id": "31-connect-approve",
+      "group": "MCP & Dev",
+      "title": "Connect Approve (MCP)",
+      "route": "/connect/approve",
+      "alreadyHasMascot": false,
+      "placements": []
+    },
+    {
+      "id": "32-neon-auth-test",
+      "group": "MCP & Dev",
+      "title": "Neon Auth Test (Dev)",
+      "route": "/neon-auth-test",
+      "alreadyHasMascot": false,
+      "placements": []
+    }
+  ]
+}

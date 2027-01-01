@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { resendVerificationEmailAction, verifyEmailAction } from "@/app/actions/player-account";
 import { Alert, Button, FormField, Input, OtpInput, isCompleteOtp } from "@/components/ui";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 
 const headingClass = "mb-2 px-8 font-display text-2xl sm:text-3xl font-black uppercase text-black";
 
@@ -74,12 +75,7 @@ export function VerifyEmailView({
   if (verifiedEmail) {
     return (
       <div className="space-y-4">
-        <div
-          aria-hidden="true"
-          className="verify-success-badge mx-auto flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-black bg-accent text-3xl font-black text-black"
-        >
-          ✓
-        </div>
+        <RellyMascot pose="celebrate" size="lg" className="mx-auto" />
         <div role="status">
           <h1 className={headingClass}>Email verified!</h1>
           <p className="text-sm font-bold text-neutral-700">

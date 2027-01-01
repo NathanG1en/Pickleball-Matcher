@@ -1,14 +1,14 @@
 # Home — `/`
 
-The home page provides a modern, editorial neo-brutalist entry point to the Pickleball Matchmaker application, getting players back to their groups and running sessions quickly. Static section containers (**Live Now**, the hero card, and **Your groups**) use crisp black borders without offset drop shadows, reserving drop shadows for clickable controls and action cards.
+The home page provides a modern, editorial neo-brutalist entry point to **Relly**, getting players back to their groups and running sessions quickly. When signed out, `/` renders a full-screen Duolingo-style welcome directly on the canvas: on mobile, clickable waving **Relly**, the **Relly** wordmark, and **Fair rounds. Fresh partners.** sit centered above bottom-anchored **Sign In to Play →** / **Create an Account** buttons; on desktop (`lg:`), it splits into a 2-column layout with an oversized clickable **Relly** filling the left side and the **Relly** wordmark, **Fair rounds. Fresh partners.** tagline, and auth actions stacked on the right. When signed in, the hero card centers clickable **Relly** and a personalized encouraging prompt (such as an approaching game milestone, monthly partner count, win streak, comeback nudge, or playful pickleball tip) above the `Playing as @username` + **View Profile →** bar. Static section containers (**Live Now**, the hero card, and **Your groups**) use crisp black borders without offset drop shadows, reserving drop shadows for clickable controls and action cards.
 
 ## Responsive Navigation System
 
 The application features an Instagram-inspired responsive navigation system shared across the platform:
 
 - **Top Navigation Bar:**
-  - **Desktop (`md` and up):** Compact editorial neo-brutalist header (`h-16`) with branding on the left, quick navigation pill links (**Home**, **Groups**, **Players**, **Training**) in the center when signed in, and player profile avatar with account dropdown (or **Sign In**) on the right.
-  - **Mobile (`md:hidden`):** Sticky compact branding header (`h-13`) displaying the Pickleball Matchmaker branding. It contains **no profile option** in the header, keeping the mobile top clean; profile access is instead handled directly via the persistent mobile bottom navigation bar.
+  - **Desktop (`md` and up):** Compact editorial neo-brutalist header (`h-16`) with peeking **Relly** without an exclamation mark (hover replays the peek) and wordmark on the left, quick navigation pill links (**Home**, **Groups**, **Players**, **Training**) in the center when signed in, and player profile avatar with account dropdown (or **Sign In**) on the right.
+  - **Mobile (`< md`):** No static top bar on initial load (`hidden md:block`) to maximize vertical screen space; standalone PWA mode applies top safe-area padding (`env(safe-area-inset-top)`) directly to the main container. Once a page's inline header or hero scrolls out of view, a slim (`48px` + safe-area) cream contextual header (`MobileScrollHeader`) glides in at the top with screen-specific context and tap-to-top scrolling (on Home: peeking **Relly** without an exclamation mark + wordmark, plus **Sign In** when signed out).
 - **Mobile (Fixed Bottom Navigation Bar):**
   - Persistent bottom bar with five core destinations for signed-in players:
     1. **Home** (`/`)
@@ -29,7 +29,7 @@ The application features an Instagram-inspired responsive navigation system shar
   - Clicking the **currently active** tab button again resets that tab back to its root page (e.g., `/players/groups`, `/players/find`, `/training`, or `/players`).
 - **Instant Navigation & Loading Skeletons:**
   - The root layout streams the top header bar immediately while the player account loads in parallel (`Suspense`), reserving mobile bottom-bar space via CSS so nothing shifts on arrival.
-  - On cold load of `/`, a pure-CSS bouncing pickleball loading screen (`Warming up…`, compositor-only `transform`/`opacity`) displays immediately while the player session loads; it stays static when `prefers-reduced-motion: reduce` is enabled.
+  - On cold load of `/`, a pure-CSS bouncing **Relly** (`running`) loading screen (`Warming up…`, compositor-only `transform`/`opacity`) displays immediately while the player session loads; it stays static when `prefers-reduced-motion: reduce` is enabled.
   - Once signed in, the hero, Recap entry card, and main action cards render immediately while **Live Now**, **Court Polls**, and **Your groups** stream independently in `<Suspense>` boundaries.
   - In production, the service worker (`/sw.js`) registers automatically and caches immutable static assets (`/_next/static/*`) and app icons cache-first so repeat cold PWA launches avoid redundant asset downloads. HTML navigations, API routes, server actions, and RSC payloads always hit the network.
   - Navigating between routes transitions immediately into a route-matched loading skeleton (`loading.tsx`) while server data loads, rather than waiting on the previous screen.
@@ -52,14 +52,16 @@ Directly below **Live Now**, when the signed-in viewer has any active (non-expir
 
 ## Hero
 
+The signed-out hero displays the lowercase **relly** wordmark in Plus Jakarta Sans ExtraBold above the tagline. The desktop header and mobile scroll header use the same wordmark.
+
 The hero section introduces the application's core identity with balanced, refined proportions that do not dominate the initial viewport:
 
-- **Headlines:** "FAIR ROUNDS. FRESH PARTNERS." rendered in bold Barlow Condensed display typography, scaled to `text-[2.5rem]` on mobile and `text-6xl` on desktop, accented with a selective neon lime badge highlight.
-- **Tagline:** "Fair sit-outs, varied partners, balanced games.", styled at `text-base` font size.
+- **Signed-In Encouraging Prompt:** Replaces the signed-out tagline with a personalized line streamed inside `<Suspense>` so the hero card renders immediately without layout shift. Prioritizes approaching game milestones (e.g. `Milestone: 1 match away from your 50th game!`) and recently reached milestones, then rotates deterministically each day across relevant personal activity prompts (new partners this month, active win streaks, weekly momentum, comeback nudges) and evergreen pickleball tips (`Ready to dink?`, `Don't forget to hydrate between rounds.`).
+- **Signed-Out Tagline:** "Fair rounds. Fresh partners." beneath the lowercase **relly** wordmark.
 - **Interactive Court Divider:** The centered decorative bouncing pickleball divider (horizontal lines with the interactive pickleball button) sits below the subtitle, extending wider across desktop viewports (`max-w-xl`).
 - **Hero Footer / Contextual Actions:**
   - **Signed In:** Features a horizontally spread profile footer row beneath the divider spanning across the card with a neon-lime initial avatar and "PLAYING AS" @username on the left, and a distinct neon-lime "View Profile →" button on the right.
-  - **Signed Out:** Integrates the **Sign In to Play →** and **Create an Account** actions within the card.
+  - **Signed Out:** Welcomes visitors with the waving **Relly** mascot above the headline and integrates the **Sign In to Play →** and **Create an Account** actions within the card.
 
 ## Pickleball Recap Portal & Access
 
@@ -70,7 +72,7 @@ For signed-in players (see [recap.md](recap.md)):
   - **Go to Home** (or clicking outside the portal / pressing `Escape`): Marks the recap year as seen and dismisses the portal directly back to the visible home screen.
   - Under `prefers-reduced-motion: reduce`, the portal displays immediately in its settled pose without motion.
   - In development, visiting `/?recapPortal=1` replays the portal animation without persisting seen state.
-- **Persistent home access**: Once the recap has been opened or dismissed, the normal home screen displays a lime **Your 2026 Recap** entry card below the hero linking to `/recap?from=home`, alongside the player profile entry card on `/players`.
+- **Persistent home access**: Once the recap has been opened or dismissed, the normal home screen displays a lime **Your 2026 Recap** entry card below the hero linking to `/recap?from=home`. Peeking **Relly** appears without an exclamation mark until the player opens the recap.
 
 ## Main Actions
 
@@ -85,7 +87,7 @@ Three primary action cards provide fast, direct access to core features across b
 - **Signed In:**
   - Active live session status cards (if in progress).
   - **Recovery email banner**: not shown on the home page; it lives on the player's own profile (see [profile.md](profile.md)), so the home page stays focused on playing. On the profile it appears while the player has no verified recovery email. It's one compact strip. With an unverified email it shows a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →** on the right (on a phone, the links and button share a row). With no email it reads **Add a recovery email** with **Add email →** and **Not now**. See [auth.md](auth.md).
-  - Refined hero section containing "FAIR ROUNDS. FRESH PARTNERS.", subtitle, pickleball divider, and the compact profile footer row (**Playing as @username** and **View Profile →**).
+  - Refined hero section containing waving **Relly**, a personalized encouraging prompt, and the compact profile footer row (**Playing as @username** and **View Profile →**).
   - **Your 2026 Recap** entry card (and on first launch when unseen, the home screen slams in the Recap portal first).
   - **Your groups** listing showing all active groups.
   - Three main action cards (**Find Groups**, **Find Players**, and **Create A Group**).

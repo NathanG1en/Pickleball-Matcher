@@ -1,4 +1,4 @@
-# Pickleball Matchmaker
+# Relly
 
 **Fair rounds. Fresh partners. Less time organizing, more time playing.**
 

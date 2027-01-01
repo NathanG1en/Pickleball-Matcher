@@ -425,7 +425,6 @@ export async function joinGroupViaInviteAction(input: unknown): Promise<PlayerAc
     await getPlayerAccountService().joinGroupViaInvite(await requirePlayer(), values.groupId);
     revalidatePath(`/g/${values.groupId}`);
     revalidatePath(`/g/${values.groupId}/join`);
-    revalidatePath(`/g/${values.groupId}/players`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true, data: { groupId: values.groupId } };
@@ -487,7 +486,7 @@ export async function requestPasswordResetAction(
     return {
       ok: true,
       data: {
-        message: "If an account with a recovery email matches that username or email address, we've sent a 6-digit reset code.",
+        message: "If that account has an email, we sent a code.",
         localDevUrl,
       },
     };
@@ -703,8 +702,12 @@ export async function updateUiPreferencesAction(
     fallback: "Unable to update preferences.",
   }, async (data) => {
     const updated = await getPlayerAccountService().updateUiPreferences(await getActivePlayerAccountId(), data);
-    if (data.markRecapYearSeen !== undefined) {
+    if (data.markRecapYearSeen !== undefined || data.markRecapYearOpened !== undefined) {
       revalidatePath("/");
+    }
+    if (data.markRecapYearOpened !== undefined) {
+      revalidatePath("/players");
+      revalidatePath("/players/[username]", "page");
     }
     return { ok: true, data: updated };
   });

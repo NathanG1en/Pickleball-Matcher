@@ -8,10 +8,10 @@ import {
   SearchIcon,
   UserIcon,
   TargetIcon,
-  PickleballIcon,
   LogOutIcon,
   InfoIcon,
 } from "@/components/ui/icons";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { dispatchStartOnboardingTour } from "@/lib/onboarding/tutorial-steps";
 import { useState, useRef, useEffect, useSyncExternalStore, useMemo } from "react";
 import { playerLogoutAction } from "@/app/actions/player-account";
@@ -50,6 +50,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
 
   const rememberedPathsJson = useSyncExternalStore(
     subscribeRememberedTabPaths,
@@ -68,9 +69,14 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
   const isPlayersActive = activeTabId === "players";
   const isProfileActive = activeTabId === "profile";
 
+  const isFullscreenAuthPage =
+    pathname === "/player-login" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password";
+
   // Persist the active tab's current subpage (and subtab query params) to sessionStorage
   useEffect(() => {
-    if (!playerAccount || pathname === "/player-login" || !activeTabId) return;
+    if (!playerAccount || isFullscreenAuthPage || !activeTabId) return;
     const syncCurrentPath = () => {
       const currentFullPath = `${window.location.pathname}${window.location.search}`;
       const current = loadRememberedTabPaths();
@@ -84,7 +90,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
     return () => {
       window.removeEventListener(TAB_URL_UPDATED_EVENT, syncCurrentPath);
     };
-  }, [pathname, activeTabId, playerAccount]);
+  }, [pathname, activeTabId, playerAccount, isFullscreenAuthPage]);
 
   // Close dropdown on outside click or escape
   useEffect(() => {
@@ -105,8 +111,45 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
     };
   }, [accountMenuOpen]);
 
-  // Hide navigation entirely on player sign-in page so the card is centered in the full viewport without scrolling
-  if (pathname === "/player-login") {
+  // Keep --mobile-bottom-nav-height synced to the exact rendered height of the mobile bottom nav
+  // so fixed session action bars sit flush above it across browsers, safe areas, and standalone PWA mode.
+  useEffect(() => {
+    const root = document.documentElement;
+    const nav = mobileNavRef.current;
+    if (!nav) {
+      root.style.removeProperty("--mobile-bottom-nav-height");
+      return;
+    }
+
+    const syncNavHeight = () => {
+      const height = nav.getBoundingClientRect().height;
+      if (height > 0) {
+        root.style.setProperty("--mobile-bottom-nav-height", `${height}px`);
+      } else {
+        root.style.removeProperty("--mobile-bottom-nav-height");
+      }
+    };
+
+    syncNavHeight();
+
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", syncNavHeight);
+      return () => {
+        window.removeEventListener("resize", syncNavHeight);
+        root.style.removeProperty("--mobile-bottom-nav-height");
+      };
+    }
+
+    const observer = new ResizeObserver(syncNavHeight);
+    observer.observe(nav);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--mobile-bottom-nav-height");
+    };
+  }, [playerAccount, pathname]);
+
+  // Hide navigation on full-screen auth pages so the form stays centered without vertical overflow
+  if (isFullscreenAuthPage) {
     return null;
   }
 
@@ -117,10 +160,10 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
       tabId === activeTabId
         ? resetTabPath(current, tabId)
         : recordActiveTabPath(
-            current,
-            activeTabId,
-            `${window.location.pathname}${window.location.search}`,
-          );
+          current,
+          activeTabId,
+          `${window.location.pathname}${window.location.search}`,
+        );
     if (next !== current) {
       saveRememberedTabPaths(next);
     }
@@ -143,66 +186,70 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
     icon: typeof HomeIcon;
     active: boolean;
   }> = [
-    {
-      id: "home",
-      label: "Home",
-      href: resolveTabHref("home", activeTabId, rememberedPaths),
-      icon: HomeIcon,
-      active: isHomeActive,
-    },
-    {
-      id: "groups",
-      label: "Groups",
-      href: resolveTabHref("groups", activeTabId, rememberedPaths),
-      icon: UsersIcon,
-      active: isGroupsActive,
-    },
-    {
-      id: "players",
-      label: "Players",
-      href: resolveTabHref("players", activeTabId, rememberedPaths),
-      icon: SearchIcon,
-      active: isPlayersActive,
-    },
-    {
-      id: "training",
-      label: "Training",
-      href: resolveTabHref("training", activeTabId, rememberedPaths),
-      icon: TargetIcon,
-      active: isTrainingActive,
-    },
-    {
-      id: "profile",
-      label: "Profile",
-      href: resolveTabHref("profile", activeTabId, rememberedPaths),
-      icon: UserIcon,
-      active: isProfileActive,
-    },
-  ];
+      {
+        id: "home",
+        label: "Home",
+        href: resolveTabHref("home", activeTabId, rememberedPaths),
+        icon: HomeIcon,
+        active: isHomeActive,
+      },
+      {
+        id: "groups",
+        label: "Groups",
+        href: resolveTabHref("groups", activeTabId, rememberedPaths),
+        icon: UsersIcon,
+        active: isGroupsActive,
+      },
+      {
+        id: "players",
+        label: "Players",
+        href: resolveTabHref("players", activeTabId, rememberedPaths),
+        icon: SearchIcon,
+        active: isPlayersActive,
+      },
+      {
+        id: "training",
+        label: "Training",
+        href: resolveTabHref("training", activeTabId, rememberedPaths),
+        icon: TargetIcon,
+        active: isTrainingActive,
+      },
+      {
+        id: "profile",
+        label: "Profile",
+        href: resolveTabHref("profile", activeTabId, rememberedPaths),
+        icon: UserIcon,
+        active: isProfileActive,
+      },
+    ];
 
   return (
     <>
       {/* =========================================================================
-          TOP NAVIGATION BAR (Desktop & Mobile)
+          TOP NAVIGATION BAR (Desktop only: hidden md:block)
           - Desktop: branding on left, center nav links, right profile/login
-          - Mobile: compact branding header with no profile option (profile is in bottom bar)
+          - Mobile: omitted to save vertical space (navigation lives in the bottom bar)
          ========================================================================= */}
       <nav
         aria-label="Site navigation"
-        className="sticky top-0 left-0 right-0 z-40 bg-surface border-b-2 border-black standalone:pt-[env(safe-area-inset-top,0px)] md:standalone:pt-0"
+        className="hidden md:block sticky top-0 left-0 right-0 z-40 bg-surface border-b-2 border-black"
       >
-        <div className="max-w-6xl mx-auto px-4 md:px-6 h-13 standalone:h-11 md:h-16 md:standalone:h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
           {/* Left: Branding */}
           <IntentPrefetchLink
             href="/"
-            className="flex items-center gap-2 md:gap-2.5 group transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-lg select-none [-webkit-touch-callout:none] touch-manipulation"
-            aria-label="Pickleball Matchmaker Home"
+            className="flex items-center gap-2 group transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-lg select-none [-webkit-touch-callout:none] touch-manipulation"
+            aria-label="Relly Home"
           >
-            <span className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-accent border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_0px_#000] md:shadow-[2px_2px_0px_0px_#000] group-hover:rotate-6 transition-transform">
-              <PickleballIcon className="w-4 h-4 md:w-5 md:h-5 text-black" />
-            </span>
-            <span className="font-display text-lg md:text-xl font-black uppercase tracking-tight text-black group-hover:text-neutral-800">
-              Pickleball Matchmaker
+            <RellyMascot
+              pose="peek"
+              size="xs"
+              hideExclamation
+              playbackMode="hover"
+              className="group-hover:rotate-6 transition-transform"
+            />
+            <span className="relly-wordmark text-2xl text-black group-hover:text-neutral-800">
+              relly
             </span>
           </IntentPrefetchLink>
 
@@ -219,11 +266,10 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   data-tour={`nav-${item.id}`}
                   aria-current={item.active ? "page" : undefined}
                   onClick={() => handleTabClick(item.id)}
-                  className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                    item.active
-                      ? "bg-black text-accent border-2 border-black shadow-[2px_2px_0px_0px_#000]"
-                      : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
-                  }`}
+                  className={`px-4 py-1.5 rounded-xl text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${item.active
+                    ? "bg-black text-accent border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                    : "text-neutral-700 hover:text-black hover:bg-white/80 border-2 border-transparent"
+                    }`}
                 >
                   {item.label}
                 </IntentPrefetchLink>
@@ -241,11 +287,10 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   aria-current={isProfileActive ? "page" : undefined}
                   aria-label={`Profile for @${playerAccount.username}`}
                   onClick={() => handleTabClick("profile")}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                    isProfileActive
-                      ? "bg-black text-accent border-black shadow-[2px_2px_0px_0px_#000]"
-                      : "bg-white hover:bg-neutral-50 text-black border-black shadow-[2px_2px_0px_0px_#000]"
-                  }`}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${isProfileActive
+                    ? "bg-black text-accent border-black shadow-[2px_2px_0px_0px_#000]"
+                    : "bg-white hover:bg-neutral-50 text-black border-black shadow-[2px_2px_0px_0px_#000]"
+                    }`}
                 >
                   <span
                     className={`w-6 h-6 rounded-full ${getAvatarBgClass(
@@ -353,6 +398,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
          ========================================================================= */}
       {Boolean(playerAccount) && (
         <nav
+          ref={mobileNavRef}
           aria-label="Mobile bottom navigation"
           className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface border-t-2 border-black"
           style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom, 0px))" }}
@@ -368,25 +414,22 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
                   aria-label={item.label}
                   aria-current={item.active ? "page" : undefined}
                   onClick={() => handleTabClick(item.id)}
-                  className={`flex flex-col items-center justify-center min-w-0 py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${
-                    item.active
-                      ? "text-black"
-                      : "text-neutral-500 hover:text-black"
-                  }`}
+                  className={`flex flex-col items-center justify-center min-w-0 py-1 standalone:py-1.5 standalone:min-h-[48px] px-1 rounded-xl transition-transform duration-100 active:scale-95 select-none [-webkit-touch-callout:none] touch-manipulation ${item.active
+                    ? "text-black"
+                    : "text-neutral-500 hover:text-black"
+                    }`}
                 >
                   <span
-                    className={`w-9 h-7 standalone:w-11 standalone:h-8 rounded-lg flex items-center justify-center transition-[transform,background-color,box-shadow,border-color,color,opacity] ${
-                      item.active
-                        ? "bg-accent text-black border border-black shadow-[1px_1px_0px_0px_#000]"
-                        : "text-neutral-500"
-                    }`}
+                    className={`w-9 h-7 standalone:w-11 standalone:h-8 rounded-lg flex items-center justify-center transition-[transform,background-color,box-shadow,border-color,color,opacity] ${item.active
+                      ? "bg-accent text-black border border-black shadow-[1px_1px_0px_0px_#000]"
+                      : "text-neutral-500"
+                      }`}
                   >
                     <Icon className="w-4 h-4 standalone:w-[18px] standalone:h-[18px] stroke-[2.2]" />
                   </span>
                   <span
-                    className={`max-w-full truncate text-[11px] mt-0.5 leading-tight ${
-                      item.active ? "font-bold text-black" : "font-medium text-neutral-500"
-                    }`}
+                    className={`max-w-full truncate text-[11px] mt-0.5 leading-tight ${item.active ? "font-bold text-black" : "font-medium text-neutral-500"
+                      }`}
                   >
                     {item.label}
                   </span>

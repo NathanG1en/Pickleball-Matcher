@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Pickleball Matchmaker",
-    short_name: "Pickleball",
+    name: "Relly",
+    short_name: "Relly",
     description: "Fair, varied pickleball round generation for recurring groups.",
     start_url: "/",
     display: "standalone",

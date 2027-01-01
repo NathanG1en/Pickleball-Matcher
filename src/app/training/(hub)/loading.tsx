@@ -8,7 +8,7 @@ export default function TrainingLoading() {
     >
       <div className="flex items-center justify-between gap-3">
         <div className="space-y-2">
-          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-10 sm:h-12 w-48" />
           <Skeleton className="h-4 w-60" />
         </div>
         <Skeleton className="h-10 w-28 rounded-xl" />

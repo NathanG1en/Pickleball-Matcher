@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { formatDupr } from "@/lib/domain/rating-display";
 import { EmptyState, SearchBar } from "@/components/ui";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { FIND_PLAYER_RATING_THRESHOLDS, type FindPlayerSummary } from "@/lib/players/find-player-summary";
 import { FilterIcon, ChevronRightIcon } from "@/components/ui/icons";
 
@@ -66,7 +67,12 @@ export function FindPlayerList({
   }, [players, searchQuery, genderFilter, minRatingFilter]);
 
   if (players.length === 0) {
-    return <EmptyState description="No players match that search." />;
+    return (
+      <EmptyState
+        icon={<RellyMascot pose="confused" size="md" />}
+        description="No players match that search."
+      />
+    );
   }
 
   return (
@@ -185,6 +191,7 @@ export function FindPlayerList({
       {/* Players List or Empty State */}
       {filteredPlayers.length === 0 ? (
         <div className="rounded-2xl border-2 border-black bg-surface p-8 text-center space-y-3">
+          <RellyMascot pose="confused" size="md" className="mx-auto" />
           <p className="font-display text-base sm:text-lg font-black uppercase text-black">
             No players match that search
           </p>

@@ -42,12 +42,23 @@ describe("SessionManagerClient Component", () => {
   beforeEach(() => {
     transitionMock.mockReset().mockImplementation(React.useTransition);
     storageMock.clear();
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(globalThis, "ResizeObserver", {
+      value: MockResizeObserver,
+      writable: true,
+      configurable: true,
+    });
     Object.defineProperty(globalThis, "window", {
       value: {
         addEventListener: () => {},
         removeEventListener: () => {},
         dispatchEvent: () => true,
         localStorage: storageMock,
+        ResizeObserver: MockResizeObserver,
       },
       writable: true,
       configurable: true,
@@ -184,6 +195,8 @@ describe("SessionManagerClient Component", () => {
     expect(html).not.toContain('data-testid="session-signoff"');
     expect(html).not.toContain("Session Settings");
     expect(html).toContain('data-testid="personal-session-summary"');
+    expect(html).toContain('data-relly-pose="celebrate"');
+    expect(html).not.toContain('data-relly-pose="peek"');
     expect(html).toContain("Your Session");
     expect(html).toContain("win");
     expect(html).toContain("losses");
@@ -193,6 +206,22 @@ describe("SessionManagerClient Component", () => {
     expect(html).toContain('data-viewer-highlight="true"');
     expect(html).not.toContain("Games Won");
     expect(html).not.toContain("You won 1 game and lost 0 games.");
+  });
+
+  it("shows peeking Relly on the stat bar for non-participants and confused Relly when empty", () => {
+    const html = renderToStaticMarkup(
+      <SessionManagerClient
+        groupId={groupId}
+        session={completedSession}
+        players={players}
+        startedRounds={[]}
+        initialProposal={null}
+      />
+    );
+    expect(html).not.toContain('data-testid="personal-session-summary"');
+    expect(html).toContain('data-relly-pose="peek"');
+    expect(html).toContain('data-relly-pose="confused"');
+    expect(html).toContain("No rounds played in this session.");
   });
 
   it.each(["active", "empty"] as const)("does not show recap highlights for an %s session", (scenario) => {
@@ -755,11 +784,10 @@ describe("SessionManagerClient Component", () => {
     expect(managerHtml).toContain('data-testid="attendance-not-present-list"');
     expect(managerHtml).toContain('id="tab-preferences"');
 
-    // Manager can add a guest mid-session through attendance tab (collapsible, closed by default)
-    expect(managerHtml).toContain("+ Guest");
-    expect(managerHtml).toContain('data-testid="toggle-session-add-guest"');
-    expect(managerHtml).toContain('aria-expanded="false"');
-    expect(managerHtml).not.toContain('id="session-guest-name"');
+    // Manager can open the shared Add Player or Guest sheet mid-session through attendance tab
+    expect(managerHtml).toContain('data-testid="open-add-player-sheet-button"');
+    expect(managerHtml).toContain('aria-label="Add player or guest"');
+    expect(managerHtml).not.toContain('id="guest-name-input"');
 
     const managerOpenGuestHtml = renderToStaticMarkup(
       <SessionManagerClient
@@ -775,12 +803,12 @@ describe("SessionManagerClient Component", () => {
         initialAddGuestOpen={true}
       />
     );
-    expect(managerOpenGuestHtml).toContain('data-testid="toggle-session-add-guest"');
-    expect(managerOpenGuestHtml).toContain('aria-expanded="true"');
-    expect(managerOpenGuestHtml).toContain('id="session-guest-name"');
+    expect(managerOpenGuestHtml).toContain('data-testid="open-add-player-sheet-button"');
+    expect(managerOpenGuestHtml).toContain("Add Player or Guest");
+    expect(managerOpenGuestHtml).toContain('id="guest-name-input"');
     expect(managerOpenGuestHtml).toContain('aria-label="Guest player name"');
     expect(managerOpenGuestHtml).toContain('placeholder="Guest player name"');
-    expect(managerOpenGuestHtml).toContain('data-testid="session-guest-rating"');
+    expect(managerOpenGuestHtml).toContain('data-testid="guest-rating-slider"');
 
     const nonManagerHtml = renderToStaticMarkup(
       <SessionManagerClient

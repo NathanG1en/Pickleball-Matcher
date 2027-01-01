@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { CompletedSessionEmptyState } from "@/components/sessions/session-summary-parts";
 import type { NumberedGame } from "@/lib/open-play/open-play-games";
 
 /**
@@ -8,6 +9,7 @@ import type { NumberedGame } from "@/lib/open-play/open-play-games";
  * game, as its card or, while it is being edited, its edit form.
  */
 export function GamesPlayedSection({
+  isSessionActive = true,
   completedCount,
   totalCount,
   showFilter,
@@ -16,6 +18,7 @@ export function GamesPlayedSection({
   visibleGames,
   renderGame,
 }: {
+  isSessionActive?: boolean;
   completedCount: number;
   totalCount: number;
   showFilter: boolean;
@@ -68,11 +71,19 @@ export function GamesPlayedSection({
       </div>
 
       {totalCount === 0 ? (
-        <p className="text-xs text-center font-bold text-neutral-600 italic py-2">
-          Record your first game above!
-        </p>
+        isSessionActive ? (
+          <p className="text-xs text-center font-bold text-neutral-600 italic py-2">
+            Record your first game above!
+          </p>
+        ) : (
+          <CompletedSessionEmptyState message="No games played in this session." />
+        )
       ) : visibleGames.length === 0 ? (
-        <p className="text-sm font-bold text-neutral-600">You didn&apos;t play in any games this session.</p>
+        isSessionActive ? (
+          <p className="text-sm font-bold text-neutral-600">You didn&apos;t play in any games this session.</p>
+        ) : (
+          <CompletedSessionEmptyState message="You didn't play in any games this session." />
+        )
       ) : (
         <div className="space-y-2.5" data-testid="open-play-matches-list">
           {visibleGames.map(renderGame)}

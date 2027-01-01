@@ -28,7 +28,7 @@ export function ShareGroupModal({
       description="Invite players to join. Anyone with the link or QR code can join even if the group is private."
       shareUrl={shareUrl}
       shareTitle={`Join ${groupName}`}
-      shareText={`Join our pickleball group "${groupName}" on Pickleball Matcher!`}
+      shareText={`Join our pickleball group "${groupName}" on Relly!`}
       qrCaption="Scan with phone camera to join"
       inputId="share-group-url-input"
       inputAriaLabel="Share group link"

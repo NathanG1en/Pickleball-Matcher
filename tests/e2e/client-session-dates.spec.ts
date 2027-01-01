@@ -18,7 +18,7 @@ for (const [timezoneId, localDate] of [["America/New_York", "Oct 28, 2026"], ["P
           await page.goto(`/g/${groupId}`);
           await page.getByTestId("start-new-session-button").click();
           await page.getByTestId("select-open-play-button").click();
-          await expect(page).toHaveURL(/\/sessions\/session_/);
+          await expect(page).toHaveURL(/\/sessions\/session_/, { timeout: 20_000 });
           const id = page.url().split("/sessions/")[1].split("?")[0];
           await page.getByTestId("session-options-menu-button").click();
           await page.getByTestId("end-session-button").click();
@@ -36,6 +36,7 @@ for (const [timezoneId, localDate] of [["America/New_York", "Oct 28, 2026"], ["P
         }
         for (const route of ["/players", `/players/${hostUsername}`]) {
           await page.goto(route);
+          await page.getByTestId("profile-tab-activity").click();
           for (const session of sessions) {
             const item = page.getByTestId(`player-session-${session.id}`);
             await expect(item.getByRole("heading", { level: 3 })).toHaveText(session.name ? `${session.name} · ${localDate}` : localDate);

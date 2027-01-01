@@ -32,6 +32,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { SearchBar } from "@/components/ui/search-bar";
 import { type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { isGeneratedPlanTitle } from "@/components/training/plan-progress";
 import { type PastPlanSummary } from "@/components/training/past-plans-modal";
 import type { LastResultSummary } from "@/lib/domain/training-history";
@@ -145,7 +146,7 @@ export function PersonalTrainingPlanCard({
               <span className="text-xs font-bold text-neutral-600 block">
                 Week of {weekDateStr}
               </span>
-              <h2 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight">
+              <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
                 My Training Week
               </h2>
             </div>
@@ -274,7 +275,7 @@ export function PersonalTrainingPlanCard({
           <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
             <TargetIcon className="w-4 h-4 text-black" />
           </span>
-          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-tight truncate">
+          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight truncate">
             {planTitle}
           </h2>
         </div>
@@ -357,6 +358,7 @@ export function PersonalTrainingPlanCard({
       {/* Drill Rows */}
       {items.length === 0 ? (
         <div className="p-5 rounded-2xl bg-white border-2 border-dashed border-black/30 text-center space-y-2.5">
+          <RellyMascot pose="training" size="md" className="mx-auto" />
           <p className="text-sm font-bold text-black">No drills in this week yet</p>
           <p className="text-xs font-medium text-neutral-600 max-w-sm mx-auto">
             Pick up to 6 focus drills to practice this week.

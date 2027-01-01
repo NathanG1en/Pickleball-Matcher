@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SegmentedTabs, type SegmentedTabItem } from "@/components/ui";
 import { resolveTouchDragMove } from "@/components/ui/touch-swipe";
 import type { PlayerSessionHistoryRecord } from "@/lib/domain/types";
 import {
@@ -95,7 +96,7 @@ export function computeYAxisTicks(
   return ticks;
 }
 
-export type RatingTimeRange = "week" | "month" | "year" | "all";
+export type RatingTimeRange = "week" | "month" | "quarter" | "all";
 
 export const RATING_TIME_RANGES: readonly {
   readonly id: RatingTimeRange;
@@ -104,9 +105,17 @@ export const RATING_TIME_RANGES: readonly {
 }[] = [
   { id: "week", label: "Week", shortLabel: "W" },
   { id: "month", label: "Month", shortLabel: "M" },
-  { id: "year", label: "Year", shortLabel: "Y" },
+  { id: "quarter", label: "3 Months", shortLabel: "3M" },
   { id: "all", label: "All time", shortLabel: "All" },
 ];
+
+const RATING_RANGE_TAB_ITEMS: readonly SegmentedTabItem<RatingTimeRange>[] =
+  RATING_TIME_RANGES.map((item) => ({
+    value: item.id,
+    label: item.shortLabel,
+    ariaLabel: item.label,
+    testId: `rating-range-${item.id}`,
+  }));
 
 export function filterHistoryByTimeRange(
   records: readonly PlayerSessionHistoryRecord[],
@@ -123,8 +132,8 @@ export function filterHistoryByTimeRange(
     case "month":
       durationMs = 30 * 24 * 60 * 60 * 1000;
       break;
-    case "year":
-      durationMs = 365 * 24 * 60 * 60 * 1000;
+    case "quarter":
+      durationMs = 90 * 24 * 60 * 60 * 1000;
       break;
   }
   const cutoff = refTime - durationMs;
@@ -209,6 +218,13 @@ export function ScoreHistoryChart({
 
   const filtered = filterHistoryByTimeRange(ordered, timeRange, referenceDate);
 
+  // Baseline rating before the first point in the filtered window (used to know if day 0 changed).
+  const firstFilteredIndex = filtered.length > 0 ? ordered.indexOf(filtered[0]) : -1;
+  const baselineBeforeFirst =
+    firstFilteredIndex > 0
+      ? ordered[firstFilteredIndex - 1].rating
+      : startingRating;
+
   const values = filtered.map((entry) => entry.rating);
   const rawMin = values.length > 0 ? Math.min(...values) : 800;
   const rawMax = values.length > 0 ? Math.max(...values) : 1_200;
@@ -221,7 +237,7 @@ export function ScoreHistoryChart({
   const yTicks = computeYAxisTicks(minimum, maximum, span);
 
   const points = values.map((value, index) => ({
-    x: filtered.length === 1 ? 200 : 36 + (index / (filtered.length - 1)) * 346,
+    x: filtered.length === 1 ? 200 : 48 + (index / (filtered.length - 1)) * 336,
     y: 180 - ((value - minimum) / span) * 155,
   }));
 
@@ -434,47 +450,28 @@ export function ScoreHistoryChart({
   }, []);
 
   return (
-    <div ref={containerRef} className="relative space-y-4">
-      <div className="flex items-center justify-between gap-3">
+    <div ref={containerRef} className="relative space-y-1">
+      <div className="flex items-center justify-between gap-2">
         {title ? (
-          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">{title}</h2>
+          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black">
+            {title}
+          </h2>
         ) : (
           <div />
         )}
-      </div>
 
-      {history.length >= 2 && (
-        <div
-          role="group"
-          aria-label="Filter rating timeline"
-          data-testid="rating-timeline-filter"
-          className={`absolute right-0 ${
-            title ? "top-12 sm:top-0" : "top-0"
-          } z-20 inline-flex items-center rounded-xl border-2 border-black bg-neutral-100 p-0.5 sm:p-1`}
-        >
-          {RATING_TIME_RANGES.map((item) => {
-            const isActive = timeRange === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleRangeChange(item.id)}
-                aria-pressed={isActive}
-                aria-label={item.label}
-                data-testid={`rating-range-${item.id}`}
-                className={`rounded-lg px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-bold transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer ${
-                  isActive
-                    ? "bg-accent text-black border-2 border-black shadow-[1.5px_1.5px_0px_0px_#000]"
-                    : "border-2 border-transparent text-neutral-600 hover:text-black hover:bg-black/5"
-                }`}
-              >
-                <span className="sm:hidden">{item.shortLabel}</span>
-                <span className="hidden sm:inline">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+        {history.length >= 2 && (
+          <SegmentedTabs
+            size="xs"
+            fullWidth={false}
+            ariaLabel="Filter rating timeline"
+            dataTestId="rating-timeline-filter"
+            items={RATING_RANGE_TAB_ITEMS}
+            value={timeRange}
+            onChange={handleRangeChange}
+          />
+        )}
+      </div>
 
       {history.length === 0 ? (
         <p className="text-xs font-semibold text-neutral-600">
@@ -495,7 +492,7 @@ export function ScoreHistoryChart({
           </p>
         </div>
       ) : (
-        <div className="pt-8">
+        <div>
           <div
             ref={chartAreaRef}
             data-testid="rating-chart-scrubber"
@@ -510,46 +507,37 @@ export function ScoreHistoryChart({
           >
             <svg
               ref={svgRef}
-              viewBox="0 0 400 220"
+              viewBox="0 0 400 214"
               role="img"
               aria-label={`Rating history from ${formatDupr(values[0])} to ${formatDupr(values.at(-1)!)}`}
               className="w-full overflow-visible touch-pan-y select-none"
             >
-              {/* Y-axis markings and horizontal grid lines */}
+              {/* Y-axis labels and dashed horizontal grid lines */}
               {yTicks.map((tick, i) => (
                 <g key={`y-tick-${tick.label}-${i}`} data-testid={`rating-y-tick-${i}`}>
                   <line
-                    x1="36"
+                    x1="48"
                     y1={tick.y}
-                    x2="382"
+                    x2="384"
                     y2={tick.y}
                     stroke="var(--color-divider)"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
-                  <line
-                    x1="31"
-                    y1={tick.y}
-                    x2="36"
-                    y2={tick.y}
-                    stroke="black"
-                    strokeWidth="1.5"
-                  />
                   <text
-                    x="28"
-                    y={tick.y + 3.5}
+                    x="42"
+                    y={tick.y + 4}
                     textAnchor="end"
-                    fontSize="9"
+                    fontSize="12.5"
                     fontWeight="700"
-                    fill="currentColor"
+                    className="font-mono fill-neutral-700"
                   >
                     {tick.label}
                   </text>
                 </g>
               ))}
 
-              <line x1="36" y1="180" x2="382" y2="180" stroke="black" strokeWidth="1.5" />
-              <line x1="36" y1="25" x2="36" y2="180" stroke="black" strokeWidth="1.5" />
+              <line x1="48" y1="180" x2="384" y2="180" stroke="black" strokeWidth="1.75" />
               <polyline
                 points={points.map((point) => `${point.x},${point.y}`).join(" ")}
                 fill="none"
@@ -579,6 +567,10 @@ export function ScoreHistoryChart({
                 const item = filtered[index];
                 const isActive = activeIndex === index;
                 const isSelected = selectedIndex === index;
+                const prevRating = index > 0 ? filtered[index - 1].rating : baselineBeforeFirst;
+                const ratingChanged =
+                  prevRating === null ? true : Math.abs(item.rating - prevRating) >= 0.001;
+                const showDot = ratingChanged || isActive;
                 const pointDate = formatDate(item.startedAt, isHydrated);
                 const pointRating = formatDupr(item.rating);
 
@@ -623,24 +615,27 @@ export function ScoreHistoryChart({
                       />
                     )}
 
-                    {/* Dot */}
-                    <circle
-                      cx={point.x}
-                      cy={point.y}
-                      r={isActive ? "4.5" : "3.5"}
-                      fill={isActive ? "var(--color-warning)" : "var(--color-accent)"}
-                      stroke="black"
-                      strokeWidth="1.5"
-                    />
+                    {/* Visible lime dot only when rating changed on this session (or while actively hovered/selected) */}
+                    {showDot && (
+                      <circle
+                        data-testid={`rating-dot-${index}`}
+                        cx={point.x}
+                        cy={point.y}
+                        r={isActive ? "4.5" : "3.5"}
+                        fill={isActive ? "var(--color-warning)" : "var(--color-accent)"}
+                        stroke="black"
+                        strokeWidth="1.5"
+                      />
+                    )}
                   </g>
                 );
               })}
 
-              <text x="36" y="202" fontSize="10">
+              <text x="48" y="202" fontSize="12" fontWeight="700" className="font-mono fill-neutral-700">
                 {firstDate}
               </text>
               {filtered.length > 1 && (
-                <text x="382" y="202" fontSize="10" textAnchor="end">
+                <text x="384" y="202" fontSize="12" fontWeight="700" textAnchor="end" className="font-mono fill-neutral-700">
                   {lastDate}
                 </text>
               )}
@@ -655,7 +650,7 @@ export function ScoreHistoryChart({
                 className="pointer-events-none absolute z-30 flex flex-col items-center rounded-xl border-2 border-black bg-white px-3 py-1.5 text-center shadow-[3px_3px_0px_0px_#000] whitespace-nowrap tooltip-animate"
                 style={{
                   left: `${(activePoint.x / 400) * 100}%`,
-                  top: `${(activePoint.y / 220) * 100}%`,
+                  top: `${(activePoint.y / 214) * 100}%`,
                   transform: `translate(${xTranslate}, calc(-100% - 24px))`,
                 }}
               >
@@ -676,7 +671,7 @@ export function ScoreHistoryChart({
             )}
           </div>
 
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-neutral-600">
+          <div className="mt-2 border-t border-divider pt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-bold text-black">
             <p>
               {formatDupr(timeRange === "all" && startingRating !== null ? startingRating : values[0])} → {formatDupr(values.at(-1)!)} rating
             </p>
@@ -688,7 +683,7 @@ export function ScoreHistoryChart({
                 </span>
               </p>
             ) : filtered.length > 1 ? (
-              <p className="text-xs font-semibold text-neutral-600">
+              <p className="font-sans text-xs font-semibold text-neutral-600">
                 Swipe or hover to explore
               </p>
             ) : null}

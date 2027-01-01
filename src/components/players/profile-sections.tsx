@@ -1,8 +1,60 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { SynergyExplainerButton } from "@/components/players/synergy-explainer";
+import { AvatarContent } from "@/components/players/avatar-content";
 import { ChevronRightIcon, GlobeIcon, LockIcon, UsersIcon } from "@/components/ui/icons";
+import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
+import { RecapCardFrame } from "@/components/recap/recap-card-frame";
+import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { formatSynergyPercent, toSynergyPercent } from "@/lib/synergy/display";
 import type { ProfileVisibilityLevel } from "@/lib/domain/types";
+
+export function ProfileScrollHeader({
+  name,
+  username,
+  avatarColor,
+  avatarIcon,
+  ratingLabel,
+  backHref,
+  children,
+}: {
+  readonly name: string;
+  readonly username: string;
+  readonly avatarColor?: string | null;
+  readonly avatarIcon?: string | null;
+  readonly ratingLabel?: string | null;
+  readonly backHref?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <MobileScrollHeader
+      backHref={backHref}
+      backLabel="Back to players"
+      leading={
+        <span
+          aria-hidden="true"
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-ink font-display text-xs font-black text-ink ${getAvatarBgClass(name, avatarColor)}`}
+        >
+          <AvatarContent
+            name={name}
+            avatarIcon={avatarIcon}
+            iconClassName="h-3.5 w-3.5 text-ink"
+            fallbackText="P"
+          />
+        </span>
+      }
+      title={name}
+      subtitle={`@${username}`}
+      rightSlot={
+        ratingLabel ? (
+          <MobileScrollStatusPill label={ratingLabel} tone="accent" />
+        ) : undefined
+      }
+    >
+      {children}
+    </MobileScrollHeader>
+  );
+}
 
 export function ProfileVisibilityPill({
   visibility,
@@ -250,5 +302,20 @@ export function ProfileGroupsCard({
         </ul>
       )}
     </section>
+  );
+}
+
+export function ProfileRecapLinkCard({ year, opened }: { readonly year: number; readonly opened: boolean }) {
+  return (
+    <RecapCardFrame
+      href="/recap"
+      opened={opened}
+      className="group relative flex items-center justify-between gap-3 rounded-2xl border-2 border-black bg-accent px-5 py-4 shadow-[2px_2px_0px_0px_#000] hover:shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity]"
+    >
+      <span className="font-display text-xl font-black uppercase leading-none text-black">
+        Your {year} Recap
+      </span>
+      <ChevronRightIcon className="w-5 h-5 stroke-[2.5] text-black group-hover:translate-x-0.5 transition-transform" />
+    </RecapCardFrame>
   );
 }

@@ -1,4 +1,4 @@
-const STATIC_CACHE = "pm-static-v1";
+const STATIC_CACHE = "pm-static-v2";
 const PRECACHE_URLS = ["/icons/icon-192.png", "/icons/icon-512.png"];
 
 function isCacheableStaticRequest(request) {
@@ -52,7 +52,7 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "Pickleball Matchmaker",
+    title: "Relly",
     body: "You have a new court poll update.",
     url: "/",
     tag: "court-poll-update",

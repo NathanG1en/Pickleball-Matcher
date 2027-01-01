@@ -1,6 +1,27 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster } from "./test-helpers";
+import { sampleReplayMotion, checkAnimationReplay, createAndSignInPlayer, createTestGroup, addGuestPlayersToRoster, dismissHomeRecapPortal } from "./test-helpers";
+
+test("recap cards lose the peeking mascot after opening the recap", async ({ page }) => {
+  await createAndSignInPlayer(page);
+  await page.goto("/");
+  await dismissHomeRecapPortal(page);
+  const card = page.getByTestId("home-recap-card");
+  await expect(card.locator('[data-relly-pose="peek"]')).toBeVisible();
+  const saved = page.waitForResponse((response) =>
+    response.request().method() === "POST" && Boolean(response.request().headers()["next-action"]),
+  );
+  await card.click();
+  await expect(page).toHaveURL(/\/recap\?from=home/);
+  await saved;
+  await page.goto("/");
+  await expect(card).toBeVisible();
+  await expect(card.locator('[data-relly-pose="peek"]')).toHaveCount(0);
+  await page.goto("/players");
+  const profileCard = page.getByRole("link", { name: /Your 2026 Recap/ });
+  await expect(profileCard).toBeVisible();
+  await expect(profileCard.locator('[data-relly-pose="peek"]')).toHaveCount(0);
+});
 
 test.describe("PRD Acceptance Workflow: 14 players, 3 courts", () => {
   test("creates group, manages attendance, generates fair rounds, and records scores", async ({ page }, testInfo) => {

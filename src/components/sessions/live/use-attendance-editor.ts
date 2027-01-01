@@ -1,11 +1,23 @@
 "use client";
 
-import { useMemo, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  addGuestAccountToGroupAction,
+  addPlayerByAccountIdAction,
+  type SearchPlayerResult,
+} from "@/app/actions/players";
 import { addSessionGuestAction, changeAttendanceAction } from "@/app/actions/sessions";
+import type { AddGuestInput, AddPlayerResult } from "@/components/players/add-player-sheet";
 import { sortPlayersWithPinned } from "@/components/players/pinned-players";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import type { LiveSessionEvent } from "@/lib/rounds/live-session-reducer";
-import type { AttendanceRecord, PlayerRecord, SessionRecord, StartedRoundRecord } from "@/lib/domain/types";
+import type {
+  AttendanceRecord,
+  PlayerRecord,
+  SessionRecord,
+  SharedGroupGuestSummary,
+  StartedRoundRecord,
+} from "@/lib/domain/types";
 
 /**
  * The settings modal's attendance tab (#291): searching the roster, marking players present
@@ -45,11 +57,11 @@ export function useAttendanceEditor({
   noteAttendanceChanged: (returnRoundToSetup: boolean) => void;
 }) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [guestName, setGuestName] = useState("");
-  const [guestGender, setGuestGender] = useState<"male" | "female">("male");
-  const [guestRating, setGuestRating] = useState(3.5);
-  const [isAddGuestOpen, setIsAddGuestOpen] = useState(initialAddGuestOpen);
-  const [isAddingGuest, setIsAddingGuest] = useState(false);
+  const [isAddSheetOpen, setIsAddSheetOpen] = useState(initialAddGuestOpen);
+  const [addSheetMode, setAddSheetMode] = useState<"search" | "guest">(
+    initialAddGuestOpen ? "guest" : "search",
+  );
+  const [addSheetInitialSearch, setAddSheetInitialSearch] = useState("");
 
   const sortedPlayers = useMemo(
     () => sortPlayersWithPinned(sessionPlayers.filter((p) => p.active), pinnedPlayerIds),
@@ -101,45 +113,85 @@ export function useAttendanceEditor({
     }
   };
 
-  const addGuest = async (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = guestName.trim();
-    if (!trimmed || isAddingGuest) return;
+  const recordJoinedPlayer = (newPlayer: PlayerRecord) => {
+    noteAttendanceChanged(Boolean(inProgressRound) && canReturnToSetup);
+    setSessionPlayers((prev) => (prev.some((p) => p.id === newPlayer.id) ? prev : [...prev, newPlayer]));
+    dispatch({
+      type: "guestJoined",
+      playerId: newPlayer.id,
+      inProgressRoundId: inProgressRound ? inProgressRound.round.id : null,
+      sessionId: currentSession.id,
+      currentRoundNumber: currentSession.currentRoundNumber,
+    });
+    showToast(`Added ${newPlayer.name} to session!`);
+  };
 
-    setIsAddingGuest(true);
+  const checkInNewMember = async (newPlayer: PlayerRecord): Promise<AddPlayerResult> => {
+    setError(null);
+    try {
+      const res = await changeAttendanceAction({
+        groupId,
+        sessionId: currentSession.id,
+        playerId: newPlayer.id,
+        present: true,
+        sessionVersion: currentSession.version,
+        idempotencyKey: createIdempotencyKey(`att_${newPlayer.id}`),
+      });
+      if (!res.ok) {
+        return { ok: false, error: res.error ?? "Failed to mark player present." };
+      }
+      recordJoinedPlayer(newPlayer);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Failed to mark player present." };
+    }
+  };
+
+  const addAccount = async (account: SearchPlayerResult): Promise<AddPlayerResult> => {
+    try {
+      const res = await addPlayerByAccountIdAction({ groupId, accountId: account.accountId });
+      if (!res.ok) return { ok: false, error: res.error ?? "Failed to add player." };
+      return checkInNewMember(res.data);
+    } catch {
+      return { ok: false, error: "Failed to add player." };
+    }
+  };
+
+  const addSharedGuest = async (guest: SharedGroupGuestSummary): Promise<AddPlayerResult> => {
+    try {
+      const res = await addGuestAccountToGroupAction({ groupId, guestAccountId: guest.guestAccountId });
+      if (!res.ok) return { ok: false, error: res.error ?? "Failed to add guest." };
+      return checkInNewMember(res.data);
+    } catch {
+      return { ok: false, error: "Failed to add guest." };
+    }
+  };
+
+  const addGuest = async (input: AddGuestInput): Promise<AddPlayerResult> => {
     setError(null);
     try {
       const res = await addSessionGuestAction({
         groupId,
         sessionId: currentSession.id,
-        guestName: trimmed,
-        gender: guestGender,
-        initialRating: guestRating,
+        guestName: input.name,
+        gender: input.gender,
+        initialRating: input.rating,
       });
 
-      if (res.ok) {
-        const newPlayer = res.data;
-        noteAttendanceChanged(Boolean(inProgressRound) && canReturnToSetup);
-        setSessionPlayers((prev) => [...prev, newPlayer]);
-        dispatch({
-          type: "guestJoined",
-          playerId: newPlayer.id,
-          inProgressRoundId: inProgressRound ? inProgressRound.round.id : null,
-          sessionId: currentSession.id,
-          currentRoundNumber: currentSession.currentRoundNumber,
-        });
-        setGuestName("");
-        setGuestGender("male");
-        setGuestRating(3.5);
-        showToast(`Added ${newPlayer.name} to session!`);
-      } else {
-        setError(res.error);
+      if (!res.ok) {
+        return { ok: false, error: res.error ?? "Failed to add guest player." };
       }
+      recordJoinedPlayer(res.data);
+      return { ok: true };
     } catch {
-      setError("Failed to add guest player.");
-    } finally {
-      setIsAddingGuest(false);
+      return { ok: false, error: "Failed to add guest player." };
     }
+  };
+
+  const openAddSheet = (mode: "search" | "guest" = "search", initialSearch = "") => {
+    setAddSheetMode(mode);
+    setAddSheetInitialSearch(initialSearch);
+    setIsAddSheetOpen(true);
   };
 
   return {
@@ -150,17 +202,15 @@ export function useAttendanceEditor({
     absentPlayers: displayedPlayers.filter((p) => !isPresentNow(p.id)),
     isPresentNow,
     toggleAttendance,
-    guest: {
-      isOpen: isAddGuestOpen,
-      setIsOpen: setIsAddGuestOpen,
-      name: guestName,
-      gender: guestGender,
-      rating: guestRating,
-      setName: setGuestName,
-      setGender: setGuestGender,
-      setRating: setGuestRating,
-      isAdding: isAddingGuest,
-      add: addGuest,
+    addSheet: {
+      isOpen: isAddSheetOpen,
+      mode: addSheetMode,
+      initialSearch: addSheetInitialSearch,
+      open: openAddSheet,
+      close: () => setIsAddSheetOpen(false),
+      addAccount,
+      addSharedGuest,
+      addGuest,
     },
   };
 }

@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
+import { MobileScrollHeader } from "@/components/ui/mobile-scroll-header";
 import { notFound } from "next/navigation";
 import {
   getActionRepository,
@@ -61,17 +62,23 @@ export default async function DrillHistoryPage({
   };
 
   const header = (
-    <div className="space-y-2">
-      <BackButton href={backHref} label="Training" ariaLabel="Back to training" />
-      <div>
-        <span className="text-xs font-bold text-neutral-600 block">
-          {categoryLabels[challenge.skillCategory] ?? challenge.skillCategory} · {formatDrillSkillLevelLabel(challenge.skillLevels)} · History
-        </span>
-        <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-black leading-tight">
-          {challenge.title}
-        </h1>
+    <MobileScrollHeader
+      backHref={backHref}
+      backLabel="Back to training"
+      title={challenge.title}
+    >
+      <div className="space-y-2">
+        <BackButton href={backHref} label="Training" ariaLabel="Back to training" />
+        <div>
+          <span className="text-xs font-bold text-neutral-600 block">
+            {categoryLabels[challenge.skillCategory] ?? challenge.skillCategory} · {formatDrillSkillLevelLabel(challenge.skillLevels)} · History
+          </span>
+          <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-black leading-tight">
+            {challenge.title}
+          </h1>
+        </div>
       </div>
-    </div>
+    </MobileScrollHeader>
   );
 
   if (!accountId && !guestPlayerId) {

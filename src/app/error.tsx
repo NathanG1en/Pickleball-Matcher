@@ -20,6 +20,7 @@ export default function RouteError({
 
   return (
     <RouteStatusPage
+      mascotPose="sad"
       title="Something went wrong"
       description="This page couldn't load. Try again, or head back home."
       onRetry={retry}

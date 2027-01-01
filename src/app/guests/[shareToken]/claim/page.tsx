@@ -5,7 +5,7 @@ import { ClaimGuestClient } from "./claim-guest-client";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: "Claim Guest Profile | Pickleball Matcher",
+    title: "Claim Guest Profile | Relly",
     robots: {
       index: false,
       follow: false,

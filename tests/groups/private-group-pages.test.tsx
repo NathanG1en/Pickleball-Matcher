@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import GroupPlayersPage from "@/app/g/[groupId]/players/page";
 import TournamentDetailPage from "@/app/g/[groupId]/tournaments/[tournamentId]/page";
 import { setTestDependencies } from "@/lib/server/dependencies";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
@@ -68,15 +67,5 @@ describe("what group pages send to the browser", () => {
     const sent = JSON.stringify(await tournament("grp_public"));
     expect(sent).toContain("Gail Guest");
     expect(sent).not.toContain("made-up-share-token");
-  });
-
-  it("sends guest share links on the roster page to organizers only", async () => {
-    const roster = async () => JSON.stringify(await GroupPlayersPage({ params: Promise.resolve({ groupId: "grp_public" }) }));
-    for (const viewer of [null, "acc_stranger", "acc_member"]) {
-      signedInAs = viewer;
-      expect(await roster()).not.toContain("made-up-share-token");
-    }
-    signedInAs = "acc_host";
-    expect(await roster()).toContain("made-up-share-token");
   });
 });

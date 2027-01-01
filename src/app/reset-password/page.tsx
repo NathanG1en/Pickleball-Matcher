@@ -1,5 +1,5 @@
+import { AuthSplitLayout } from "@/components/players/auth-split-layout";
 import { ResetPasswordForm } from "@/components/players/reset-password-form";
-import { PasswordPageShell } from "@/components/players/password-page-shell";
 
 export default async function ResetPasswordPage({
   searchParams,
@@ -11,11 +11,13 @@ export default async function ResetPasswordPage({
   const email = resolved?.email;
 
   return (
-    <PasswordPageShell
+    <AuthSplitLayout
       title="Set New Password"
-      description="Choose a new password with at least 10 characters."
+      backHref="/player-login"
+      backAriaLabel="Back to sign in"
+      centerForm
     >
       <ResetPasswordForm token={token} email={email} />
-    </PasswordPageShell>
+    </AuthSplitLayout>
   );
 }

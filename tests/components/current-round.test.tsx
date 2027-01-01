@@ -85,6 +85,7 @@ describe("CurrentRoundView Component", () => {
     const html = renderToStaticMarkup(<CurrentRoundView {...sampleProps} />);
 
     expect(html).toContain("mobile-action-bar");
+    expect(html).toContain("session-fixed-action-bar");
     expect(html).toContain("Start Round");
   });
 

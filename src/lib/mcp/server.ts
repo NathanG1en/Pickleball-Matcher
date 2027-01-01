@@ -62,7 +62,7 @@ export function callRecorder(
 
 /** A server for one request, acting as one player. */
 export function createConnectorServer(context: ToolContext, recorder: CallRecorder): McpServer {
-  const server = new McpServer({ name: "pickleball", title: "Pickleball", version: "1.0.0" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "pickleball", title: "Relly", version: "1.0.0" }, { instructions: INSTRUCTIONS });
   for (const tool of connectorTools) registerTool(server, tool, context, recorder);
   return server;
 }

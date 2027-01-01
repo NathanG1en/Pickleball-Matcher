@@ -30,6 +30,7 @@ export const uiPreferencesSchema = z.object({
   onboardingStatus: z.enum(ONBOARDING_STATUSES).optional(),
   seenOnboardingPages: z.array(z.enum(ONBOARDING_PAGE_KEYS)).optional(),
   seenRecapYears: z.array(z.number().int()).optional(),
+  openedRecapYears: z.array(z.number().int()).optional(),
 });
 
 export type UiPreferences = z.infer<typeof uiPreferencesSchema>;
@@ -41,6 +42,7 @@ export interface ResolvedUiPreferences {
   readonly onboardingStatus: OnboardingStatus;
   readonly seenOnboardingPages: readonly OnboardingPageKey[];
   readonly seenRecapYears: readonly number[];
+  readonly openedRecapYears: readonly number[];
 }
 
 export const uiPreferencesPatchSchema = z.object({
@@ -52,6 +54,7 @@ export const uiPreferencesPatchSchema = z.object({
   markOnboardingPageSeen: z.enum(ONBOARDING_PAGE_KEYS).optional(),
   resetOnboardingPages: z.boolean().optional(),
   markRecapYearSeen: z.number().int().optional(),
+  markRecapYearOpened: z.number().int().optional(),
 });
 
 export type UiPreferencesPatch = z.infer<typeof uiPreferencesPatchSchema>;
@@ -63,6 +66,7 @@ export const DEFAULT_UI_PREFERENCES: ResolvedUiPreferences = {
   onboardingStatus: "completed",
   seenOnboardingPages: [],
   seenRecapYears: [],
+  openedRecapYears: [],
 };
 
 function safeJsonParse(raw: string): unknown {
@@ -84,6 +88,7 @@ export function parseUiPreferences(raw: unknown): ResolvedUiPreferences {
     onboardingStatus: parsed.data.onboardingStatus ?? DEFAULT_UI_PREFERENCES.onboardingStatus,
     seenOnboardingPages: [...new Set(parsed.data.seenOnboardingPages ?? [])],
     seenRecapYears: [...new Set(parsed.data.seenRecapYears ?? [])],
+    openedRecapYears: [...new Set(parsed.data.openedRecapYears ?? [])],
   };
 }
 
@@ -102,6 +107,11 @@ export function mergeUiPreferences(
 
   const seenRecapYears = new Set<number>(current.seenRecapYears);
   if (patch.markRecapYearSeen !== undefined) seenRecapYears.add(patch.markRecapYearSeen);
+  const openedRecapYears = new Set<number>(current.openedRecapYears);
+  if (patch.markRecapYearOpened !== undefined) {
+    openedRecapYears.add(patch.markRecapYearOpened);
+    seenRecapYears.add(patch.markRecapYearOpened);
+  }
 
   return {
     dismissedPrompts: [...prompts],
@@ -110,6 +120,7 @@ export function mergeUiPreferences(
     onboardingStatus: patch.onboardingStatus ?? current.onboardingStatus,
     seenOnboardingPages: [...seenPages],
     seenRecapYears: [...seenRecapYears],
+    openedRecapYears: [...openedRecapYears],
   };
 }
 
@@ -118,6 +129,13 @@ export function hasSeenRecapYear(
   year: number,
 ): boolean {
   return prefs?.seenRecapYears?.includes(year) ?? false;
+}
+
+export function hasOpenedRecapYear(
+  prefs: Pick<ResolvedUiPreferences, "openedRecapYears"> | null | undefined,
+  year: number,
+): boolean {
+  return prefs?.openedRecapYears.includes(year) ?? false;
 }
 
 export function isPromptDismissed(

@@ -119,7 +119,6 @@ const addPlayerByAccountSchema = z.object({
 function revalidateRoster(groupId: string, ...more: readonly string[]): void {
   try {
     revalidatePath(`/g/${groupId}`);
-    revalidatePath(`/g/${groupId}/players`);
     for (const path of more) revalidatePath(path);
   } catch {
     // Non-request test contexts.
@@ -376,7 +375,6 @@ export async function linkGuestToGuestAccountAction(
     try {
       for (const groupId of affectedGroupIds) {
         revalidatePath(`/g/${groupId}`);
-        revalidatePath(`/g/${groupId}/players`);
       }
       if (player.guestShareToken) {
         revalidatePath(`/guests/${player.guestShareToken}`);
@@ -400,7 +398,6 @@ export async function claimGuestProfileAction(
     try {
       for (const groupId of result.mergedGroupIds) {
         revalidatePath(`/g/${groupId}`);
-        revalidatePath(`/g/${groupId}/players`);
       }
       revalidatePath(`/guests/${values.shareToken}`);
       revalidatePath(`/guests/${values.shareToken}/claim`);

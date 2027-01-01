@@ -25,8 +25,9 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body className="min-h-screen min-h-[100svh] flex flex-col">
-        <title>Something went wrong · Pickleball Matchmaker</title>
+        <title>Something went wrong · Relly</title>
         <RouteStatusPage
+          mascotPose="sad"
           title="Something went wrong"
           description="The app couldn't load. Try again, or head back home."
           onRetry={retry}

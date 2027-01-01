@@ -145,8 +145,24 @@ describe("SessionManagerClient markup (#233)", () => {
 
   beforeEach(() => {
     storage.clear();
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(globalThis, "ResizeObserver", {
+      value: MockResizeObserver,
+      writable: true,
+      configurable: true,
+    });
     Object.defineProperty(globalThis, "window", {
-      value: { addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => true, localStorage: storage },
+      value: {
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => true,
+        localStorage: storage,
+        ResizeObserver: MockResizeObserver,
+      },
       writable: true, configurable: true,
     });
     Object.defineProperty(globalThis, "localStorage", { value: storage, writable: true, configurable: true });

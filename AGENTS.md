@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -90,7 +90,7 @@ Key E2E specs for reference:
 - **Enforce Single Entry Points**: Each user action must have exactly one trigger per screen. Never duplicate actions across top bars, cards, and context menus.
 - **Limit Primary CTAs**: Use at most one primary action button per view. Demote secondary actions to a single overflow (...) menu.
 - **No Dropshadows on Non-Clickable Elements**: Maintain the neobrutalist aesthetic with crisp black borders, but do not apply dropshadows (such as offset box-shadows) to static containers, cards, sections, or badges if the element is not clickable. Reserve dropshadows exclusively for interactive/clickable elements (such as buttons, clickable cards, or active controls). Static boxes should rely on crisp black borders without dropshadows.
-- **Reuse Shared Primitives & Semantic Tokens**: Before creating new UI markup or styles, check the Component Inventory in `DESIGN.md` (`src/components/ui/`) and use semantic color tokens (`bg-canvas`, `bg-surface`, `bg-accent`, `text-ink`, `border-ink`, etc.) rather than hardcoded hex values. After editing files under `src/components/` or `src/app/`, run `npm run audit:ui` (also triggered automatically by `.agents/hooks.json` on turn stop) and use the `ui-audit` skill for a fresh-context semantic deduplication pass (escalating to `impeccable` for deeper visual/UX audits).
+- **Always Check & Reuse Shared UI Components First**: Before writing any new UI component, control, tab bar, modal, input, or styled markup, you MUST inspect `src/components/ui/` and the Component Inventory in `DESIGN.md` (as well as sibling screens implementing the same pattern). Reuse the existing shared primitive — or extend it with a `variant` / `size` prop (for example, `SegmentedTabs` with `variant="pill"` or `variant="segmented"`) — rather than building a one-off copy. When you extract or extend a shared UI primitive, update `DESIGN.md` and refactor existing copies to use it. Always use semantic color tokens (`bg-canvas`, `bg-surface`, `bg-accent`, `text-ink`, `border-ink`, etc.) rather than hardcoded hex values. After editing files under `src/components/` or `src/app/`, run `npm run audit:ui` (also triggered automatically by `.agents/hooks.json` on turn stop) and use the `ui-audit` skill for a fresh-context semantic deduplication pass (escalating to `impeccable` for deeper visual/UX audits).
 
 ## 4. GitHub Issues, Branching & Git Commit Guidelines
 - **Create Issue for Major Requests**: Create a GitHub issue for each major user request before starting work. Keep track of the issue number for all subsequent work.
@@ -104,3 +104,11 @@ Key E2E specs for reference:
 - **Placeholder Values Only**: this repo is public. Tests, fixtures, docs and screenshots use obviously made-up values (`player@example.com`, `test-password-1`); GitGuardian fails a PR for realistic-looking ones, even in an earlier commit.
 - **Keep This File Current**: when a change sets or replaces a convention, edit its entry here in the same PR, and link the issue. Prefer an ESLint rule or a test where one can enforce it.
 - **Commit Message Style**: Do not add prefixes like `bug(...)`, `fix(...)`, `feat(...)`, etc. Explain the change made in plain, descriptive language alongside the issue tag.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

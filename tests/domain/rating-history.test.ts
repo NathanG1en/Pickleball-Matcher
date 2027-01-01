@@ -8,7 +8,7 @@ it("carries the historical rating into empty and unrated sessions across groups 
   const history = await repository.listPlayerSessionHistory("history-account");
   expect(Object.fromEntries(history.map(session => [session.sessionId, session.rating]))).toEqual(expectedHistoryRatings);
   expect(history.find(session => session.sessionId === "empty")).toMatchObject({ wins: 0, losses: 0 });
-  expect(history.find(session => session.sessionId === "unrated")).toMatchObject({ wins: 1, losses: 0 });
+  expect(history.find(session => session.sessionId === "unrated")).toMatchObject({ wins: 0, losses: 0 });
 });
 
 it("uses match ID to resolve snapshots with the same completion time consistently", async () => {

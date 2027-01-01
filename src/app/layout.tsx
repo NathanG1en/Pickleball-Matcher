@@ -12,6 +12,7 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "@fontsource/jetbrains-mono/800.css";
+import "@fontsource/bricolage-grotesque/800.css";
 import {
   AppNavigationShell,
   NavigationBarFallback,
@@ -20,17 +21,13 @@ import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register"
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Pickleball Matchmaker",
+  title: "Relly",
   description: "Fair rounds. Fresh partners. Better games.",
-  applicationName: "Pickleball Matchmaker",
+  applicationName: "Relly",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Pickleball",
-  },
-  icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/icon-192.png",
+    title: "Relly",
   },
 };
 

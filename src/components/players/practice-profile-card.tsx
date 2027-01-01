@@ -324,15 +324,18 @@ export function PracticeProfileCard({ profile }: { readonly profile: PracticePro
           Last {PRACTICE_PROFILE_WINDOW_DAYS} days of balance and trends.
         </p>
 
-        <SkillHexagon skills={profile.skills} />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-start">
+          <div className="space-y-4 lg:col-span-5">
+            <SkillHexagon skills={profile.skills} />
+            <FocusSuggestion profile={profile} />
+          </div>
 
-        <FocusSuggestion profile={profile} />
-
-        <ul className="space-y-1">
-          {profile.skills.map((skill, index) => (
-            <SkillRow key={skill.key} skill={skill} index={index} />
-          ))}
-        </ul>
+          <ul className="space-y-1 lg:col-span-7">
+            {profile.skills.map((skill, index) => (
+              <SkillRow key={skill.key} skill={skill} index={index} />
+            ))}
+          </ul>
+        </div>
 
         <p className="text-xs font-bold text-neutral-600">
           {profile.daysSinceLastPractice === null

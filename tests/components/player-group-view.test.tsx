@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import GroupDashboardPage from "@/app/g/[groupId]/(dashboard)/page";
-import GroupPlayersPage from "@/app/g/[groupId]/players/page";
 import ActiveSessionPage from "@/app/g/[groupId]/sessions/[sessionId]/page";
 import NewSessionPage from "@/app/g/[groupId]/sessions/new/page";
 import { PublicGroupList } from "@/components/players/public-group-list";
@@ -722,50 +721,6 @@ describe("Player View for Groups and Sessions", () => {
       expect(html).toContain("Round 1");
       expect(html).toContain("Court 1");
       expect(html).toContain("11–9");
-    });
-  });
-
-  describe("GroupPlayersPage", () => {
-    it("renders roster in read-only mode for members", async () => {
-      const repo = createTestRepository();
-      setTestDependencies({ repository: repo });
-
-      const pageJsx = await GroupPlayersPage({ params: Promise.resolve({ groupId }) });
-      const html = renderToStaticMarkup(pageJsx);
-
-      // Shows roster
-      expect(html).toContain("Pickleball Squad Roster");
-      expect(html).toContain("Member Joe");
-      expect(html).toContain("Host Pro");
-
-      // No Add Player form
-      expect(html).not.toContain("Add Player");
-      expect(html).not.toContain("player-name-input");
-
-      // No Delete button
-      expect(html).not.toContain("Delete");
-    });
-    it("allows non-members to view the roster of a public group in read-only mode", async () => {
-      vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(nonMemberAccountId);
-      const repo = createTestRepository({ isPublic: true });
-      setTestDependencies({ repository: repo });
-
-      const pageJsx = await GroupPlayersPage({ params: Promise.resolve({ groupId }) });
-      const html = renderToStaticMarkup(pageJsx);
-
-      expect(html).toContain("Pickleball Squad Roster");
-      expect(html).toContain("Member Joe");
-      expect(html).not.toContain("Add Player");
-    });
-
-    it("redirects non-members of private groups trying to view roster", async () => {
-      vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue(nonMemberAccountId);
-      const repo = createTestRepository({ isPublic: false });
-      setTestDependencies({ repository: repo });
-
-      await expect(
-        GroupPlayersPage({ params: Promise.resolve({ groupId }) })
-      ).rejects.toThrow("REDIRECT:/players");
     });
   });
 

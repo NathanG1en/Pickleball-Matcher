@@ -7,6 +7,8 @@ import HomePage from "@/app/(home)/page";
 import PlayerProfilePage from "@/app/players/(own)/page";
 import PublicPlayerProfilePage from "@/app/players/[username]/page";
 import { RecapBook } from "@/components/recap/recap-book";
+import { HomeRecapCard } from "@/components/home/home-recap-card";
+import { ProfileRecapLinkCard } from "@/components/players/profile-sections";
 import { RecapChapterPage } from "@/components/recap/recap-pages";
 import {
   evaluatePortalCardPose,
@@ -19,6 +21,7 @@ import {
 import {
   DEFAULT_UI_PREFERENCES,
   hasSeenRecapYear,
+  hasOpenedRecapYear,
   mergeUiPreferences,
   parseUiPreferences,
 } from "@/lib/preferences/ui-preferences";
@@ -822,13 +825,29 @@ describe("Pickleball Recap", () => {
     expect(deduped.seenRecapYears).toEqual([2026]);
   });
 
+  it("hides the recap mascot only after opening the recap", () => {
+    const dismissed = mergeUiPreferences(DEFAULT_UI_PREFERENCES, { markRecapYearSeen: 2026 });
+    expect(hasOpenedRecapYear(dismissed, 2026)).toBe(false);
+    const opened = mergeUiPreferences(dismissed, { markRecapYearOpened: 2026 });
+    expect(hasOpenedRecapYear(opened, 2026)).toBe(true);
+    expect(hasOpenedRecapYear(opened, 2027)).toBe(false);
+    expect(mergeUiPreferences(opened, { markRecapYearOpened: 2026 })).toEqual(opened);
+    expect(hasSeenRecapYear(opened, 2026)).toBe(true);
+    for (const Card of [HomeRecapCard, ProfileRecapLinkCard]) {
+      expect(renderToStaticMarkup(<Card year={2026} opened={false} />)).toContain('data-relly-pose="peek"');
+      const html = renderToStaticMarkup(<Card year={2026} opened />);
+      expect(html).not.toContain('data-relly-pose');
+      expect(html).toContain("Your 2026 Recap");
+    }
+  });
+
   it("keeps the home screen visible for 500ms before slamming in the Lottie recap portal from the top-left, then shows the home recap card afterwards", async () => {
     vi.mocked(actionContext.getActivePlayerAccountId).mockResolvedValue("usr_preview");
 
     // Unseen: full home page stays visible underneath while the portal waits 500ms to slam in
     const firstLaunchHtml = await renderStreamed(HomePage());
     expect(firstLaunchHtml).toContain('data-portal-home="visible"');
-    expect(firstLaunchHtml).toContain("FAIR ROUNDS.");
+    expect(firstLaunchHtml).toContain('id="home-title"');
     expect(firstLaunchHtml).toContain('data-testid="home-recap-portal"');
     expect(firstLaunchHtml).toContain('data-portal-overlay="waiting"');
     expect(firstLaunchHtml).not.toContain("home-recap-portal-shockwave");

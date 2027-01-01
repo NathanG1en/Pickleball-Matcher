@@ -8,6 +8,7 @@ import { joinPublicGroupAction } from "@/app/actions/player-account";
 import { saveRecentGroup } from "@/lib/storage/recent-groups";
 import { replaceQueryParam, TAB_URL_UPDATED_EVENT } from "@/lib/navigation/tab-memory";
 import { Alert, EmptyState, SearchBar, SegmentedTabs } from "@/components/ui";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { ChevronRightIcon } from "@/components/ui/icons";
 
 const emptyActionClass =
@@ -123,6 +124,7 @@ export function PublicGroupList({
         trimmedQuery ? (
           <EmptyState
             data-testid="public-groups-no-results"
+            icon={<RellyMascot pose="confused" size="md" />}
             title={`No groups match “${searchQuery.trim()}”`}
             description="Check the spelling, try another name, or clear the search. Private groups never appear in search."
             action={
@@ -157,6 +159,7 @@ export function PublicGroupList({
         ) : filterTab === "my-groups" ? (
           <EmptyState
             data-testid="my-groups-empty"
+            icon={<RellyMascot pose="wave" size="md" />}
             title="No groups joined yet"
             description="You haven't joined or hosted any groups yet. Switch to “All” to discover public groups or create a new group."
             action={
@@ -172,6 +175,7 @@ export function PublicGroupList({
         ) : (
           <EmptyState
             data-testid="public-groups-empty"
+            icon={<RellyMascot pose="confused" size="md" />}
             title="No public groups yet"
             description="Most groups are private. Ask your organizer for an invite link, or start a group of your own."
             action={

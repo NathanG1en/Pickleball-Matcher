@@ -350,11 +350,20 @@ describe("Tournament UI Components", () => {
       );
 
       expect(html).toContain("Choose Tournament Format");
+      expect(html).toContain("Step 1 of 2");
+      expect(html).toContain("w-full");
+      expect(html).not.toContain("Select how you want your tournament to run.");
+      expect(html).not.toContain("Single Elimination");
+      expect(html).not.toContain("Team Clash &amp; MLP");
+      expect(html).not.toContain("Teams &amp; Partners");
+      expect(html).not.toContain("Pre-formed doubles pairs stay locked on the same team");
       expect(html).toContain("Division Brackets");
+      expect(html).toContain("Single-elimination brackets for Men&#x27;s, Women&#x27;s, and Mixed.");
       expect(html).toContain("Select Division Brackets →");
       expect(html).toContain("Team Tournament");
+      expect(html).toContain("Auto-balanced team-vs-team play with locked doubles pairs.");
       expect(html).toContain("Select Team Tournament →");
-      expect(html).toContain("Pre-formed doubles pairs stay locked on the same team");
+      expect(html).toMatch(/data-testid="select-team-tournament-button"[^>]*class="[^"]*bg-black/);
     });
 
     it("renders team tournament creation form when initialFormat is team_dual", () => {

@@ -7,10 +7,16 @@ import { getCourtRebalanceChoices, type CourtChoice } from "@/lib/matchmaking/co
 import { CourtPresetCard } from "@/components/rounds/court-adjustment-modal";
 import { CourtCountStepper, CourtSizeRows } from "@/components/sessions/session-summary-parts";
 import { SetupCourtIllustration } from "@/components/attendance/setup-court-illustration";
-import { AddGuestForm } from "@/components/players/add-guest-form";
+import {
+  AddPlayerSheet,
+  type AddGuestInput,
+  type AddPlayerResult,
+} from "@/components/players/add-player-sheet";
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
-import { ChevronDownIcon, PinIcon } from "@/components/ui/icons";
+import { PinIcon, UserPlusIcon } from "@/components/ui/icons";
+import type { SearchPlayerResult } from "@/app/actions/players";
+import type { SharedGroupGuestSummary } from "@/lib/domain/types";
 import { formatDupr } from "@/lib/domain/rating-display";
 import {
   sortPlayersWithPinned,
@@ -36,8 +42,11 @@ export interface AttendanceManagerProps {
   readonly isPending?: boolean;
   readonly submitLabel?: string;
   readonly initialAddGuestOpen?: boolean;
+  readonly initialAddPlayerOpen?: boolean;
   readonly onSubmit?: (data: { courtCount: number; courtPlayerCounts: (2 | 3 | 4)[]; selectedPlayerIds: string[]; stayTogetherPairs: readonly StayTogetherPair[] }) => void;
-  readonly onAddGuest?: (name: string, initialRating?: number, gender?: "male" | "female") => void;
+  readonly onAddAccount?: (account: SearchPlayerResult) => Promise<AddPlayerResult>;
+  readonly onAddSharedGuest?: (guest: SharedGroupGuestSummary) => Promise<AddPlayerResult>;
+  readonly onAddGuest?: (input: AddGuestInput) => Promise<AddPlayerResult>;
 }
 
 export function AttendanceManager({
@@ -50,7 +59,10 @@ export function AttendanceManager({
   isPending = false,
   submitLabel,
   initialAddGuestOpen = false,
+  initialAddPlayerOpen = false,
   onSubmit,
+  onAddAccount,
+  onAddSharedGuest,
   onAddGuest,
 }: AttendanceManagerProps) {
   const pinnedPlayerIds = usePinnedPlayerIds(groupId, players);
@@ -102,10 +114,13 @@ export function AttendanceManager({
       return size;
     });
   });
-  const [guestName, setGuestName] = useState<string>("");
-  const [guestGender, setGuestGender] = useState<"male" | "female">("male");
-  const [guestRating, setGuestRating] = useState<number>(3.5);
-  const [isAddGuestOpen, setIsAddGuestOpen] = useState(initialAddGuestOpen);
+  const [isAddSheetOpen, setIsAddSheetOpen] = useState(
+    initialAddPlayerOpen || initialAddGuestOpen,
+  );
+  const [addSheetMode, setAddSheetMode] = useState<"search" | "guest">(
+    initialAddGuestOpen ? "guest" : "search",
+  );
+  const [addSheetInitialSearch, setAddSheetInitialSearch] = useState("");
 
   const [stayTogetherPairs, setStayTogetherPairs] = useState<readonly StayTogetherPair[]>([]);
 
@@ -205,18 +220,16 @@ export function AttendanceManager({
     }
   };
 
-  const handleAddGuest = (e: React.FormEvent) => {
-    e.preventDefault();
-    const nameToAdd = guestName.trim();
-    if (nameToAdd && onAddGuest) {
-      const ratingToAdd = guestRating;
-      const genderToAdd = guestGender;
-      setGuestName("");
-      setGuestGender("male");
-      setGuestRating(3.5);
-      onAddGuest(nameToAdd, ratingToAdd, genderToAdd);
-    }
+  const openAddSheet = (mode: "search" | "guest" = "search", initialSearch = "") => {
+    setAddSheetMode(mode);
+    setAddSheetInitialSearch(initialSearch);
+    setIsAddSheetOpen(true);
   };
+
+  const unavailableAddResult = async (): Promise<AddPlayerResult> => ({
+    ok: false,
+    error: "Unable to add player.",
+  });
 
   const handleSubmit = () => {
     if (onSubmit) {
@@ -243,7 +256,7 @@ export function AttendanceManager({
     choice.courts.every((s, i) => s === currentCourts[i]);
 
   return (
-    <div className="attendance-manager space-y-6 pb-28 text-black">
+    <div className="attendance-manager space-y-6 pb-32 text-black">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Court Count Card (Left column on desktop) */}
         <div className="lg:col-span-5 xl:col-span-5 space-y-6">
@@ -338,11 +351,11 @@ export function AttendanceManager({
           </div>
         </div>
 
-        {/* Search & Filter Bar */}
-        <div className="mb-3 flex items-center justify-between gap-2">
+        {/* Search & Add Player Bar */}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <SearchBar
             size="md"
-            containerClassName="flex-1"
+            containerClassName="flex-1 min-w-[10rem]"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onClear={() => setSearchQuery("")}
@@ -351,21 +364,42 @@ export function AttendanceManager({
             aria-label="Search players"
             data-testid="attendance-player-search"
           />
+          <button
+            type="button"
+            onClick={() => openAddSheet("search", searchQuery.trim())}
+            data-testid="open-add-player-sheet-button"
+            aria-label="Add player or guest"
+            className="shrink-0 inline-flex items-center gap-1 min-h-10 rounded-xl border-2 border-ink bg-white hover:bg-neutral-50 px-3 py-2 text-xs sm:text-sm font-black text-ink shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation"
+          >
+            <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
+            Add
+          </button>
         </div>
 
         {/* Player Roster Grid */}
         {displayedPlayers.length === 0 ? (
-          <div className="p-6 text-center rounded-xl border-2 border-dashed border-neutral-300">
+          <div className="p-6 text-center rounded-xl border-2 border-dashed border-neutral-300 space-y-2.5">
             <p className="text-sm font-bold text-neutral-600">
-              No players match &ldquo;{searchQuery}&rdquo;
+              No roster players match &ldquo;{searchQuery}&rdquo;
             </p>
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="mt-2 text-sm font-bold text-black underline cursor-pointer"
-            >
-              Clear search
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => openAddSheet("search", searchQuery.trim())}
+                data-testid="search-outside-roster-button"
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-ink bg-white hover:bg-neutral-50 px-3 py-1.5 text-xs font-black text-ink shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              >
+                <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>Search outside roster</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="text-sm font-bold text-ink underline cursor-pointer"
+              >
+                Clear search
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -413,51 +447,25 @@ export function AttendanceManager({
           </div>
         )}
 
-        {/* Add Guest / Quick Player Form */}
-        <div className="mt-4 pt-4 border-t-2 border-neutral-100">
-          <div className="bg-neutral-50 rounded-xl border-2 border-black overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setIsAddGuestOpen((prev) => !prev)}
-              aria-expanded={isAddGuestOpen}
-              aria-controls="normal-session-add-guest-form"
-              data-testid="toggle-add-guest"
-              className="w-full flex items-center justify-between text-left cursor-pointer p-3.5 group hover:bg-neutral-100 transition-colors"
-            >
-              <span className="block text-xs font-bold text-black">
-                Add Guest Player
-              </span>
-              <ChevronDownIcon
-                className={`h-4 w-4 text-black transform transition-transform duration-200 shrink-0 ${
-                  isAddGuestOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-            {isAddGuestOpen && (
-              <AddGuestForm
-                id="normal-session-add-guest-form"
-                guestName={guestName}
-                onGuestNameChange={setGuestName}
-                guestGender={guestGender}
-                onGuestGenderChange={setGuestGender}
-                guestRating={guestRating}
-                onGuestRatingChange={setGuestRating}
-                onSubmit={handleAddGuest}
-                showRosterNote={true}
-                nameInputId="normal-session-guest-name"
-                ratingId="normal-session-guest-rating"
-                ratingTestId="normal-session-guest-rating"
-                className="p-3.5 pt-0"
-              />
-            )}
-          </div>
-        </div>
       </section>
         </div>
       </div>
 
-      {/* Sticky Mobile Action Bar */}
-      <div className="mobile-action-bar sticky bottom-0 w-screen ml-[calc(50%-50vw)] bg-surface/95 backdrop-blur-md border-t-2 border-black z-40">
+      <AddPlayerSheet
+        isOpen={isAddSheetOpen}
+        onClose={() => setIsAddSheetOpen(false)}
+        groupId={groupId}
+        mode="session"
+        canManageAccounts={true}
+        initialAddMode={addSheetMode}
+        initialSearchUsername={addSheetInitialSearch}
+        onAddAccount={onAddAccount ?? unavailableAddResult}
+        onAddSharedGuest={onAddSharedGuest ?? unavailableAddResult}
+        onAddGuest={onAddGuest ?? unavailableAddResult}
+      />
+
+      {/* Fixed Bottom Action Bar anchored right above mobile nav (and viewport bottom on desktop) */}
+      <div className="mobile-action-bar session-fixed-action-bar bg-surface/95 backdrop-blur-md border-t-2 border-black">
         {(capacity > count || count < 2) && (
           <div
             role="alert"
@@ -470,7 +478,7 @@ export function AttendanceManager({
             </div>
           </div>
         )}
-        <div className="p-4">
+        <div className="px-4 pt-3">
           <div className="max-w-xl lg:max-w-5xl xl:max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 text-left">
               <p className="text-base font-bold text-black tracking-tight">

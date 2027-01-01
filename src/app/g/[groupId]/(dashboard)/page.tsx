@@ -15,6 +15,8 @@ import { GroupActivePollBanner } from "@/components/polls/group-active-poll-bann
 import { NewPollTrigger } from "@/components/polls/new-poll-trigger";
 import { WeeklyTrainingCard } from "@/components/training/weekly-training-card";
 import { BackButton } from "@/components/ui/back-button";
+import { buttonVariants } from "@/components/ui/button";
+import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
 import { StartOpenPlayButton, StartSessionModal } from "@/components/groups/start-session-modal";
 import { GroupTabs } from "@/components/groups/group-tabs";
 import { GroupLeaderboard } from "@/components/groups/group-leaderboard";
@@ -109,22 +111,52 @@ export default async function GroupDashboardPage({
         {/* Left Sticky Column on Desktop */}
         <div className="space-y-4 lg:sticky lg:top-6 min-w-0">
           {/* Group Header */}
-          <header className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
-        <GroupHeaderTitle
-          groupId={groupId}
-          latestCompletedSessionId={!activeSession && isOrganizer && latestCompletedSession ? latestCompletedSession.id : null}
-          groupName={group.name}
-          isPublic={group.isPublic === true}
-          playerCount={players.length}
-        />
+          <MobileScrollHeader
+            backHref="/players/groups"
+            backLabel="Back to groups"
+            title={group.name}
+            rightSlot={
+              !accountId ? (
+                <Link
+                  href={`/player-login?next=${encodeURIComponent(`/g/${groupId}`)}`}
+                  className={buttonVariants({
+                    variant: "primary",
+                    size: "sm",
+                    className: "min-h-9 px-3 py-1 text-xs font-bold",
+                  })}
+                >
+                  Sign In
+                </Link>
+              ) : activeSession && isPartOfGroup ? (
+                <MobileScrollStatusPill
+                  label="Live"
+                  tone="live-soft"
+                  href={`/g/${groupId}/sessions/${activeSession.id}`}
+                />
+              ) : isPartOfGroup && isOrganizer ? (
+                <StartSessionModal groupId={groupId} variant="header-plus" />
+              ) : isPartOfGroup && canStartOpenPlay ? (
+                <StartOpenPlayButton groupId={groupId} variant="header-plus" />
+              ) : undefined
+            }
+          >
+            <header className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 min-w-0 max-w-full overflow-hidden space-y-4">
+              <GroupHeaderTitle
+                groupId={groupId}
+                latestCompletedSessionId={!activeSession && isOrganizer && latestCompletedSession ? latestCompletedSession.id : null}
+                groupName={group.name}
+                isPublic={group.isPublic === true}
+                playerCount={players.length}
+              />
 
-        {recentSummary && (
-          <RecentSessionSummaryStrip
-            groupId={groupId}
-            session={recentSummary}
-          />
-        )}
-      </header>
+              {recentSummary && (
+                <RecentSessionSummaryStrip
+                  groupId={groupId}
+                  session={recentSummary}
+                />
+              )}
+            </header>
+          </MobileScrollHeader>
 
       {/* Primary Action / Active Session */}
       {!isPartOfGroup ? (

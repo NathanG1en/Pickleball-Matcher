@@ -1,15 +1,26 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { startOpenPlaySessionAction } from "@/app/actions/open-play";
 import { buildSessionDateFromInput, toLocalDateInputValue } from "@/lib/utils/date";
-import { ZapIcon, UsersIcon } from "@/components/ui/icons";
+import { PlusIcon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { MOBILE_SCROLL_ACCENT_ICON_BUTTON_CLASS } from "@/components/ui/mobile-scroll-header";
+import { Toast } from "@/components/ui/toast";
+import { SessionFormatOptions } from "@/components/groups/session-format-options";
 
-export function StartSessionModal({ groupId }: { groupId: string }) {
+export function StartSessionModal({
+  groupId,
+  variant = "full",
+}: {
+  groupId: string;
+  variant?: "full" | "header-plus";
+}) {
   const router = useRouter();
+  const generatedId = useId();
+  const isHeaderPlus = variant === "header-plus";
+  const dateInputId = isHeaderPlus ? `${generatedId}-open-play-start-date` : "open-play-start-date";
   const [isOpen, setIsOpen] = useState(false);
   const [isStartingOpenPlay, setIsStartingOpenPlay] = useState(false);
   const [openPlayError, setOpenPlayError] = useState<string | null>(null);
@@ -44,29 +55,44 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
     }
   };
 
+  const openSheet = () => {
+    setOpenPlayError(null);
+    setOpenPlayDate(toLocalDateInputValue());
+    setIsOpen(true);
+  };
+
   return (
-    <div className="w-full">
-      <button
-        type="button"
-        onClick={() => {
-          setOpenPlayError(null);
-          setOpenPlayDate(toLocalDateInputValue());
-          setIsOpen(true);
-        }}
-        data-testid="start-new-session-button"
-        data-tour="start-session-btn"
-        className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-accent hover:bg-accent-hover text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] flex items-center justify-center gap-2.5 cursor-pointer"
-      >
-        <span
-          aria-hidden="true"
-          className="w-7 h-7 rounded-full bg-black text-accent flex items-center justify-center shrink-0"
+    <div className={isHeaderPlus ? "inline-flex" : "w-full"}>
+      {isHeaderPlus ? (
+        <button
+          type="button"
+          onClick={openSheet}
+          aria-label="Start new session"
+          title="Start new session"
+          data-testid="header-start-session-button"
+          className={MOBILE_SCROLL_ACCENT_ICON_BUTTON_CLASS}
         >
-          <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 ml-0.5">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        </span>
-        <span>Start New Session</span>
-      </button>
+          <PlusIcon className="h-4 w-4 stroke-[2.75]" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={openSheet}
+          data-testid="start-new-session-button"
+          data-tour="start-session-btn"
+          className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-accent hover:bg-accent-hover text-black border-[3px] border-black text-base sm:text-lg font-black tracking-tight shadow-[3px_3px_0px_0px_#000] hover:shadow-[4px_4px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow,border-color,color,opacity] flex items-center justify-center gap-2.5 cursor-pointer"
+        >
+          <span
+            aria-hidden="true"
+            className="w-7 h-7 rounded-full bg-black text-accent flex items-center justify-center shrink-0"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 ml-0.5">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </span>
+          <span>Start New Session</span>
+        </button>
+      )}
 
       <BottomSheet
         isOpen={isOpen}
@@ -91,79 +117,35 @@ export function StartSessionModal({ groupId }: { groupId: string }) {
           </div>
         )}
 
-        <div className="space-y-3 pt-1">
-          {/* Option 1: Predetermined Matchmaking */}
-          <div className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg border-2 border-black bg-accent flex items-center justify-center shrink-0">
-                <ZapIcon className="w-4 h-4 text-black" />
-              </div>
-              <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">
-                Predetermined Matchmaking
-              </h3>
-            </div>
-            <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
-              Auto-paired rounds with fair sit-outs.
-            </p>
-            <Link
-              href={`/g/${groupId}/sessions/new?type=normal`}
-              data-testid="select-normal-session-button"
-              onClick={() => setIsOpen(false)}
-              className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
-            >
-              Select Matchmaking →
-            </Link>
-          </div>
-
-          {/* Option 2: Open Play */}
-          <div className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg border-2 border-black bg-sky-200 flex items-center justify-center shrink-0">
-                <UsersIcon className="w-4 h-4 text-black" />
-              </div>
-              <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">
-                Open Play
-              </h3>
-            </div>
-            <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
-              Pick your own teams and log games.
-            </p>
-            <div>
-              <label
-                htmlFor="open-play-start-date"
-                className="block text-xs font-bold text-neutral-700 mb-1"
-              >
-                Session Date
-              </label>
-              <input
-                id="open-play-start-date"
-                type="date"
-                max={todayStr}
-                value={openPlayDate}
-                onChange={(e) => setOpenPlayDate(e.target.value)}
-                disabled={isStartingOpenPlay}
-                data-testid="open-play-date-input"
-                className="w-full h-11 px-3 text-base sm:text-sm font-bold rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
-              />
-            </div>
-            <button
-              type="button"
-              disabled={isStartingOpenPlay}
-              data-testid="select-open-play-button"
-              onClick={handleStartOpenPlay}
-              className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {isStartingOpenPlay ? "Starting Open Play..." : "Start Open Play →"}
-            </button>
-          </div>
-        </div>
+        <SessionFormatOptions
+          matchmakingAction={{
+            type: "link",
+            href: `/g/${groupId}/sessions/new?type=normal`,
+            onClick: () => setIsOpen(false),
+          }}
+          openPlayDate={openPlayDate}
+          maxDate={todayStr}
+          dateInputId={dateInputId}
+          onOpenPlayDateChange={setOpenPlayDate}
+          onStartOpenPlay={handleStartOpenPlay}
+          isStartingOpenPlay={isStartingOpenPlay}
+          headingLevel="h3"
+          layout="stack"
+        />
       </BottomSheet>
     </div>
   );
 }
 
-export function StartOpenPlayButton({ groupId }: { groupId: string }) {
+export function StartOpenPlayButton({
+  groupId,
+  variant = "full",
+}: {
+  groupId: string;
+  variant?: "full" | "header-plus";
+}) {
   const router = useRouter();
+  const isHeaderPlus = variant === "header-plus";
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -183,6 +165,29 @@ export function StartOpenPlayButton({ groupId }: { groupId: string }) {
       setIsStarting(false);
     }
   };
+
+  if (isHeaderPlus) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={handleStart}
+          disabled={isStarting}
+          aria-label={isStarting ? "Starting open play" : "Start open play"}
+          title="Start open play"
+          data-testid="header-start-open-play-button"
+          className={MOBILE_SCROLL_ACCENT_ICON_BUTTON_CLASS}
+        >
+          <PlusIcon className="h-4 w-4 stroke-[2.75]" />
+        </button>
+        {error && (
+          <Toast role="alert" onDismiss={() => setError(null)}>
+            <span>{error}</span>
+          </Toast>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="w-full space-y-2">

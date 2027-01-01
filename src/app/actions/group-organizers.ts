@@ -42,7 +42,6 @@ export async function addGroupPlayerByUsernameAction(input: unknown): Promise<{ 
     const player = await repository.addPlayerToGroup(account.id, group.id);
     if (!player) return { ok: false, error: "Unable to add that player to the roster." };
     revalidatePath(`/g/${group.id}`);
-    revalidatePath(`/g/${group.id}/players`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true };
@@ -162,7 +161,6 @@ export async function removeGroupPlayerAction(input: unknown): Promise<{ ok: boo
     if (!removed) return { ok: false, error: "Unable to remove this player." };
 
     revalidatePath(`/g/${group.id}`);
-    revalidatePath(`/g/${group.id}/players`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true };
@@ -201,7 +199,6 @@ export async function transferGroupHostAction(input: unknown): Promise<{ ok: boo
 
     await repository.transferGroupHost(group.id, player.accountId);
     revalidatePath(`/g/${group.id}`);
-    revalidatePath(`/g/${group.id}/players`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true };
@@ -230,7 +227,6 @@ export async function setPlayerPinnedAction(
     });
 
     revalidatePath(`/g/${data.groupId}`);
-    revalidatePath(`/g/${data.groupId}/players`);
     revalidatePath(`/g/${data.groupId}/sessions/new`);
     return { ok: true, pinned: data.pinned };
   });

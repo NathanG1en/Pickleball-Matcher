@@ -6,15 +6,15 @@ The Training Hub enables players to practice drills solo or with peers, track pe
 
 - **Accessible via Site Navigation:**
   - **Desktop:** The center top navigation bar features a direct **Training** pill link placed after **Players**.
-  - **Mobile:** The fixed 5-tab bottom navigation bar includes **Training** as a core destination between **Players** and **Profile**.
-- **Practice Profile Links:** Each skill on the owner's Practice Profile (see [profile.md](profile.md)) links to `/training?category=[skill]`, opening the drill library filtered to that skill.
+  - **Mobile:** The fixed 5-tab bottom navigation bar includes **Training** as a core destination between **Players** and **Profile**. Scrolling past the top header on `/training` or `/training/drills/[challengeId]` reveals a slim contextual top bar with the hub/group/drill title (tap to scroll to top), a compact Back button when viewing a group plan or drill detail, and a weekly plan completion pill (`completed/total`) when a plan is active.
+- **Practice Profile Links:** Each skill on the **Practice Profile** card (under **Your Training**) links to `/training?category=[skill]`, switching straight to the **Drill Library** tab filtered to that skill.
 - **Group Dashboard Links:** Group dashboards (`/g/[groupId]`) feature a **Weekly Training** card linking directly to `/training?group=[groupId]` with pre-filtered context.
 - **Save Failures:** If saving fails on the server (logging, editing or undoing an attempt, changing a training week or its targets, publishing a plan, or answering a partner request), the control shows a short message such as "Unable to save this result." in its usual error spot instead of leaving the page. Database details are never shown.
 
 ## Page Order & Tabs
 
 `/training` is divided into two tabs via `TrainingHubTabs`:
-- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then **All-time practice** totals, then **My Training Week** (`PersonalTrainingPlanCard`), then any group plans, then the **Training Activity** calendar and **Activity Details** card.
+- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then **All-time practice** totals, then the collapsed-by-default **Practice Profile** disclosure card (30-day **Practice Balance** hexagon, **Personal Progress** skill bars linking to `/training?category=[skill]`, and focus suggestion), then **My Training Week** (`PersonalTrainingPlanCard`), then any group plans, then the **Training Activity** calendar and **Activity Details** card.
 - **Drill Library (`?tab=library`, or auto-selected when `?category=`, `?level=`, `?q=`, or `?format=` is present):** Shows the **Drill Library** search, category/skill-level/format filters, and drill cards. Clicking any drill card body opens the **Drill Drawer** pop-out (`DrillPreviewDrawer`) for that drill.
 
 ## Partner Drill Requests — `/training`

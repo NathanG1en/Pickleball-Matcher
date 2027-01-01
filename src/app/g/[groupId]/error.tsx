@@ -24,6 +24,7 @@ export default function GroupRouteError({
 
   return (
     <RouteStatusPage
+      mascotPose="sad"
       title="Something went wrong"
       description="This group page couldn't load. Try again or return to the group."
       onRetry={reset}

@@ -1,6 +1,6 @@
-# Pickleball Matchmaker — Design System (`DESIGN.md`)
+# Relly — Design System (`DESIGN.md`)
 
-Canonical visual tokens, component standards, and interaction rules for the Pickleball Matchmaker web app.
+Canonical visual tokens, component standards, and interaction rules for the Relly web app.
 
 ## 1. Visual World & Mode
 
@@ -37,6 +37,7 @@ Defined in `src/app/globals.css` (`@theme` and `:root`). Prefer semantic token u
 ## 3. Typography
 
 - **Display headings (`.font-display`):** `Barlow Condensed` (weights 600–900), `letter-spacing: -0.02em`, `text-wrap: balance`.
+- **Relly wordmark (`.relly-wordmark`):** `Plus Jakarta Sans` ExtraBold (800), lowercase, `letter-spacing: -0.04em`.
 - **UI & body (`.font-sans`):** `Plus Jakarta Sans` (weights 600–800), `text-wrap: pretty`.
 - **Scores, ratings, & tabular data (`.font-mono`):** `JetBrains Mono` (weights 400–800), `font-variant-numeric: tabular-nums`.
 - **Inputs:** Minimum `16px` (`max(16px, 1rem)`) to prevent iOS Safari auto-zoom.
@@ -69,12 +70,16 @@ All route-level back navigation uses `<BackButton>` from `@/components/ui/back-b
 - **Chevron + short label pill:** White bordered pill (`min-h-11`, `rounded-xl`, `border-2 border-black`, `shadow-[2px_2px_0px_0px_#000]`) with `<ChevronLeftIcon />` and a concise destination label (e.g. `Group`, `Groups`, `Profile`, `Training`, `Back`).
 - Passing `className` always appends to base styles rather than replacing them.
 
-### Segmented Tabs (`src/components/ui/segmented-tabs.tsx`)
-Use `<SegmentedTabs>` for lime-accented 2-way / compact view switchers (Training Hub, Create Poll Invite mode, Drill Attempt drawer, Link Guest, Open Play format switcher):
-- **Sizes:** `md` (default — `rounded-2xl p-1.5` container, `min-h-11 rounded-xl text-sm` tabs) and `sm` (compact inline/modal switchers — `rounded-xl p-1` container, `min-h-8 rounded-lg text-xs` tabs).
-- White container with `border-2 border-black` (no outer dropshadow).
-- Active tab: `bg-[#ccff00] text-black border-2 border-black font-black`.
-- Inactive tab: `bg-transparent text-neutral-600 hover:text-black border-2 border-transparent`.
+### Mobile Contextual Scroll Header (`src/components/ui/mobile-scroll-header.tsx`)
+Mobile routes (`md:hidden`) have no static top navigation bar so screens open full-bleed; instead, `<MobileScrollHeader>` wraps the page's inline header/hero and reveals a slim `48px` (`h-12` + `env(safe-area-inset-top)`) cream bar (`bg-surface border-b-2 border-ink`, no outer dropshadow) once the inline header scrolls out of view:
+- Shows screen-specific context (Relly mascot + wordmark on Home, group name + live pill on Group Dashboard, round/game status on Sessions, mini avatar + name + lime DUPR pill on Profiles, jump-to-search icon on directory pages, and compact Back + title on deep sub-pages).
+- Tapping the title smoothly scrolls back to the top; the fixed bar stays unmounted until scrolled past on mobile (`< 768px`) so hidden controls never duplicate inline text or accessibility labels.
+- On tabbed pages (`GroupTabs`, `ProfileTabs`), mobile pill tabs stick cleanly underneath the `48px` contextual bar (`top-[calc(3rem+env(safe-area-inset-top,0px))]`).
+
+### Segmented & Pill Tabs (`src/components/ui/segmented-tabs.tsx`)
+Use `<SegmentedTabs>` for all tab bars and compact view switchers:
+- **`variant="segmented"` (default):** Lime-accented 2-way / compact view switchers (Training Hub, Stats Dashboard timeframe, Create Poll Invite mode, Drill Attempt drawer, Link Guest, Open Play format switcher). Supports `md`, `sm`, and `xs` sizes inside a white `border-2 border-black` container with active `bg-accent text-black`.
+- **`variant="pill"`:** Page-level section tabs (Group Dashboard, Player Profile). Renders horizontally scrollable `rounded-full` pills on mobile (`bg-black text-white` active, white with neutral border inactive) and transitions to a full-width `border-[3px] border-black bg-white rounded-2xl` segmented bar on desktop (`lg:`).
 
 ### Overlays (`Modal`, `BottomSheet`, & `CloseButton`)
 - Both trap keyboard focus while open, close on `Escape`, and restore focus to the trigger element on close.
@@ -89,11 +94,12 @@ Before creating a new UI element, check this inventory and reuse the existing pr
 | :--- | :--- | :--- |
 | `Button`, `buttonVariants` | `src/components/ui/button.tsx` | All `<button>` actions and link-styled buttons (`primary`, `secondary`, `dark`, `danger`, `outline`, `ghost`, `icon`) |
 | `BackButton` | `src/components/ui/back-button.tsx` | Route-level back navigation pill (`ChevronLeftIcon` + short destination label) |
+| `MobileScrollHeader`, `MobileScrollStatusPill` | `src/components/ui/mobile-scroll-header.tsx` | Mobile-only (`md:hidden`) scroll-triggered contextual header bar with tap-to-top, compact Back, search jump, and status pills |
 | `CloseButton` | `src/components/ui/close-button.tsx` | `44×44px` circular close button for modals, dialogs, and bottom sheets |
 | `Modal`, `ModalHeader`, `ModalFooter` | `src/components/ui/modal.tsx` | Centered desktop/mobile dialogs with focus trap, `Escape` close, and focus restore |
 | `BottomSheet` | `src/components/ui/bottom-sheet.tsx` | Mobile-friendly draggable bottom sheet overlay with focus trap |
 | `ConfirmDialog` | `src/components/ui/confirm-dialog.tsx` | Confirmation prompts for destructive or important actions |
-| `SegmentedTabs` | `src/components/ui/segmented-tabs.tsx` | Lime-accented 2-way / compact view switchers (`md` and `sm` sizes) |
+| `SegmentedTabs` | `src/components/ui/segmented-tabs.tsx` | Shared tablist primitive: lime-accented compact switchers (`variant="segmented"`, `md`/`sm`/`xs`) and responsive page-level pill tabs (`variant="pill"`) |
 | `CustomDropdown` | `src/components/ui/custom-dropdown.tsx` | Styled accessible select/dropdown menus |
 | `Alert` | `src/components/ui/alert.tsx` | Inline status, warning, and error banners |
 | `Badge` | `src/components/ui/badge.tsx` | Compact status or metadata pills (only when meaningfully informative) |
@@ -105,6 +111,8 @@ Before creating a new UI element, check this inventory and reuse the existing pr
 | `RatingSlider`, `RATING_TICKS` | `src/components/ui/rating-slider.tsx` | Skill rating selection slider |
 | `VisibilityToggle` | `src/components/ui/visibility-toggle.tsx` | Group/item visibility switcher |
 | `ActivityCalendar`, `ActivityViewTabs` | `src/components/ui/activity-calendar.tsx` | Activity heatmaps and calendar view switchers |
+| `DividedList`, `DividedListRow` | `src/components/ui/divided-list.tsx` | Flat hairline-divided 1- or 2-column lists (`border-t-2 border-neutral-100`) used in Past Sessions (Profile & Group), Recent Results, Stats, and Matchups cards |
+| `ShowMoreToggle` | `src/components/ui/show-more-toggle.tsx` | Configurable expand/collapse toggle (`variant="pill" \| "block" \| "solid"`, optional `showChevron`) for capped lists (Group Roster, Recent Results, Past Sessions, Add Player Sheet, Open Play chips) |
 | `Skeleton`, `SkeletonCard`, `SkeletonPage`, `ProfilePageSkeleton`, `FormPageSkeleton` | `src/components/ui/skeleton.tsx` | Loading placeholders |
 | `ClientDate`, `ClientTime` | `src/components/ui/client-date-time.tsx` | Hydration-safe localized date and time formatting |
 | `IntentPrefetchLink` | `src/components/ui/intent-prefetch-link.tsx` | Next.js `<Link>` with hover/touch intent prefetching |

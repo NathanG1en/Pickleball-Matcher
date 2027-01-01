@@ -11,6 +11,7 @@ import {
   portalSlamBurstAnimation,
 } from "@/components/recap/portal-slam-animation";
 import { preloadRecapLottie, RecapLottie } from "@/components/recap/recap-lottie";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 export { HomeRecapCard } from "@/components/home/home-recap-card";
 
@@ -239,6 +240,12 @@ export function HomeRecapPortal({
               data-testid="home-recap-portal"
               className="relative w-full rounded-3xl border-[3px] border-black bg-accent p-6 sm:p-8 text-center focus:outline-none"
             >
+              <RellyMascot
+                pose="peek"
+                size="md"
+                hideExclamation
+                className="absolute -top-[89px] right-5 sm:right-7 z-10"
+              />
               <h2
                 id="home-recap-portal-title"
                 className="font-display text-5xl sm:text-6xl font-black uppercase tracking-tight leading-[0.88] text-black"

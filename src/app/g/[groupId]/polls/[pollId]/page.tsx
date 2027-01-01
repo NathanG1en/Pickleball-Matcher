@@ -2,6 +2,8 @@ import React from "react";
 import { notFound, redirect } from "next/navigation";
 import { getActionRepository, getActivePlayerAccountId } from "@/app/actions/action-context";
 import { BackButton } from "@/components/ui/back-button";
+import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
+import { formatPollScrollStatus } from "@/lib/ui/mobile-scroll-header";
 import { CourtPollClient } from "@/components/polls/court-poll-client";
 import { getPollRepository, getPushTransport } from "@/lib/polls/context";
 import { serializePollDetails } from "@/lib/polls/details";
@@ -101,15 +103,29 @@ export default async function CourtPollPage({
     avatarIcon: audienceViewer?.avatarIcon ?? fallbackViewerAccount?.avatarIcon ?? null,
   };
 
+  const pollStatus = formatPollScrollStatus({
+    status: details.poll.status,
+    isVotingOpen: details.isVotingOpen,
+  });
+
   return (
     <main className="min-h-dvh p-4 sm:p-6 max-w-2xl mx-auto space-y-5 pb-24 text-black w-full">
-      <div className="flex items-center justify-between">
-        <BackButton
-          href={`/g/${groupId}?tab=polls`}
-          label="Group"
-          ariaLabel="Back to group"
-        />
-      </div>
+      <MobileScrollHeader
+        backHref={`/g/${groupId}?tab=polls`}
+        backLabel="Back to group"
+        title={details.poll.title}
+        rightSlot={
+          <MobileScrollStatusPill label={pollStatus.label} tone={pollStatus.tone} />
+        }
+      >
+        <div className="flex items-center justify-between">
+          <BackButton
+            href={`/g/${groupId}?tab=polls`}
+            label="Group"
+            ariaLabel="Back to group"
+          />
+        </div>
+      </MobileScrollHeader>
 
       <CourtPollClient
         initialPoll={serializePollDetails(details, accountId)}
