@@ -486,8 +486,8 @@ export default async function TrainingHubPage({
                 recentResultsByChallenge={recentResultsByChallenge}
                 pastPlans={allPersonalPlans.filter(
                   (p) =>
-                    p.plan.year < currentYear ||
-                    (p.plan.year === currentYear && p.plan.weekNumber < currentWeekNumber),
+                    p.plan.year < targetYear ||
+                    (p.plan.year === targetYear && p.plan.weekNumber < targetWeekNumber),
                 )}
                 isViewingPastPlan={isViewingPastPlan}
                 suggestedSkill={suggestedSkill}

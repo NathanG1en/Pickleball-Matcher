@@ -257,6 +257,20 @@ describe("Training Calculator", () => {
       const formatted = formatWeekOf(2026, 48);
       expect(formatted).toBe("Nov 22, 2026");
     });
+
+    it("keeps all days in a year-boundary Sunday–Saturday week under one (year, weekNumber)", () => {
+      const dec27 = new Date(2026, 11, 27, 12); // Sun Dec 27, 2026
+      const dec31 = new Date(2026, 11, 31, 23); // Thu Dec 31, 2026
+      const jan1 = new Date(2027, 0, 1, 0, 5); // Fri Jan 1, 2027
+      const jan2 = new Date(2027, 0, 2, 23); // Sat Jan 2, 2027
+      const jan3 = new Date(2027, 0, 3, 9); // Sun Jan 3, 2027
+
+      expect(getWeekNumberFromDate(dec27)).toEqual({ year: 2026, weekNumber: 53 });
+      expect(getWeekNumberFromDate(dec31)).toEqual({ year: 2026, weekNumber: 53 });
+      expect(getWeekNumberFromDate(jan1)).toEqual({ year: 2026, weekNumber: 53 });
+      expect(getWeekNumberFromDate(jan2)).toEqual({ year: 2026, weekNumber: 53 });
+      expect(getWeekNumberFromDate(jan3)).toEqual({ year: 2027, weekNumber: 2 });
+    });
   });
 
   describe("calculateWeeklyStreak", () => {

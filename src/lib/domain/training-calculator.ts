@@ -311,16 +311,18 @@ export function getWeekRange(year: number, weekNumber: number): { start: Date; e
 }
 
 /**
- * Calculates (year, weekNumber) from a date.
+ * Calculates (year, weekNumber) from a date by normalizing to the week's Sunday first
+ * so every day in the same Sunday–Saturday week maps to the same (year, weekNumber)
+ * even across a calendar year boundary (e.g. Dec 27–Jan 2).
  */
 export function getWeekNumberFromDate(d: Date = new Date()): { year: number; weekNumber: number } {
-  const date = new Date(d);
-  const year = date.getFullYear();
+  const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+  const year = sunday.getFullYear();
   const startOfYear = new Date(year, 0, 1);
   // Whole calendar days since Jan 1 (UTC math avoids DST and time-of-day drift;
   // a fractional day would push Saturdays into the following week).
   const pastDaysOfYear = Math.round(
-    (Date.UTC(year, date.getMonth(), date.getDate()) - Date.UTC(year, 0, 1)) / 86400000,
+    (Date.UTC(year, sunday.getMonth(), sunday.getDate()) - Date.UTC(year, 0, 1)) / 86400000,
   );
   const weekNumber = Math.floor((pastDaysOfYear + startOfYear.getDay()) / 7) + 1;
   return { year, weekNumber };

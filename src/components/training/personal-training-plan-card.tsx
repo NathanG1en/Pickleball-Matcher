@@ -121,12 +121,16 @@ export function PersonalTrainingPlanCard({
   const { year: nextYear, weekNumber: nextWeek } = getWeekNumberFromDate(nextDate);
 
   const router = useRouter();
-  const [prevPlanItems, setPrevPlanItems] = useState(currentPlan?.items);
+  const planKey = `${planYear}-${planWeekNumber}`;
+  const [prevPlanState, setPrevPlanState] = useState({
+    key: planKey,
+    items: currentPlan?.items,
+  });
   const [items, setItems] = useState<readonly PersonalTrainingPlanItemRecord[]>(
     () => currentPlan?.items ?? [],
   );
-  if (currentPlan?.items !== prevPlanItems) {
-    setPrevPlanItems(currentPlan?.items);
+  if (planKey !== prevPlanState.key || currentPlan?.items !== prevPlanState.items) {
+    setPrevPlanState({ key: planKey, items: currentPlan?.items });
     setItems(currentPlan?.items ?? []);
   }
   const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
