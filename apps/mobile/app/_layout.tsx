@@ -36,6 +36,7 @@ function RootNavigator() {
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="g/[groupId]/index" />
+      <Stack.Screen name="g/[groupId]/join" />
       <Stack.Screen name="g/[groupId]/sessions/new" />
       <Stack.Screen name="g/[groupId]/sessions/[sessionId]" />
     </Stack>

@@ -12,6 +12,7 @@ const config: ExpoConfig = {
     supportsTablet: false,
     bundleIdentifier: "com.relly.pickleball",
     usesAppleSignIn: true,
+    associatedDomains: ["applinks:relly.app"],
     infoPlist: {
       NSCameraUsageDescription: "Relly uses the camera to scan group invite QR codes.",
     },
@@ -22,6 +23,17 @@ const config: ExpoConfig = {
       backgroundColor: "#ccff00",
     },
     softwareKeyboardLayoutMode: "resize",
+    intentFilters: [
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [
+          { scheme: "https", host: "relly.app", pathPrefix: "/g/" },
+          { scheme: "https", host: "relly.app", pathPrefix: "/s/" },
+        ],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+    ],
   },
   plugins: [
     "expo-router",

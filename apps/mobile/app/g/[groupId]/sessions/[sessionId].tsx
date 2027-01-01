@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  BackHandler,
   Pressable,
   StyleSheet,
   Text,
@@ -77,6 +78,24 @@ export default function LiveSessionScreen() {
     if (!sessionId) return;
     void loadScoreDrafts(sessionId).then(setDrafts);
   }, [sessionId]);
+
+  // Intercept Android hardware back when unsaved score drafts exist.
+  useEffect(() => {
+    const hasDrafts = Object.values(drafts).some((d) => d.team1 !== "" || d.team2 !== "");
+    if (!hasDrafts) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      Alert.alert(
+        "Unsaved Scores",
+        "Your score drafts are saved locally on this device. Leave this screen?",
+        [
+          { text: "Stay", style: "cancel" },
+          { text: "Leave", onPress: () => sub.remove() },
+        ],
+      );
+      return true;
+    });
+    return () => sub.remove();
+  }, [drafts]);
 
   const playerMap = useMemo(() => {
     const map = new Map<string, PlayerRecord>();
