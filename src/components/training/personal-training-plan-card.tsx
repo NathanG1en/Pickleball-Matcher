@@ -9,7 +9,6 @@ import {
   removeDrillFromPersonalPlanAction,
 } from "@/app/actions/training";
 import type {
-  ChallengeSkillCategory,
   PersonalTrainingPlanRecord,
   PersonalTrainingPlanItemRecord,
   ChallengeTemplateRecord,
@@ -64,8 +63,6 @@ export interface PersonalTrainingPlanCardProps {
   readonly pastPlans?: readonly PastPlanSummary[];
   /** Whether the card is currently displaying a past plan (not current week). */
   readonly isViewingPastPlan?: boolean;
-  /** Optional focus skill suggested by the player's 30-day Practice Profile. */
-  readonly suggestedSkill?: { readonly key: ChallengeSkillCategory; readonly label: string } | null;
 }
 
 const categoryLabels: Record<string, string> = {
@@ -104,7 +101,6 @@ export function PersonalTrainingPlanCard({
   recentResultsByChallenge = {},
   pastPlans = [],
   isViewingPastPlan = false,
-  suggestedSkill = null,
 }: PersonalTrainingPlanCardProps) {
   const { year: fallbackYear, weekNumber: fallbackWeek } = getWeekNumberFromDate();
   const planYear = currentPlan?.plan.year ?? currentYear ?? fallbackYear;
@@ -472,18 +468,6 @@ export function PersonalTrainingPlanCard({
               </button>
             )}
           </div>
-          {suggestedSkill && availableChallenges.length > 0 && (
-            <div className="pt-1">
-              <button
-                type="button"
-                data-testid="suggested-skill-picker-btn"
-                onClick={() => openPickerForCategory(suggestedSkill.key)}
-                className="text-xs font-bold text-neutral-700 hover:text-black underline underline-offset-2 cursor-pointer"
-              >
-                Focus suggestion: try {suggestedSkill.label} drills →
-              </button>
-            </div>
-          )}
         </div>
       ) : (
         <div className="space-y-2.5">

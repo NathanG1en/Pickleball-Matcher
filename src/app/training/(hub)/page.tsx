@@ -301,26 +301,6 @@ export default async function TrainingHubPage({
       ? `${personalPlanCompletedCount}/${personalPlanTotalCount}`
       : null;
 
-  const suggestedSkill = practiceProfile
-    ? (() => {
-        const unpracticed = practiceProfile.skills.find((s) => s.attempts === 0);
-        if (unpracticed && practiceProfile.practicedCount > 0) {
-          return { key: unpracticed.key, label: unpracticed.label };
-        }
-        if (
-          practiceProfile.leastPracticed &&
-          practiceProfile.mostPracticed &&
-          practiceProfile.leastPracticed.attempts < practiceProfile.mostPracticed.attempts
-        ) {
-          return {
-            key: practiceProfile.leastPracticed.key,
-            label: practiceProfile.leastPracticed.label,
-          };
-        }
-        return null;
-      })()
-    : null;
-
   return (
     <main className="min-h-dvh p-4 pt-8 sm:p-6 sm:pt-8 md:pt-6 lg:p-8 w-full max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-5 text-black pb-28 sm:pb-24 md:pb-12">
       {/* Page Header */}
@@ -490,7 +470,6 @@ export default async function TrainingHubPage({
                     (p.plan.year === targetYear && p.plan.weekNumber < targetWeekNumber),
                 )}
                 isViewingPastPlan={isViewingPastPlan}
-                suggestedSkill={suggestedSkill}
               />
 
               {/* Group Weekly Training Plans for groups user is a member of */}

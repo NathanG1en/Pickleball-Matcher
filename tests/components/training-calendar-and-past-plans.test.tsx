@@ -286,7 +286,7 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
     expect(html).toContain("Third Shot Mastery");
   });
 
-  it("offers Copy Last Week and Focus suggestion when current week is empty", () => {
+  it("offers Copy Last Week when current week is empty and a prior week has drills", () => {
     const html = renderToStaticMarkup(
       <PersonalTrainingPlanCard
         currentPlan={null}
@@ -296,14 +296,12 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
         pastPlans={mockPastPlans}
         currentYear={2026}
         currentWeekNumber={47}
-        suggestedSkill={{ key: "resets", label: "Resets" }}
       />,
     );
 
     expect(html).toContain('data-testid="copy-last-week-btn"');
     expect(html).toContain("Copy Last Week");
-    expect(html).toContain('data-testid="suggested-skill-picker-btn"');
-    expect(html).toContain("Focus suggestion: try Resets drills");
+    expect(html).not.toContain('data-testid="suggested-skill-picker-btn"');
   });
 });
 
