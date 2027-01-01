@@ -19,12 +19,12 @@ export interface PickleballMedalProps {
   readonly decorative?: boolean;
 }
 
-/** A podium medal: "PB" on the best result, "2" and "3" on the runners-up. */
+/** A podium medal with a ribbon silhouette: "PB" on the best result, "2" and "3" on the runners-up. */
 export function PickleballMedal({ rank, size = 48, className, decorative = false }: PickleballMedalProps) {
   const label = rank === 1 ? "PB" : String(rank);
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="0 0 24 26"
       width={size}
       height={size}
       className={className}
@@ -32,13 +32,36 @@ export function PickleballMedal({ rank, size = 48, className, decorative = false
         ? { "aria-hidden": true, focusable: "false" as const }
         : { role: "img", "aria-label": rank === 1 ? "Personal best" : `${rank === 2 ? "2nd" : "3rd"} best` })}
     >
-      <circle cx="12" cy="12" r="11" fill={RANK_FILL[rank]} />
+      {/* Tiny V-ribbon silhouette */}
+      <path
+        d="M6.5 1.5h4l1.5 6.5H8.5Z"
+        fill={RANK_FILL[rank]}
+        stroke="var(--color-ink)"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M17.5 1.5h-4L12 8h3.5Z"
+        fill={RANK_FILL[rank]}
+        stroke="var(--color-ink)"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      {/* Medal disc */}
+      <circle
+        cx="12"
+        cy="16"
+        r="8.8"
+        fill={RANK_FILL[rank]}
+        stroke="var(--color-ink)"
+        strokeWidth="1.75"
+      />
       <text
         x="12"
-        y="12.4"
+        y="16.4"
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize={rank === 1 ? 10.5 : 12.5}
+        fontSize={rank === 1 ? 9.2 : 10.8}
         fontWeight="900"
         className="font-display"
         fill="white"

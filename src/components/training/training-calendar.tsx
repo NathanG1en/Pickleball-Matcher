@@ -282,7 +282,7 @@ export function TrainingCalendar({
                   {hasActivity && (
                     <FlameIcon
                       data-testid={`week-day-flame-${day.dateStr}`}
-                      className="w-4 h-4 text-orange-500"
+                      className="w-4 h-4"
                     />
                   )}
                 </span>

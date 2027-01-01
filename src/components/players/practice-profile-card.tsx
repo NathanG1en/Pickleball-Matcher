@@ -323,7 +323,7 @@ export function PracticeProfileCard({
             aria-label={`${streakWeeks} ${streakWeeks === 1 ? "week" : "weeks"} streak`}
             className="inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight text-black tabular-nums"
           >
-            <FlameIcon className="w-4 h-4 text-orange-500 shrink-0" />
+            <FlameIcon className="w-4 h-4 shrink-0" />
             <span>{`${streakWeeks} ${streakWeeks === 1 ? "wk" : "wks"}`}</span>
           </span>
           <span

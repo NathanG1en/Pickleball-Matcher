@@ -181,12 +181,23 @@ export function TargetIcon({ className = "h-4 w-4", ...props }: IconProps) {
 
 export function BullseyeIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
-    <svg {...defaultProps} className={className} {...props}>
-      <path d="M19.5 13a8.5 8.5 0 1 1-8.5-8.5" />
-      <path d="M16 13a5 5 0 1 1-5-5" />
-      <circle cx="11" cy="13" r="1.5" fill="currentColor" />
-      <path d="M20.5 3.5 11 13" />
-      <path d="M17.5 3v3.5H21" />
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="var(--color-ink)"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <circle cx="11" cy="13" r="8.5" fill="white" />
+      <circle cx="11" cy="13" r="4.8" fill="var(--color-accent)" strokeWidth={1.75} />
+      <circle cx="11" cy="13" r="1.75" fill="var(--color-ink)" stroke="none" />
+      <path d="M20.5 3.5 11.5 12.5" strokeWidth={2.25} />
+      <path d="M17.5 2.5V6H21" strokeWidth={2} />
     </svg>
   );
 }
@@ -710,18 +721,22 @@ export function FlameIcon({ className = "h-4 w-4", ...props }: IconProps) {
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
       fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
+      stroke="var(--color-ink)"
+      strokeWidth={2.1}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       className={className}
       {...props}
     >
-      <path d="M15.3588 21.751C17.3819 21.1215 20 19.2545 20 15C20 10.3781 14.9439 5.41391 11.5727 2.84585C11.0161 2.42181 10.2157 2.72714 9.95605 3.37694C8.31029 7.49484 4 11.8536 4 15C4 18.1069 6.24558 20.3088 8.08142 21.3715" />
       <path
-        opacity="0.55"
-        d="M15.3588 21.751C14.9274 21.8852 14.6438 21.3823 14.9019 21.0114C15.7823 19.7462 16.8001 17.8163 16.8001 16.0004C16.8001 14.0498 15.156 11.7469 13.8722 10.3265C13.5787 10.0018 13.0667 10.2167 13.0507 10.6541C12.9977 12.1033 12.769 14.0422 11.7829 15.5618C11.6242 15.8064 11.2872 15.8266 11.1064 15.5979C10.7983 15.2083 10.4901 14.7269 10.182 14.3466C10.0161 14.1418 9.71611 14.139 9.52467 14.3202C8.77832 15.0269 7.7334 16.129 7.7334 17.5004C7.7334 18.4897 8.20479 19.7206 8.69077 20.674C8.91147 21.107 8.50204 21.615 8.08142 21.3715"
+        fill="var(--color-danger)"
+        d="M12 2.5C15.5 6 19.5 9.8 19.5 14.5a7.5 7.5 0 0 1-15 0c0-2.8 1.5-5.6 3.5-7.5.2 1.7 1.1 2.7 2 3.1C10 7.2 10.7 4.7 12 2.5Z"
+      />
+      <path
+        fill="var(--color-warning)"
+        strokeWidth={1.6}
+        d="M12 11.5c1.8 1.6 3.2 3.4 3.2 5.4a3.2 3.2 0 1 1-6.4 0c0-2 1.4-3.8 3.2-5.4Z"
       />
     </svg>
   );

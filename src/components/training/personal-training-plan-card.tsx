@@ -623,15 +623,15 @@ export function PersonalTrainingPlanCard({
                           aria-label="Target hit"
                           title="Target hit"
                           data-testid={`drill-target-hit-${item.challengeId}`}
-                          className="inline-flex align-middle ml-1.5 -mt-0.5 text-emerald-700"
+                          className="inline-flex align-middle ml-1.5 -mt-0.5"
                         >
-                          <BullseyeIcon className="h-4 w-4" />
+                          <BullseyeIcon className="h-[18px] w-[18px]" />
                         </span>
                       )}
                       {hitPb && (
                         <PickleballMedal
                           rank={1}
-                          size={20}
+                          size={22}
                           className="inline-block align-middle ml-1.5 -mt-0.5"
                         />
                       )}

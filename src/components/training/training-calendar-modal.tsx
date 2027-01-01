@@ -136,7 +136,7 @@ export function TrainingCalendarModal({
               <span className="text-xs text-neutral-600 font-normal">
                 {streakWeeks === 1 ? "week" : "weeks"}
               </span>
-              {streakWeeks > 0 && <FlameIcon className="w-4 h-4 text-orange-500 shrink-0" />}
+              {streakWeeks > 0 && <FlameIcon className="w-4 h-4 shrink-0" />}
             </span>
             <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Current Streak</span>
           </div>
