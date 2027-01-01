@@ -245,12 +245,6 @@ function RellyTipBubble({ profile }: { readonly profile: PracticeProfile }) {
 
 const HEALTH_SLOTS = [1, 2, 3, 4] as const;
 
-function getHealthFillClass(level: SkillHealthLevel): string {
-  if (level >= 3) return "bg-accent";
-  if (level === 2) return "bg-warning";
-  return "bg-danger";
-}
-
 function SkillHealthBar({
   level,
   label,
@@ -258,21 +252,19 @@ function SkillHealthBar({
   readonly level: SkillHealthLevel;
   readonly label: string;
 }) {
-  const fillClass = getHealthFillClass(level);
-
   return (
     <span
       role="img"
       aria-label={`${label} health: ${level} of 4`}
       data-health-level={level}
-      className="inline-flex items-center gap-[3px] rounded-full border-[1.5px] border-black bg-neutral-900 px-1.5 py-[3px] shrink-0"
+      className="inline-flex items-center gap-[2px] rounded-full border border-black/25 bg-neutral-100 px-1 py-[2px] shrink-0"
     >
       {HEALTH_SLOTS.map((slot) => (
         <span
           key={slot}
           aria-hidden="true"
-          className={`h-3 w-2 rounded-full transition-colors ${
-            slot <= level ? fillClass : "bg-neutral-700"
+          className={`h-1.5 w-2.5 rounded-full transition-colors ${
+            slot <= level ? "bg-accent border border-black/50" : "bg-neutral-200"
           }`}
         />
       ))}
