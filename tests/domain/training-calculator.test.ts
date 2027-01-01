@@ -168,7 +168,13 @@ describe("Training Calculator", () => {
       expect(getSafeYouTubeUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe(
         "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
       );
+      expect(getSafeYouTubeUrl("https://www.youtube.com/watch?v=gbaeXdXUqXc&t=0")).toBe(
+        "https://www.youtube.com/watch?v=gbaeXdXUqXc&t=0",
+      );
       expect(getSafeYouTubeUrl("https://youtu.be/dQw4w9WgXcQ")).toBe("https://youtu.be/dQw4w9WgXcQ");
+      expect(getSafeYouTubeUrl("https://youtu.be/ZpESv_bhoyE?t=70")).toBe(
+        "https://youtu.be/ZpESv_bhoyE?t=70",
+      );
       expect(getSafeYouTubeUrl("https://m.youtube.com/watch?v=abc123")).toBe(
         "https://m.youtube.com/watch?v=abc123",
       );

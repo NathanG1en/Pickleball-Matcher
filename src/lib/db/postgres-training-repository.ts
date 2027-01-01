@@ -51,6 +51,7 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,
+        c.video_url as challenge_video_url,
         c.is_active as challenge_is_active, c.created_at as challenge_created_at, c.updated_at as challenge_updated_at
       from group_training_plan_items i
       left join challenge_templates c on c.id = i.challenge_id
@@ -658,6 +659,7 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,
+        c.video_url as challenge_video_url,
         c.is_active as challenge_is_active, c.created_at as challenge_created_at, c.updated_at as challenge_updated_at
       from personal_training_plan_items i
       left join challenge_templates c on c.id = i.challenge_id
@@ -748,6 +750,7 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,
+        c.video_url as challenge_video_url,
         c.is_active as challenge_is_active, c.created_at as challenge_created_at, c.updated_at as challenge_updated_at
       from personal_training_plan_items i
       left join challenge_templates c on c.id = i.challenge_id

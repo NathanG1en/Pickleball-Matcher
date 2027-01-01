@@ -283,6 +283,7 @@ export type GroupTrainingPlanItemRow = {
   challenge_higher_is_better?: boolean;
   challenge_default_target_goal?: number | null;
   challenge_recommended_duration_minutes?: number | null;
+  challenge_video_url?: string | null;
   challenge_is_active?: boolean;
   challenge_created_at?: Date;
   challenge_updated_at?: Date;
@@ -312,6 +313,7 @@ export const mapGroupTrainingPlanItem = (row: GroupTrainingPlanItemRow): GroupTr
         higherIsBetter: row.challenge_higher_is_better ?? true,
         defaultTargetGoal: row.challenge_default_target_goal,
         recommendedDurationMinutes: row.challenge_recommended_duration_minutes,
+        videoUrl: row.challenge_video_url ?? null,
         isActive: row.challenge_is_active ?? true,
         createdAt: row.challenge_created_at ?? new Date(),
         updatedAt: row.challenge_updated_at ?? new Date(),
@@ -369,6 +371,7 @@ export const mapPersonalTrainingPlanItem = (row: PersonalTrainingPlanItemRow): P
         higherIsBetter: row.challenge_higher_is_better ?? true,
         defaultTargetGoal: row.challenge_default_target_goal !== null ? Number(row.challenge_default_target_goal) : null,
         recommendedDurationMinutes: row.challenge_recommended_duration_minutes,
+        videoUrl: row.challenge_video_url ?? null,
         isActive: row.challenge_is_active ?? true,
         createdAt: row.challenge_created_at ?? new Date(),
         updatedAt: row.challenge_updated_at ?? new Date(),
