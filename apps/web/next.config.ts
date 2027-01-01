@@ -16,6 +16,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  transpilePackages: ["@relly/core", "@relly/design-tokens"],
   poweredByHeader: false,
   serverExternalPackages: ["postgres", "web-push"],
   allowedDevOrigins: ["127.0.0.1", "localhost"],

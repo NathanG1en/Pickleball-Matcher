@@ -1,0 +1,107 @@
+/**
+ * Canonical Relly neobrutalist design tokens shared across web (`apps/web`)
+ * and React Native (`apps/mobile`). Mirrors `DESIGN.md` and `apps/web/src/app/globals.css`.
+ */
+
+export const colors = {
+  // Core surfaces & ink
+  canvas: "#f7f4ee",
+  surface: "#FFFDF7",
+  surfaceSubtle: "#faf8f3",
+  white: "#FFFFFF",
+  ink: "#000000",
+
+  // Brand & status accents
+  accent: "#ccff00",
+  accentHover: "#b8eb00",
+  accentSoft: "#ecff96",
+  warning: "#fde047",
+  danger: "#ff6b6b",
+  dangerHover: "#ff5252",
+  dangerText: "#e32929",
+  emerald: "#10b981",
+  sky: "#7dd3fc",
+
+  // Team & role highlights
+  team1: "#e8f4fd",
+  team2: "#fef7c3",
+  rosterCard: "#fef08a",
+  hostBadge: "#facc15",
+  hostRow: "#fef9c3",
+  organizerBadge: "#3b82f6",
+  organizerRow: "#e0f2fe",
+  organizerRowHover: "#bae6fd",
+
+  // Neutral hierarchy (respecting >= 4.5:1 contrast floor from DESIGN.md)
+  muted: "#737373",
+  mutedStrong: "#525252",
+  divider: "#e5e5e0",
+  menuHover: "#f0eee7",
+  menuActive: "#eae5d9",
+
+  // Disabled controls
+  disabledBg: "#e5e5e5",
+  disabledText: "#525252",
+  disabledBorder: "#a3a3a3",
+} as const;
+
+export const radii = {
+  control: 12,
+  card: 16,
+  sheet: 24,
+  pill: 9999,
+} as const;
+
+export const borders = {
+  default: 2,
+  heavy: 3,
+} as const;
+
+/**
+ * Interactive-only hard offset shadows.
+ * Static containers, cards, sections, modals, and badges MUST NOT use these.
+ */
+export const interactiveShadows = {
+  sm: { offsetX: 2, offsetY: 2, color: colors.ink },
+  md: { offsetX: 3, offsetY: 3, color: colors.ink },
+  lg: { offsetX: 4, offsetY: 4, color: colors.ink },
+  pressed: { offsetX: 1, offsetY: 1, color: colors.ink },
+} as const;
+
+export const typography = {
+  families: {
+    display: "Barlow Condensed",
+    sans: "Plus Jakarta Sans",
+    mono: "JetBrains Mono",
+    accent: "Bricolage Grotesque",
+  },
+  minInputFontSize: 16,
+} as const;
+
+export const touchTargets = {
+  sm: 36,
+  md: 44,
+  lg: 52,
+} as const;
+
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
+} as const;
+
+export const tokens = {
+  colors,
+  radii,
+  borders,
+  interactiveShadows,
+  typography,
+  touchTargets,
+  spacing,
+} as const;
+
+export type ColorToken = keyof typeof colors;
+export type ShadowToken = keyof typeof interactiveShadows;
