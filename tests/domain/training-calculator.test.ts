@@ -7,6 +7,7 @@ import {
   splitMetricParts,
   formatCompactAttemptValue,
   didHitTarget,
+  getSafeYouTubeUrl,
   calculateAttemptPoints,
   calculateTotalPracticePoints,
   calculateWeeklyStreak,
@@ -160,6 +161,20 @@ describe("Training Calculator", () => {
       expect(didHitTarget(27.8, 30, false)).toBe(true);
       expect(didHitTarget(32, 30, false)).toBe(false);
       expect(didHitTarget(24, null, true)).toBe(false);
+    });
+
+    it("accepts only https YouTube URLs for watch links", () => {
+      expect(getSafeYouTubeUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe(
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      );
+      expect(getSafeYouTubeUrl("https://youtu.be/dQw4w9WgXcQ")).toBe("https://youtu.be/dQw4w9WgXcQ");
+      expect(getSafeYouTubeUrl("https://m.youtube.com/watch?v=abc123")).toBe(
+        "https://m.youtube.com/watch?v=abc123",
+      );
+      expect(getSafeYouTubeUrl("http://youtube.com/watch?v=abc123")).toBeNull();
+      expect(getSafeYouTubeUrl("https://vimeo.com/123456")).toBeNull();
+      expect(getSafeYouTubeUrl("javascript:alert(1)")).toBeNull();
+      expect(getSafeYouTubeUrl(null)).toBeNull();
     });
   });
 

@@ -206,6 +206,7 @@ export type ChallengeTemplateRow = {
   higher_is_better: boolean;
   default_target_goal: number | null;
   recommended_duration_minutes: number | null;
+  video_url?: string | null;
   is_active: boolean;
   created_at: Date;
   updated_at: Date;
@@ -227,6 +228,7 @@ export const mapChallengeTemplate = (row: ChallengeTemplateRow): ChallengeTempla
   higherIsBetter: row.higher_is_better,
   defaultTargetGoal: row.default_target_goal,
   recommendedDurationMinutes: row.recommended_duration_minutes,
+  videoUrl: row.video_url ?? null,
   isActive: row.is_active,
   createdAt: row.created_at,
   updatedAt: row.updated_at,

@@ -778,5 +778,25 @@ describe("Training Labels and Filtering", () => {
       expect(html).toContain("All (5)");
       expect(html).toContain('aria-label="Open Kitchen Dink 50 drill page"');
     });
+
+    it("renders About this drill toggle and shows Watch button only when a YouTube videoUrl is linked", () => {
+      const withoutVideo = renderToStaticMarkup(<ChallengeCard challenge={mockChallenges[0]} />);
+      expect(withoutVideo).toContain("About this drill");
+      expect(withoutVideo).toContain('aria-expanded="false"');
+      expect(withoutVideo).not.toContain(">Watch<");
+
+      const withVideo = renderToStaticMarkup(
+        <ChallengeCard
+          challenge={{
+            ...mockChallenges[0],
+            videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          }}
+        />
+      );
+      expect(withVideo).toContain("About this drill");
+      expect(withVideo).toContain(">Watch<");
+      expect(withVideo).toContain('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"');
+      expect(withVideo).toContain('target="_blank"');
+    });
   });
 });

@@ -8,6 +8,7 @@ import type { ChallengeTemplateRecord, TrainingResultRecord } from "@/lib/domain
 import {
   didHitTarget,
   formatCompactAttemptValue,
+  getSafeYouTubeUrl,
   splitMetricParts,
 } from "@/lib/domain/training-calculator";
 import { formatDrillSkillLevelLabel } from "@/lib/domain/drill-skill-levels";
@@ -18,7 +19,7 @@ import {
   StatMetricValue,
 } from "@/components/training/editable-target-benchmark";
 import { Button } from "@/components/ui/button";
-import { ArrowUpRightIcon } from "@/components/ui/icons";
+import { ArrowUpRightIcon, ChevronDownIcon, PlayIcon } from "@/components/ui/icons";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 
 export interface ChallengeCardProps {
@@ -88,6 +89,7 @@ export function ChallengeCard({
   const [isAdding, startAddTransition] = useTransition();
   const [pendingAction, setPendingAction] = useState<"adding" | "removing" | null>(null);
   const [planFeedback, setPlanFeedback] = useState<string | null>(null);
+  const [instructionsOpen, setInstructionsOpen] = useState(false);
 
   const categoryLabel = categoryLabels[challenge.skillCategory] ?? challenge.skillCategory;
   const skillLevelLabel = formatDrillSkillLevelLabel(challenge.skillLevels);
@@ -127,6 +129,7 @@ export function ChallengeCard({
 
   const visibleRecent = recentResults.slice(0, 3);
   const attemptCount = totalAttemptCount ?? recentResults.length;
+  const watchUrl = getSafeYouTubeUrl(challenge.videoUrl);
 
   const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!onOpenPopout) return;
@@ -383,6 +386,47 @@ export function ChallengeCard({
                 <span>All ({attemptCount})</span>
                 <ArrowUpRightIcon className="w-3.5 h-3.5 text-black" />
               </Link>
+            </div>
+          )}
+        </div>
+
+        {/* About this drill disclosure + optional YouTube Watch button */}
+        <div className="mt-3">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              aria-expanded={instructionsOpen}
+              onClick={() => setInstructionsOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 min-h-[36px] text-sm font-extrabold text-black hover:opacity-75 cursor-pointer select-none touch-manipulation"
+            >
+              <span>About this drill</span>
+              <ChevronDownIcon
+                className={`w-4 h-4 transition-transform ${instructionsOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            {watchUrl && (
+              <a
+                href={watchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Watch ${challenge.title} on YouTube`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs font-extrabold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors select-none touch-manipulation whitespace-nowrap"
+              >
+                <PlayIcon className="w-3 h-3 text-black" />
+                <span>Watch</span>
+              </a>
+            )}
+          </div>
+
+          {instructionsOpen && (
+            <div className="mt-1.5 text-xs text-neutral-700 leading-relaxed space-y-1">
+              <p>{challenge.instructions}</p>
+              {challenge.recommendedDurationMinutes ? (
+                <p className="font-bold text-neutral-600">
+                  Recommended: {challenge.recommendedDurationMinutes} min
+                </p>
+              ) : null}
             </div>
           )}
         </div>

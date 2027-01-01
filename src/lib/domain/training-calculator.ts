@@ -164,6 +164,30 @@ export function didHitTarget(
   return higherIsBetter ? metricValue >= target : metricValue <= target;
 }
 
+const YOUTUBE_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "youtu.be",
+]);
+
+/**
+ * Returns the trimmed URL when it is a safe https YouTube link, otherwise null.
+ */
+export function getSafeYouTubeUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return null;
+    if (!YOUTUBE_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Calculates improvement and participation points for gamified progress.
  * Focuses on consistency and personal improvement rather than raw skill ratings.
