@@ -9,7 +9,7 @@ import {
   type PracticeSkillScore,
   type SkillHealthLevel,
 } from "@/lib/domain/practice-profile";
-import { ArrowRightIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, FlameIcon, ZapIcon } from "@/components/ui/icons";
 import { RellyMascot, type RellyPose } from "@/components/ui/relly-mascot";
 
 const trainingHref = (key: string) => `/training?category=${key}`;
@@ -290,22 +290,51 @@ function SkillHealthTile({ skill }: { readonly skill: PracticeSkillScore }) {
 }
 
 /** Always-expanded Practice Profile card; load data with loadPracticeProfile. */
-export function PracticeProfileCard({ profile }: { readonly profile: PracticeProfile }) {
+export function PracticeProfileCard({
+  profile,
+  streakWeeks = 0,
+  totalXp = 0,
+}: {
+  readonly profile: PracticeProfile;
+  readonly streakWeeks?: number;
+  readonly totalXp?: number;
+}) {
   return (
     <section
       data-testid="practice-profile"
       className="practice-profile rounded-2xl border-2 border-black bg-surface p-5 space-y-4"
     >
-      <div>
-        <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
-          Practice Profile
-        </h2>
-        <p
-          data-testid="practice-profile-summary"
-          className="mt-1 text-xs sm:text-sm font-bold text-neutral-600 tabular-nums"
-        >
-          {`${profile.practicedCount}/${profile.skills.length} skills practiced`}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none">
+            Practice Profile
+          </h2>
+          <p
+            data-testid="practice-profile-summary"
+            className="mt-1 text-xs sm:text-sm font-bold text-neutral-600 tabular-nums"
+          >
+            {`${profile.practicedCount}/${profile.skills.length} skills practiced`}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3.5 shrink-0">
+          <span
+            data-testid="practice-profile-streak"
+            aria-label={`${streakWeeks} ${streakWeeks === 1 ? "week" : "weeks"} streak`}
+            className="inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight text-black tabular-nums"
+          >
+            <FlameIcon className="w-4 h-4 text-orange-500 shrink-0" />
+            <span>{`${streakWeeks} ${streakWeeks === 1 ? "wk" : "wks"}`}</span>
+          </span>
+          <span
+            data-testid="practice-profile-xp"
+            aria-label={`${totalXp.toLocaleString("en-US")} total XP`}
+            className="inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight text-black tabular-nums"
+          >
+            <ZapIcon className="w-4 h-4 fill-accent text-black shrink-0" />
+            <span>{`${totalXp.toLocaleString("en-US")} XP`}</span>
+          </span>
+        </div>
       </div>
 
       <SkillHexagon skills={profile.skills} />

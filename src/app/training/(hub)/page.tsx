@@ -462,7 +462,13 @@ export default async function TrainingHubPage({
             <>
               <PartnerDrillRequestsCard requests={pendingPartnerRequests} />
 
-              {practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
+              {practiceProfile && (
+                <PracticeProfileCard
+                  profile={practiceProfile}
+                  streakWeeks={progressSummary.currentStreakWeeks}
+                  totalXp={progressSummary.totalImprovementPoints}
+                />
+              )}
 
               <PersonalTrainingPlanCard
                 currentPlan={currentPersonalPlan}
@@ -504,46 +510,6 @@ export default async function TrainingHubPage({
                   recentResultsByChallenge={recentResultsByChallenge}
                 />
               ))}
-
-              {/* All-time practice totals */}
-              {(accountId || guestPlayerId) && (
-                <section
-                  aria-labelledby="practice-totals-heading"
-                  data-testid="practice-totals"
-                  className="bg-surface border-2 border-black rounded-2xl p-5"
-                >
-                  <h2 id="practice-totals-heading" className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight mb-3 sm:mb-4">
-                    All-time practice
-                  </h2>
-                  <dl className="grid grid-cols-2 gap-y-5 md:flex md:flex-nowrap">
-                    {[
-                      { label: "Attempts logged", value: progressSummary.totalCompleted },
-                      { label: "Personal bests", value: progressSummary.personalBestsCount },
-                      { label: "Days practiced", value: progressSummary.totalDaysPracticed },
-                      { label: "Practice points", value: progressSummary.totalImprovementPoints },
-                    ].map(({ label, value }, index) => {
-                      const divider =
-                        index === 0 || index === 2
-                          ? "after:block"
-                          : index === 1
-                          ? "after:hidden md:after:block"
-                          : "after:hidden";
-                      const spacing = index % 2 === 1 ? "pl-5 md:pl-0" : "";
-                      return (
-                        <div
-                          key={label}
-                          className={`relative flex flex-col gap-1 min-w-0 pr-5 md:pr-7 md:mr-7 last:pr-0 last:mr-0 ${spacing} after:content-[''] after:absolute after:right-0 after:top-1 after:bottom-1 after:w-0.5 after:rounded-full after:bg-black/15 ${divider}`}
-                        >
-                          <dt className="text-sm sm:text-[15px] font-medium text-neutral-600 leading-5 truncate">{label}</dt>
-                          <dd className="font-display text-[30px] sm:text-[32px] font-bold leading-none tracking-tight text-black tabular-nums">
-                            {value.toLocaleString("en-US")}
-                          </dd>
-                        </div>
-                      );
-                    })}
-                  </dl>
-                </section>
-              )}
 
               {/* Training Activity Calendar */}
               <TrainingCalendar

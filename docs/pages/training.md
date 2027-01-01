@@ -14,7 +14,7 @@ The Training Hub enables players to practice drills solo or with peers, track pe
 ## Page Order & Tabs
 
 `/training` is divided into two tabs via `TrainingHubTabs`:
-- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then the always-expanded **Practice Profile** card at the top (`X/6 skills practiced`, 30-day **Practice Balance** hexagon, Relly mascot with a coaching tip speech bubble, and a 3×2 grid of 4-segment skill health bars linking to `/training?category=[skill]`), then **My Training Week** (`PersonalTrainingPlanCard` with free-floating XP progress), then any active group plans, then **All-time practice** totals, then the zoomed-in **This Week** calendar card (with a **Calendar ↗** pop-out to the full monthly calendar).
+- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then the always-expanded **Practice Profile** card at the top (`X/6 skills practiced`, weekly streak + total XP, 30-day **Practice Balance** hexagon, Relly mascot with a coaching tip speech bubble, and a 3×2 grid of 4-segment skill health bars linking to `/training?category=[skill]`), then **My Training Week** (`PersonalTrainingPlanCard` with free-floating XP progress), then any active group plans, then the zoomed-in **This Week** calendar card (with a **Calendar ↗** pop-out to the full monthly calendar).
 - **Drill Library (`?tab=library`, or auto-selected when `?category=`, `?level=`, `?q=`, or `?format=` is present):** Shows the **Drill Library** search, category/skill-level/format filters, and drill cards. Clicking any drill card body opens the **Drill Drawer** pop-out (`DrillPreviewDrawer`) for that drill.
 
 ## Partner Drill Requests — `/training`
@@ -141,7 +141,7 @@ Accessible to group hosts and organizers from the group dashboard:
 - **Safe Area Bottom Navigation Clearance:** The page maintains ample bottom padding (`pb-28`) ensuring all cards and action buttons remain fully visible above the fixed mobile bottom navigation bar and home indicator.
 
 ## Visual Styling & Design System
-- **Cream Cards & White Controls**: Top-level cards (`All-time practice`, `Personal Training Plan`, `Training Activity`, `Personal Bests`, `Drill Filter`, and `Weekly Training` banner) use warm cream (`#FFFDF7`), `rounded-2xl`, and crisp 2px borders (`border-2 border-black`) without drop shadows, while interactive controls, filter chips, and nested boxes use pure white (`#FFFFFF`).
+- **Cream Cards & White Controls**: Top-level cards (`Practice Profile`, `My Training Week`, `This Week`, `Personal Bests`, `Drill Filter`, and `Weekly Training` banner) use warm cream (`#FFFDF7`), `rounded-2xl`, and crisp 2px borders (`border-2 border-black`) without drop shadows, while interactive controls, filter chips, and nested boxes use pure white (`#FFFFFF`).
 - **Segmented Tabs (`SegmentedTabs`)**: `TrainingHubTabs` and the drill attempt drawer use the shared `<SegmentedTabs>` primitive (white `rounded-2xl border-2 border-black` container without outer dropshadow, with a lime `bg-[#ccff00] border-2 border-black` active tab), matching the Invite toggle in Create Poll.
 - **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]` or `shadow-[3px_3px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons and clickable links. Non-clickable containers and cards omit drop shadows.
 

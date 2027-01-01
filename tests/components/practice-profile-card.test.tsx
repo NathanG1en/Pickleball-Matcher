@@ -73,6 +73,20 @@ describe("PracticeProfileCard", () => {
     expect(html).not.toContain("<details");
   });
 
+  it("displays weekly streak and total XP on the card header", () => {
+    const html = renderToStaticMarkup(
+      <PracticeProfileCard
+        profile={profileWith({ dinking: { attempts: 2 } })}
+        streakWeeks={4}
+        totalXp={1250}
+      />,
+    );
+    expect(html).toContain('data-testid="practice-profile-streak"');
+    expect(html).toContain("4 wks");
+    expect(html).toContain('data-testid="practice-profile-xp"');
+    expect(html).toContain("1,250 XP");
+  });
+
   it("renders the hexagon, 3x2 skill health bars, and links each skill to filtered drills", () => {
     const html = renderToStaticMarkup(
       <PracticeProfileCard
