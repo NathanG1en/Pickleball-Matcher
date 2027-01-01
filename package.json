@@ -10,6 +10,9 @@
   },
   "scripts": {
     "dev": "pnpm --filter @relly/web dev",
+    "mobile": "pnpm --filter @relly/mobile start",
+    "mobile:ios": "pnpm --filter @relly/mobile ios",
+    "mobile:android": "pnpm --filter @relly/mobile android",
     "build": "pnpm --filter @relly/web build",
     "start": "pnpm --filter @relly/web start",
     "lint": "pnpm -r --if-present lint",
