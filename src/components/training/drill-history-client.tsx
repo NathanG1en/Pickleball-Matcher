@@ -212,11 +212,13 @@ export function DrillHistoryLogger({
   groupId,
   rosterPlayers,
   lastResult,
+  personalBest = null,
 }: {
   readonly challenge: ChallengeTemplateRecord;
   readonly groupId?: string | null;
   readonly rosterPlayers?: readonly RosterPlayerOption[];
   readonly lastResult: LastResultSummary | null;
+  readonly personalBest?: number | null;
 }) {
   const router = useRouter();
   return (
@@ -225,6 +227,9 @@ export function DrillHistoryLogger({
       groupId={groupId}
       rosterPlayers={rosterPlayers}
       lastResult={lastResult}
+      personalBest={personalBest}
+      drawerMode={true}
+      triggerVariant="volt"
       onResultSaved={() => router.refresh()}
       onResultUndone={() => router.refresh()}
     />

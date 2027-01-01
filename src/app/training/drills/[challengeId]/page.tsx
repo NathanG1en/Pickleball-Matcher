@@ -279,6 +279,7 @@ export default async function DrillHistoryPage({
             username: p.username,
           }))}
           lastResult={lastResult}
+          personalBest={bestValue}
         />
       </section>
 
