@@ -58,13 +58,13 @@ export function PickleballMedal({ rank, size = 48, className, decorative = false
       />
       <text
         x="12"
-        y="16.4"
+        y="16"
         textAnchor="middle"
         dominantBaseline="central"
         fontSize={rank === 1 ? 9.2 : 10.8}
         fontWeight="900"
         className="font-display"
-        fill="white"
+        fill="var(--color-ink)"
       >
         {label}
       </text>

@@ -46,7 +46,7 @@ describe("PickleballMedal", () => {
     const pbHtml = renderToStaticMarkup(<PickleballMedal rank={1} />);
     expect(pbHtml).toMatch(/aria-label="Personal best".*>PB<\/text>/s);
     expect(pbHtml).toContain('fill="#f5b727"');
-    expect(pbHtml).toContain('fill="white"');
+    expect(pbHtml).toContain('fill="var(--color-ink)"');
     expect(pbHtml).toContain('stroke="var(--color-ink)"');
     expect(renderToStaticMarkup(<PickleballMedal rank={2} />)).toMatch(/aria-label="2nd best".*>2<\/text>/s);
     expect(renderToStaticMarkup(<PickleballMedal rank={3} />)).toMatch(/aria-label="3rd best".*>3<\/text>/s);
