@@ -1,3 +1,4 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -23,7 +24,9 @@ import type {
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
 import { BackButton, Button, Card, Screen } from "@/components/ui";
 import { useForegroundRefetchInterval } from "@/hooks/use-foreground-polling";
+import { useNetworkStatus } from "@/hooks/use-network-status";
 import { useAuth } from "@/lib/auth-context";
+import { flushOfflineQueue } from "@/lib/offline-queue";
 import {
   clearScoreDrafts,
   loadScoreDrafts,
@@ -49,6 +52,8 @@ export default function LiveSessionScreen() {
 
   const [drafts, setDrafts] = useState<SessionScoreDraftMap>({});
   const [error, setError] = useState<string | null>(null);
+  const [keepAwake, setKeepAwake] = useState(false);
+  const { isOnline } = useNetworkStatus();
 
   // Open Play quick game state
   const [opTeam1, setOpTeam1] = useState<string[]>([]);
@@ -78,6 +83,26 @@ export default function LiveSessionScreen() {
     if (!sessionId) return;
     void loadScoreDrafts(sessionId).then(setDrafts);
   }, [sessionId]);
+
+  useEffect(() => {
+    if (keepAwake) {
+      void activateKeepAwakeAsync("relly-live-session");
+    } else {
+      void deactivateKeepAwake("relly-live-session");
+    }
+    return () => {
+      void deactivateKeepAwake("relly-live-session");
+    };
+  }, [keepAwake]);
+
+  useEffect(() => {
+    if (!isOnline) return;
+    void flushOfflineQueue(api).then(({ flushed }) => {
+      if (flushed > 0) {
+        void queryClient.invalidateQueries({ queryKey: ["session", groupId, sessionId] });
+      }
+    });
+  }, [isOnline, api, queryClient, groupId, sessionId]);
 
   // Intercept Android hardware back when unsaved score drafts exist.
   useEffect(() => {
@@ -265,16 +290,32 @@ export default function LiveSessionScreen() {
     <Screen>
       <View style={styles.topRow}>
         <BackButton label="Group" />
-        {session?.status === "active" ? (
-          <Button
-            label="End Session"
-            variant="danger"
-            size="sm"
-            loading={endSession.isPending}
-            onPress={confirmEndSession}
-          />
-        ) : null}
+        <View style={styles.topActions}>
+          {session?.status === "active" ? (
+            <Button
+              label={keepAwake ? "Awake On" : "Keep Awake"}
+              variant={keepAwake ? "dark" : "secondary"}
+              size="sm"
+              onPress={() => setKeepAwake((v) => !v)}
+            />
+          ) : null}
+          {session?.status === "active" ? (
+            <Button
+              label="End"
+              variant="danger"
+              size="sm"
+              loading={endSession.isPending}
+              onPress={confirmEndSession}
+            />
+          ) : null}
+        </View>
       </View>
+
+      {!isOnline ? (
+        <Card style={styles.errorCard}>
+          <Text style={styles.errorText}>Offline — score drafts are saved locally.</Text>
+        </Card>
+      ) : null}
 
       {snapshotQuery.isLoading ? (
         <View style={styles.center}>
@@ -487,7 +528,8 @@ export default function LiveSessionScreen() {
 }
 
 const styles = StyleSheet.create({
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  topActions: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   center: { paddingVertical: spacing.xxl, alignItems: "center" },
   headerBlock: { gap: 2 },
   title: { fontSize: 26, fontWeight: "800", color: colors.ink },

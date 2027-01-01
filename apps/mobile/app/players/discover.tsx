@@ -1,0 +1,69 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+
+import { colors, spacing } from "@relly/design-tokens";
+import { BackButton, Card, Screen, TextField } from "@/components/ui";
+import { useAuth } from "@/lib/auth-context";
+
+export default function DiscoverPlayersScreen() {
+  const { api } = useAuth();
+  const [query, setQuery] = useState("");
+
+  const playersQuery = useQuery({
+    queryKey: ["players-discover", query.trim()],
+    queryFn: () => api.players.discover(query.trim()),
+  });
+
+  const players = playersQuery.data?.players ?? [];
+
+  return (
+    <Screen>
+      <BackButton label="Profile" />
+      <Text style={styles.title}>Find Players</Text>
+
+      <TextField
+        label="Search by name or username"
+        value={query}
+        onChangeText={setQuery}
+        autoCapitalize="none"
+        placeholder="Search Relly players"
+      />
+
+      <Card style={styles.listCard}>
+        {players.length === 0 ? (
+          <Text style={styles.meta}>No matching public players.</Text>
+        ) : (
+          players.map((player, idx) => (
+            <View
+              key={player.id}
+              style={[styles.row, idx > 0 && styles.rowBorder]}
+            >
+              <View style={styles.flex}>
+                <Text style={styles.name}>{player.name}</Text>
+                <Text style={styles.meta}>@{player.username}</Text>
+              </View>
+              <Text style={styles.dupr}>{player.dupr}</Text>
+            </View>
+          ))
+        )}
+      </Card>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontSize: 28, fontWeight: "800", color: colors.ink },
+  listCard: { paddingVertical: spacing.xs },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: spacing.sm,
+    gap: spacing.md,
+  },
+  rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
+  flex: { flex: 1 },
+  name: { fontSize: 16, fontWeight: "700", color: colors.ink },
+  meta: { fontSize: 13, fontWeight: "600", color: colors.mutedStrong },
+  dupr: { fontSize: 16, fontWeight: "800", color: colors.ink },
+});
