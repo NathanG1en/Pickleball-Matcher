@@ -1,22 +1,23 @@
 import React from "react";
 
-/** Podium colours: gold for 1st/PB, then silver and bronze. */
+/** Podium colours: warm gold for 1st/PB, medium silver for 2nd, rich bronze for 3rd. */
 const RANK_FILL: Record<1 | 2 | 3, string> = {
-  1: "var(--color-host-badge)",
+  // ui-audit-ignore-next-line: metallic gold medal fill
+  1: "#f5b727",
   // ui-audit-ignore-next-line: metallic silver medal fill
-  2: "#cfd4d8",
+  2: "#8e9299",
   // ui-audit-ignore-next-line: metallic bronze medal fill
-  3: "#d08a4e",
+  3: "#d97706",
 };
 
 // Holes sit around the rim (same size and style as PickleballIcon) so the label fits in the middle.
 const HOLES: readonly [number, number][] = [
-  [12, 4.4],
-  [18.6, 7.6],
-  [19.6, 15.2],
-  [12, 19.6],
-  [4.4, 15.2],
-  [5.4, 7.6],
+  [12, 4.2],
+  [18.7, 7.5],
+  [19.7, 15.3],
+  [12, 19.8],
+  [4.3, 15.3],
+  [5.3, 7.5],
 ];
 
 export interface PickleballMedalProps {
@@ -41,10 +42,10 @@ export function PickleballMedal({ rank, size = 48, className, decorative = false
         ? { "aria-hidden": true, focusable: "false" as const }
         : { role: "img", "aria-label": rank === 1 ? "Personal best" : `${rank === 2 ? "2nd" : "3rd"} best` })}
     >
-      <circle cx="12" cy="12" r="10.5" fill={RANK_FILL[rank]} stroke="var(--color-ink)" strokeWidth="1.6" />
-      <g fill="var(--color-ink)">
+      <circle cx="12" cy="12" r="11" fill={RANK_FILL[rank]} />
+      <g fill="white" fillOpacity="0.9">
         {HOLES.map(([cx, cy]) => (
-          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.15" />
+          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.2" />
         ))}
       </g>
       <text
@@ -52,10 +53,10 @@ export function PickleballMedal({ rank, size = 48, className, decorative = false
         y="12.2"
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize={rank === 1 ? 7.4 : 8.6}
+        fontSize={rank === 1 ? 8 : 9.4}
         fontWeight="900"
         className="font-display"
-        fill="var(--color-ink)"
+        fill="white"
       >
         {label}
       </text>

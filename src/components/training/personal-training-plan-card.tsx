@@ -26,6 +26,7 @@ import {
 import { drillSkillLevelSearchText } from "@/lib/domain/drill-skill-levels";
 import {
   TargetIcon,
+  BullseyeIcon,
   CheckIcon,
   ZapIcon,
   InfoIcon,
@@ -624,7 +625,7 @@ export function PersonalTrainingPlanCard({
                           data-testid={`drill-target-hit-${item.challengeId}`}
                           className="inline-flex align-middle ml-1.5 -mt-0.5 text-emerald-700"
                         >
-                          <TargetIcon className="h-4 w-4" />
+                          <BullseyeIcon className="h-4 w-4" />
                         </span>
                       )}
                       {hitPb && (

@@ -179,6 +179,18 @@ export function TargetIcon({ className = "h-4 w-4", ...props }: IconProps) {
   );
 }
 
+export function BullseyeIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <path d="M19.5 13a8.5 8.5 0 1 1-8.5-8.5" />
+      <path d="M16 13a5 5 0 1 1-5-5" />
+      <circle cx="11" cy="13" r="1.5" fill="currentColor" />
+      <path d="M20.5 3.5 11 13" />
+      <path d="M17.5 3v3.5H21" />
+    </svg>
+  );
+}
+
 export function ShuffleIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg {...defaultProps} className={className} {...props}>
