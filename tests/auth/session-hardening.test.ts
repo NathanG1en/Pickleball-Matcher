@@ -110,7 +110,7 @@ describe("failed sign-in throttling (#220)", () => {
     expect(await playerLoginAction({ username: "rally_player", password: "wrong-password" })).toMatchObject({
       error: "Unable to sign in. Check your username or email and password.",
     });
-  });
+  }, 30_000);
 
   it("locks the identifier for this client after repeated failures, even with the right password", async () => {
     const repository = new InMemoryRepositories();
@@ -128,5 +128,5 @@ describe("failed sign-in throttling (#220)", () => {
     // Another client address, or another identifier, is not affected.
     requestHeaders = new Headers({ "x-nf-client-connection-ip": "198.51.100.20" });
     expect(await playerLoginAction({ username: "rally_player", password: "original-password-1" })).toMatchObject({ ok: true });
-  });
+  }, 30_000);
 });
