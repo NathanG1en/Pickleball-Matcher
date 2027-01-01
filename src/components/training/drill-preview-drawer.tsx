@@ -8,6 +8,7 @@ import { InlineResultLogger, type RosterPlayerOption } from "@/components/traini
 import { EditableAttemptRow } from "@/components/training/drill-history-client";
 import { EditableTargetBenchmark } from "@/components/training/editable-target-benchmark";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
+import { ChevronDownIcon } from "@/components/ui/icons";
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
 import { formatLastResultValue, formatShortDate, type LastResultSummary } from "@/lib/domain/training-history";
 import type { ChallengeTemplateRecord, TrainingResultRecord } from "@/lib/domain/types";
@@ -245,6 +246,29 @@ export function DrillPreviewDrawer({
                   ) : null}
                 </div>
 
+                {/* Collapsible How to Practice */}
+                {challenge.instructions && (
+                  <details
+                    data-testid={`drawer-instructions-${challenge.id}`}
+                    className="group/inst rounded-xl border-2 border-black/15 bg-white"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-black select-none [&::-webkit-details-marker]:hidden">
+                      <span>
+                        How to practice
+                        {challenge.recommendedDurationMinutes ? (
+                          <span className="font-semibold text-neutral-600">
+                            {" "}· {challenge.recommendedDurationMinutes} min
+                          </span>
+                        ) : null}
+                      </span>
+                      <ChevronDownIcon className="h-3.5 w-3.5 text-neutral-600 transition-transform group-open/inst:rotate-180 shrink-0" />
+                    </summary>
+                    <p className="px-3 pb-2.5 text-xs leading-relaxed text-neutral-700">
+                      {challenge.instructions}
+                    </p>
+                  </details>
+                )}
+
                 {/* Tabs: Score Entry (default) | History */}
                 <SegmentedTabs
                   ariaLabel="Drill drawer sections"
@@ -266,6 +290,7 @@ export function DrillPreviewDrawer({
                       rosterPlayers={rosterPlayers}
                       currentUserId={currentUserId}
                       lastResult={lastResults[challenge.id] ?? null}
+                      personalBest={personalBest}
                       initialOpen={true}
                       hideToggleButton={true}
                       hideCloseButton={true}

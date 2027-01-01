@@ -1,4 +1,4 @@
-import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
+import { calculateTotalPracticePoints, calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
 import type {
   ChallengeTemplateRecord,
   GroupTrainingPlanRecord,
@@ -303,7 +303,11 @@ export class InMemoryTrainingRepository extends InMemoryArea implements Training
     return {
       totalCompleted: results.length,
       personalBestsCount: pbs.size,
-      totalImprovementPoints: results.length * 10 + pbs.size * 25,
+      totalImprovementPoints: calculateTotalPracticePoints({
+        totalCompleted: results.length,
+        totalDaysPracticed,
+        personalBestsCount: pbs.size,
+      }),
       currentStreakDays: totalDaysPracticed,
       currentStreakWeeks: calculateWeeklyStreak(results.map((r) => r.recordedAt)),
       totalDaysPracticed,

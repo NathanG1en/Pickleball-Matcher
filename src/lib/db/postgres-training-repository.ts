@@ -2,7 +2,7 @@ import type { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import { PostgresArea } from "@/lib/db/postgres-area";
 import type { DomainRepository, TrainingRepository } from "@/lib/domain/repositories";
 import type { ChallengeTemplateRecord, ChallengeTrackingFormat, GroupTrainingPlanRecord, GroupTrainingPlanItemRecord, PersonalTrainingPlanRecord, PersonalTrainingPlanItemRecord, TrainingResultRecord, TrainingResultParticipantRecord, PartnerTrainingRequest, TrainingProgressSummary } from "@/lib/domain/types";
-import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
+import { calculateTotalPracticePoints, calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
 import { type ChallengeTemplateRow, mapChallengeTemplate, type GroupTrainingPlanRow, mapGroupTrainingPlan, type GroupTrainingPlanItemRow, mapGroupTrainingPlanItem, type PersonalTrainingPlanRow, mapPersonalTrainingPlan, type PersonalTrainingPlanItemRow, mapPersonalTrainingPlanItem, type TrainingResultRow, mapTrainingResult } from "@/lib/db/postgres-rows";
 
 /** Drills, training plans and results in Postgres (#224). */
@@ -432,9 +432,13 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
     const totalCompleted = Number(rows[0]?.count ?? 0);
     const pbs = await this.getPlayerPersonalBests(accountId, playerId);
     const personalBestsCount = pbs.size;
-    const totalImprovementPoints = totalCompleted * 10 + personalBestsCount * 25;
 
     const totalDaysPracticed = (rows[0]?.distinct_dates ?? []).filter(Boolean).length;
+    const totalImprovementPoints = calculateTotalPracticePoints({
+      totalCompleted,
+      totalDaysPracticed,
+      personalBestsCount,
+    });
     const recordedDates = (rows[0]?.recorded_dates ?? [])
       .filter(Boolean)
       .map((d) => new Date(d));

@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteTrainingResultAction, recordTrainingResultAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 import { CheckIcon } from "@/components/ui/icons";
-import type { LastResultSummary } from "@/lib/domain/training-history";
+import { formatMetricDisplay } from "@/lib/domain/training-calculator";
+import { formatLastResultValue, type LastResultSummary } from "@/lib/domain/training-history";
 
 export interface RosterPlayerOption {
   readonly id: string;
@@ -32,6 +33,8 @@ export interface InlineResultLoggerProps {
   readonly initialDateStr?: string;
   /** The player's most recent result for this drill, shown beside the new entry and used to pre-fill it. */
   readonly lastResult?: LastResultSummary | null;
+  /** The player's all-time personal best metric for this drill, shown inline for context. */
+  readonly personalBest?: number | null;
   readonly hideToggleButton?: boolean;
   readonly hideCloseButton?: boolean;
   readonly triggerLabel?: string;
@@ -47,6 +50,7 @@ export function InlineResultLogger({
   onResultSaved,
   onResultUndone,
   lastResult = null,
+  personalBest = null,
   initialOpen = false,
   initialDateStr,
   hideToggleButton = false,
@@ -88,6 +92,56 @@ export function InlineResultLogger({
     message: string;
     isPersonalBest?: boolean;
   } | null>(null);
+
+  // Built-in stopwatch for timed drills
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const timerStartRef = useRef<number | null>(null);
+
+  // Live courtside tally mode for accuracy drills
+  const [tallyMode, setTallyMode] = useState(false);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    const id = setInterval(() => {
+      if (timerStartRef.current !== null) {
+        setElapsedMs(Date.now() - timerStartRef.current);
+      }
+    }, 100);
+    return () => clearInterval(id);
+  }, [timerRunning]);
+
+  const handleToggleTimer = () => {
+    if (timerRunning) {
+      const totalMs = timerStartRef.current !== null ? Date.now() - timerStartRef.current : elapsedMs;
+      setTimerRunning(false);
+      setElapsedMs(totalMs);
+      const seconds = Math.max(0.1, Math.round(totalMs / 100) / 10);
+      setScorePrimary(seconds);
+    } else {
+      timerStartRef.current = Date.now() - elapsedMs;
+      setTimerRunning(true);
+    }
+  };
+
+  const handleResetTimer = () => {
+    setTimerRunning(false);
+    setElapsedMs(0);
+    timerStartRef.current = null;
+  };
+
+  const handleToggleTally = () => {
+    if (!tallyMode) {
+      setScorePrimary(0);
+      setScoreSecondary(0);
+      setTallyMode(true);
+    } else {
+      if (scoreSecondary === 0) {
+        setScoreSecondary(lastResult?.scoreSecondary ?? 20);
+      }
+      setTallyMode(false);
+    }
+  };
 
   const selectedPartner = rosterPlayers.find((p) => p.id === selectedPartnerId);
 
@@ -174,6 +228,16 @@ export function InlineResultLogger({
       ? Math.round((Math.min(scorePrimary, scoreSecondary) / scoreSecondary) * 100)
       : null;
 
+  const lastResultDisplay = lastResult ? formatLastResultValue(challenge, lastResult) : null;
+  const personalBestDisplay =
+    personalBest !== null && personalBest !== undefined
+      ? formatMetricDisplay({
+          trackingFormat: challenge.trackingFormat,
+          metricValue: personalBest,
+          scoreUnit: challenge.scoreUnit,
+        })
+      : null;
+
   if (hideToggleButton && !isOpen) {
     return null;
   }
@@ -210,73 +274,170 @@ export function InlineResultLogger({
             </div>
           )}
 
+          {/* Inline Last Time & Personal Best Context */}
+          {(lastResultDisplay || personalBestDisplay) && (
+            <div
+              data-testid={`logger-context-${challenge.id}`}
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 rounded-xl bg-neutral-100 border border-black/15 text-xs"
+            >
+              {lastResultDisplay && (
+                <span className="font-bold text-neutral-700">
+                  Last: <strong className="font-black text-black tabular-nums">{lastResultDisplay}</strong>
+                </span>
+              )}
+              {personalBestDisplay && (
+                <span className="font-bold text-neutral-700">
+                  PB: <strong className="font-black text-black tabular-nums">{personalBestDisplay}</strong>
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Stepper Inputs tailored to tracking format */}
           {challenge.trackingFormat === "accuracy" ? (
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              <div>
-                <label htmlFor={`shots-in-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
-                  Shots In
-                </label>
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => setScorePrimary((p) => Math.max(0, p - 1))}
-                    className="w-10 sm:w-11 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                  >
-                    -
-                  </button>
-                  <input
-                    id={`shots-in-${challenge.id}`}
-                    type="number"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    min={0}
-                    max={scoreSecondary}
-                    value={scorePrimary}
-                    onChange={(e) => setScorePrimary(Number(e.target.value))}
-                    className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-surface"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setScorePrimary((p) => Math.min(scoreSecondary, p + 1))}
-                    className="w-10 sm:w-11 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                  >
-                    +
-                  </button>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5" role="group" aria-label="Attempt presets">
+                  {[10, 20, 25, 50].map((preset) => {
+                    const isActive = !tallyMode && scoreSecondary === preset;
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setTallyMode(false);
+                          setScoreSecondary(preset);
+                          setScorePrimary((p) => Math.min(p, preset));
+                        }}
+                        className={`px-2.5 py-1 rounded-lg border-2 border-black text-xs font-bold tabular-nums cursor-pointer touch-manipulation select-none transition-colors ${
+                          isActive
+                            ? "bg-black text-accent"
+                            : "bg-white text-black hover:bg-neutral-100"
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    );
+                  })}
                 </div>
+                <button
+                  type="button"
+                  onClick={handleToggleTally}
+                  aria-pressed={tallyMode}
+                  className={`px-2.5 py-1 rounded-lg border-2 border-black text-xs font-bold cursor-pointer touch-manipulation select-none transition-colors ${
+                    tallyMode
+                      ? "bg-black text-accent"
+                      : "bg-white text-black hover:bg-neutral-100"
+                  }`}
+                >
+                  {tallyMode ? "Manual" : "Live tally"}
+                </button>
               </div>
 
-              <div>
-                <label htmlFor={`total-shots-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
-                  Total Attempts
-                </label>
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => setScoreSecondary((s) => Math.max(1, s - 5))}
-                    className="w-10 sm:w-11 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                  >
-                    -
-                  </button>
-                  <input
-                    id={`total-shots-${challenge.id}`}
-                    type="number"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    min={1}
-                    value={scoreSecondary}
-                    onChange={(e) => setScoreSecondary(Number(e.target.value))}
-                    className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-surface"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setScoreSecondary((s) => s + 5)}
-                    className="w-10 sm:w-11 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                  >
-                    +
-                  </button>
+              {tallyMode ? (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setScorePrimary((p) => p + 1);
+                        setScoreSecondary((s) => s + 1);
+                      }}
+                      className="min-h-[48px] py-2.5 px-3 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
+                    >
+                      +1 Made
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setScoreSecondary((s) => s + 1)}
+                      className="min-h-[48px] py-2.5 px-3 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-black shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
+                    >
+                      +1 Missed
+                    </button>
+                  </div>
+                  {scoreSecondary > 0 && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setScorePrimary(0);
+                          setScoreSecondary(0);
+                        }}
+                        className="text-xs font-bold text-neutral-600 hover:text-black underline cursor-pointer"
+                      >
+                        Reset tally
+                      </button>
+                    </div>
+                  )}
                 </div>
-              </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                  <div>
+                    <label htmlFor={`shots-in-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
+                      Shots In
+                    </label>
+                    <div className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => setScorePrimary((p) => Math.max(0, p - 1))}
+                        className="w-10 sm:w-11 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                      >
+                        -
+                      </button>
+                      <input
+                        id={`shots-in-${challenge.id}`}
+                        type="number"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        min={0}
+                        max={scoreSecondary}
+                        value={scorePrimary}
+                        onChange={(e) => setScorePrimary(Number(e.target.value))}
+                        className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-surface"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setScorePrimary((p) => Math.min(scoreSecondary, p + 1))}
+                        className="w-10 sm:w-11 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor={`total-shots-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
+                      Total Attempts
+                    </label>
+                    <div className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => setScoreSecondary((s) => Math.max(1, s - 5))}
+                        className="w-10 sm:w-11 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                      >
+                        -
+                      </button>
+                      <input
+                        id={`total-shots-${challenge.id}`}
+                        type="number"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        min={1}
+                        value={scoreSecondary}
+                        onChange={(e) => setScoreSecondary(Number(e.target.value))}
+                        className="w-full min-w-0 h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:bg-surface"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setScoreSecondary((s) => s + 5)}
+                        className="w-10 sm:w-11 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             (() => {
@@ -294,36 +455,71 @@ export function InlineResultLogger({
                   : "Wins"
                 : `Record ${challenge.scoreUnit}`;
               return (
-                <div>
-                  <label htmlFor={inputId} className="block text-xs font-bold text-neutral-600 mb-1">
-                    {label}
-                  </label>
-                  <div className="flex items-center">
-                    <button
-                      type="button"
-                      onClick={() => setScorePrimary((p) => Math.max(isTimed ? 1 : 0, p - 1))}
-                      className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                <div className="space-y-2.5">
+                  {isTimed && (
+                    <div
+                      data-testid={`drill-stopwatch-${challenge.id}`}
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface border-2 border-black"
                     >
-                      -
-                    </button>
-                    <input
-                      id={inputId}
-                      type="number"
-                      inputMode={isTimed ? "decimal" : "numeric"}
-                      pattern={isTimed ? undefined : "[0-9]*"}
-                      min={isTimed ? 0.1 : 0}
-                      step={isTimed ? 0.1 : undefined}
-                      value={scorePrimary}
-                      onChange={(e) => setScorePrimary(Number(e.target.value))}
-                      className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setScorePrimary((p) => p + 1)}
-                      className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
-                    >
-                      +
-                    </button>
+                      <span className="font-mono text-lg font-black text-black tabular-nums">
+                        {(elapsedMs / 1000).toFixed(1)}s
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {elapsedMs > 0 && !timerRunning && (
+                          <button
+                            type="button"
+                            onClick={handleResetTimer}
+                            className="min-h-9 px-2.5 rounded-lg bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold cursor-pointer touch-manipulation select-none"
+                          >
+                            Reset
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleToggleTimer}
+                          className={`min-h-9 px-3.5 rounded-lg border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none transition-colors ${
+                            timerRunning
+                              ? "bg-black text-accent"
+                              : "bg-accent hover:bg-accent-hover text-black"
+                          }`}
+                        >
+                          {timerRunning ? "Stop" : elapsedMs > 0 ? "Resume" : "Start Timer"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label htmlFor={inputId} className="block text-xs font-bold text-neutral-600 mb-1">
+                      {label}
+                    </label>
+                    <div className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => setScorePrimary((p) => Math.max(isTimed ? 1 : 0, p - 1))}
+                        className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                      >
+                        -
+                      </button>
+                      <input
+                        id={inputId}
+                        type="number"
+                        inputMode={isTimed ? "decimal" : "numeric"}
+                        pattern={isTimed ? undefined : "[0-9]*"}
+                        min={isTimed ? 0.1 : 0}
+                        step={isTimed ? 0.1 : undefined}
+                        value={scorePrimary}
+                        onChange={(e) => setScorePrimary(Number(e.target.value))}
+                        className="w-full h-11 text-center font-black text-base sm:text-lg border-y-2 border-black focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setScorePrimary((p) => p + 1)}
+                        className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                 </div>
               );

@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   addDrillToPersonalPlanAction,
+  copyPreviousPersonalWeekAction,
   removeDrillFromPersonalPlanAction,
 } from "@/app/actions/training";
 import type {
+  ChallengeSkillCategory,
   PersonalTrainingPlanRecord,
   PersonalTrainingPlanItemRecord,
   ChallengeTemplateRecord,
@@ -60,26 +62,27 @@ export interface PersonalTrainingPlanCardProps {
   readonly pastPlans?: readonly PastPlanSummary[];
   /** Whether the card is currently displaying a past plan (not current week). */
   readonly isViewingPastPlan?: boolean;
+  /** Optional focus skill suggested by the player's 30-day Practice Profile. */
+  readonly suggestedSkill?: { readonly key: ChallengeSkillCategory; readonly label: string } | null;
 }
 
 const categoryLabels: Record<string, string> = {
   dinking: "Dinking",
   third_shot: "Third Shot",
-  kitchen_defense: "Defense",
+  serving: "Serving",
+  volleys: "Volleys",
   resets: "Resets",
-  serves_returns: "Serves",
-  speedups_firefights: "Speedups",
+  conditioning: "Conditioning",
   strategy: "Strategy",
 };
 
-const categories = [
-  { key: "all", label: "All Drills" },
+const ALL_PICKER_CATEGORIES: readonly { readonly key: string; readonly label: string }[] = [
   { key: "dinking", label: "Dinking" },
   { key: "third_shot", label: "Third Shot" },
-  { key: "kitchen_defense", label: "Defense" },
+  { key: "serving", label: "Serving" },
+  { key: "volleys", label: "Volleys" },
   { key: "resets", label: "Resets" },
-  { key: "serves_returns", label: "Serves" },
-  { key: "speedups_firefights", label: "Speedups" },
+  { key: "conditioning", label: "Conditioning" },
   { key: "strategy", label: "Strategy" },
 ];
 
@@ -96,7 +99,9 @@ export function PersonalTrainingPlanCard({
   lastResults = {},
   personalBests = {},
   recentResultsByChallenge = {},
+  pastPlans = [],
   isViewingPastPlan = false,
+  suggestedSkill = null,
 }: PersonalTrainingPlanCardProps) {
   const { year: fallbackYear, weekNumber: fallbackWeek } = getWeekNumberFromDate();
   const planYear = currentPlan?.plan.year ?? currentYear ?? fallbackYear;
@@ -128,8 +133,24 @@ export function PersonalTrainingPlanCard({
   const [pickerCategory, setPickerCategory] = useState("all");
   const [isAddingId, setIsAddingId] = useState<string | null>(null);
   const [isRemovingId, setIsRemovingId] = useState<string | null>(null);
+  const [isCopyingLastWeek, setIsCopyingLastWeek] = useState(false);
   const [pickerFeedback, setPickerFeedback] = useState<string | null>(null);
   const [isPending, startAddTransition] = useTransition();
+
+  const categories = [
+    { key: "all", label: "All Drills" },
+    ...ALL_PICKER_CATEGORIES.filter((cat) =>
+      availableChallenges.some((c) => c.skillCategory === cat.key),
+    ),
+  ];
+
+  const previousPlanWithDrills = pastPlans
+    .filter(
+      (p) =>
+        p.items.length > 0 &&
+        (p.plan.year < planYear || (p.plan.year === planYear && p.plan.weekNumber < planWeekNumber)),
+    )
+    .sort((a, b) => b.plan.year - a.plan.year || b.plan.weekNumber - a.plan.weekNumber)[0] ?? null;
 
   if (!isSignedIn) {
     return (
@@ -264,6 +285,42 @@ export function PersonalTrainingPlanCard({
     });
   };
 
+  const handleCopyLastWeek = () => {
+    if (!previousPlanWithDrills) return;
+    startAddTransition(async () => {
+      setIsCopyingLastWeek(true);
+      const res = await copyPreviousPersonalWeekAction({
+        year: planYear,
+        weekNumber: planWeekNumber,
+      });
+      setIsCopyingLastWeek(false);
+
+      if (res.ok) {
+        const challengeById = new Map(availableChallenges.map((c) => [c.id, c]));
+        const copiedItems: PersonalTrainingPlanItemRecord[] = previousPlanWithDrills.items
+          .slice(0, 6)
+          .map((item, sortOrder) => ({
+            ...item,
+            id: `ptpi_local_${item.challengeId}`,
+            planId: res.data.planId,
+            sortOrder,
+            challenge: item.challenge ?? challengeById.get(item.challengeId),
+          }));
+        setItems(copiedItems);
+        router.refresh();
+      } else {
+        setPickerFeedback(res.error);
+        setTimeout(() => setPickerFeedback(null), 3500);
+      }
+    });
+  };
+
+  const openPickerForCategory = (categoryKey: string) => {
+    setPickerCategory(categoryKey);
+    setPickerSearchQuery("");
+    setIsEditSheetOpen(true);
+  };
+
   return (
     <section
       data-testid="personal-training-plan-card"
@@ -363,15 +420,45 @@ export function PersonalTrainingPlanCard({
           <p className="text-xs font-medium text-neutral-600 max-w-sm mx-auto">
             Pick up to 6 focus drills to practice this week.
           </p>
-          {availableChallenges.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setIsEditSheetOpen(true)}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
-            >
-              <PlusIcon className="w-4 h-4" />
-              <span>Pick Focus Drills</span>
-            </button>
+          {pickerFeedback && (
+            <p role="status" className="text-xs font-bold text-black bg-warning border-2 border-black rounded-xl px-3 py-2 max-w-sm mx-auto">
+              {pickerFeedback}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {availableChallenges.length > 0 && (
+              <button
+                type="button"
+                onClick={() => openPickerForCategory("all")}
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer"
+              >
+                <PlusIcon className="w-4 h-4" />
+                <span>Pick Focus Drills</span>
+              </button>
+            )}
+            {previousPlanWithDrills && (
+              <button
+                type="button"
+                data-testid="copy-last-week-btn"
+                disabled={isCopyingLastWeek || isPending}
+                onClick={handleCopyLastWeek}
+                className="inline-flex min-h-11 items-center justify-center px-4 py-2 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer disabled:opacity-50"
+              >
+                {isCopyingLastWeek ? "Copying..." : "Copy Last Week"}
+              </button>
+            )}
+          </div>
+          {suggestedSkill && availableChallenges.length > 0 && (
+            <div className="pt-1">
+              <button
+                type="button"
+                data-testid="suggested-skill-picker-btn"
+                onClick={() => openPickerForCategory(suggestedSkill.key)}
+                className="text-xs font-bold text-neutral-700 hover:text-black underline underline-offset-2 cursor-pointer"
+              >
+                Focus suggestion: try {suggestedSkill.label} drills →
+              </button>
+            </div>
           )}
         </div>
       ) : (

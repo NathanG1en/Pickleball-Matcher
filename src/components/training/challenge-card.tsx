@@ -62,7 +62,7 @@ export function ChallengeCard({
 }: ChallengeCardProps) {
   const router = useRouter();
   const [instructionsOpen, setInstructionsOpen] = useState(false);
-  const [recentOpen, setRecentOpen] = useState(true);
+  const [recentOpen, setRecentOpen] = useState(false);
   const currentPB = personalBest;
   const completed = isCompletedThisWeek;
   const [prevIsInPersonalPlan, setPrevIsInPersonalPlan] = useState(isInPersonalPlan);
@@ -425,6 +425,7 @@ export function ChallengeCard({
             rosterPlayers={rosterPlayers}
             currentUserId={currentUserId}
             lastResult={lastResult}
+            personalBest={currentPB}
             hideToggleButton={false}
             triggerLabel="+ Log Attempt"
             triggerVariant="volt"

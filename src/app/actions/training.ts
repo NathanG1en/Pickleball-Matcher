@@ -197,6 +197,19 @@ export async function updatePersonalPlanItemBenchmarkAction(input: {
   });
 }
 
+export async function copyPreviousPersonalWeekAction(
+  weekOverride?: WeekOverride,
+): Promise<ActionResult<{ planId: string; copiedCount: number }>> {
+  return guardAction({ fallback: "Unable to copy your previous training week." }, async () => {
+    const result = await getTrainingService().copyPreviousPersonalWeek(
+      await getActivePlayerAccountId(),
+      weekOverride,
+    );
+    if (result.copiedCount > 0) revalidatePath("/training");
+    return { ok: true, data: result };
+  });
+}
+
 export async function addDrillToGroupPlanAction(
   groupId: string,
   challengeId: string,

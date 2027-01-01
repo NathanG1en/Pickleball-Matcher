@@ -122,7 +122,8 @@ export class TrainingService {
       targetBenchmark != null &&
         (challenge.higherIsBetter ? metricValue >= targetBenchmark : metricValue <= targetBenchmark),
     );
-    const pointsEarned = calculateAttemptPoints({ isPersonalBest, metTargetBenchmark, isFirstAttemptToday: true });
+    const isFirstAttemptToday = await this.isFirstAttemptOnDay(accountId, loggedByPlayerId, recordedAt);
+    const pointsEarned = calculateAttemptPoints({ isPersonalBest, metTargetBenchmark, isFirstAttemptToday });
 
     const resultId = this.dependencies.nextId("tr");
     const result: TrainingResultRecord = {
@@ -452,6 +453,58 @@ export class TrainingService {
     });
   }
 
+  /** Copies drills (and targets) from the most recent prior personal week into the target week. */
+  async copyPreviousPersonalWeek(
+    accountId: string | null,
+    weekOverride?: WeekOverride,
+  ): Promise<{ planId: string; copiedCount: number }> {
+    if (!accountId) notAllowed("You must be signed in to copy a training week.");
+
+    const { year, weekNumber } = this.targetWeek(weekOverride);
+    return this.repository.transaction(async (transaction) => {
+      const allPlans = await transaction.listPersonalTrainingPlans(accountId);
+      const source = allPlans
+        .filter(
+          (p) =>
+            p.items.length > 0 &&
+            (p.plan.year < year || (p.plan.year === year && p.plan.weekNumber < weekNumber)),
+        )
+        .sort((a, b) => b.plan.year - a.plan.year || b.plan.weekNumber - a.plan.weekNumber)[0];
+
+      if (!source) {
+        notFound("No previous training week found to copy.");
+      }
+
+      const existing = await transaction.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber);
+      const plan = existing?.plan ?? this.newPersonalWeek(accountId, year, weekNumber);
+      const existingItems = existing?.items ?? [];
+      const existingIds = new Set(existingItems.map((i) => i.challengeId));
+
+      const toAdd: PersonalTrainingPlanItemRecord[] = [];
+      for (const item of source.items) {
+        if (existingItems.length + toAdd.length >= MAX_WEEK_DRILLS) break;
+        if (existingIds.has(item.challengeId)) continue;
+        if (item.challenge?.participantFormat === "group") continue;
+        toAdd.push({
+          ...this.personalItem(
+            plan.id,
+            item.challengeId,
+            item.targetBenchmark ?? null,
+            existingItems.length + toAdd.length,
+          ),
+          customGoalDescription: item.customGoalDescription ?? null,
+        });
+      }
+
+      if (toAdd.length === 0) {
+        return { planId: plan.id, copiedCount: 0 };
+      }
+
+      await transaction.savePersonalWeeklyTrainingPlan(plan, [...existingItems, ...toAdd]);
+      return { planId: plan.id, copiedCount: toAdd.length };
+    });
+  }
+
   /** A drill attempt counts toward its week: add a personal drill to that week if there is room. */
   private async ensureDrillInPersonalWeek(
     repo: TrainingRepository,
@@ -475,6 +528,28 @@ export class TrainingService {
     await repo.savePersonalWeeklyTrainingPlan(plan, [
       this.personalItem(plan.id, challenge.id, challenge.defaultTargetGoal ?? null, 0),
     ]);
+  }
+
+  private async isFirstAttemptOnDay(
+    accountId: string | null,
+    guestPlayerId: string | null,
+    recordedAt: Date,
+  ): Promise<boolean> {
+    const dayStart = new Date(recordedAt.getFullYear(), recordedAt.getMonth(), recordedAt.getDate(), 0, 0, 0, 0);
+    const dayEnd = new Date(dayStart);
+    dayEnd.setDate(dayEnd.getDate() + 1);
+
+    if (accountId) {
+      const recent = await this.repository.listAccountTrainingResultsSince(accountId, dayStart);
+      return !recent.some((r) => r.recordedAt >= dayStart && r.recordedAt < dayEnd);
+    }
+    if (guestPlayerId) {
+      const latest = await this.repository.getPlayerLatestTrainingResults(undefined, guestPlayerId);
+      for (const r of latest.values()) {
+        if (r.recordedAt >= dayStart && r.recordedAt < dayEnd) return false;
+      }
+    }
+    return true;
   }
 
   private async personalBest(actor: TrainingActor, challengeId: string): Promise<number | null> {

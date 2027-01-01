@@ -5,6 +5,7 @@ import {
   formatMetricDisplay,
   formatTargetDisplay,
   calculateAttemptPoints,
+  calculateTotalPracticePoints,
   calculateWeeklyStreak,
   getSundayFromYearWeek,
   getWeekNumberFromDate,
@@ -152,6 +153,18 @@ describe("Training Calculator", () => {
           isFirstAttemptToday: true,
         }),
       ).toBe(55); // 10 base + 5 consistency + 15 benchmark + 25 PB
+    });
+  });
+
+  describe("calculateTotalPracticePoints", () => {
+    it("combines attempts, unique practice days, and personal bests", () => {
+      expect(
+        calculateTotalPracticePoints({
+          totalCompleted: 4,
+          totalDaysPracticed: 2,
+          personalBestsCount: 1,
+        }),
+      ).toBe(75); // 4*10 + 2*5 + 1*25
     });
   });
 

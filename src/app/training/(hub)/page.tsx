@@ -278,6 +278,26 @@ export default async function TrainingHubPage({
       ? `${personalPlanCompletedCount}/${personalPlanTotalCount}`
       : null;
 
+  const suggestedSkill = practiceProfile
+    ? (() => {
+        const unpracticed = practiceProfile.skills.find((s) => s.attempts === 0);
+        if (unpracticed && practiceProfile.practicedCount > 0) {
+          return { key: unpracticed.key, label: unpracticed.label };
+        }
+        if (
+          practiceProfile.leastPracticed &&
+          practiceProfile.mostPracticed &&
+          practiceProfile.leastPracticed.attempts < practiceProfile.mostPracticed.attempts
+        ) {
+          return {
+            key: practiceProfile.leastPracticed.key,
+            label: practiceProfile.leastPracticed.label,
+          };
+        }
+        return null;
+      })()
+    : null;
+
   return (
     <main className="min-h-dvh p-4 pt-8 sm:p-6 sm:pt-8 md:pt-6 lg:p-8 w-full max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-5 text-black pb-28 sm:pb-24 md:pb-12">
       {/* Page Header */}
@@ -419,6 +439,48 @@ export default async function TrainingHubPage({
             <>
               <PartnerDrillRequestsCard requests={pendingPartnerRequests} />
 
+              <PersonalTrainingPlanCard
+                currentPlan={currentPersonalPlan}
+                completedChallengeIds={personalCompletedChallengeIds}
+                weeklyAttemptCounts={personalWeeklyAttemptCounts}
+                isSignedIn={Boolean(accountId)}
+                currentAccountId={accountId}
+                availableChallenges={challenges.filter((c) => c.participantFormat !== "group")}
+                rosterPlayers={personalPartnerOptions}
+                currentYear={targetYear}
+                currentWeekNumber={targetWeekNumber}
+                lastResults={lastResults}
+                personalBests={personalBestsRecord}
+                recentResultsByChallenge={recentResultsByChallenge}
+                pastPlans={allPersonalPlans.filter(
+                  (p) =>
+                    p.plan.year < currentYear ||
+                    (p.plan.year === currentYear && p.plan.weekNumber < currentWeekNumber),
+                )}
+                isViewingPastPlan={isViewingPastPlan}
+                suggestedSkill={suggestedSkill}
+              />
+
+              {/* Group Weekly Training Plans for groups user is a member of */}
+              {userGroupPlans.map(({ group: grp, plan, items, completedChallengeIds: cIds, weeklyAttemptCounts: wCounts, isOrganizer: isOrg, rosterPlayers: rPlayers }) => (
+                <GroupWeeklyPlanCard
+                  key={plan.id}
+                  group={grp}
+                  plan={plan}
+                  items={items}
+                  completedChallengeIds={cIds}
+                  weeklyAttemptCounts={wCounts}
+                  currentUserId={accountId}
+                  rosterPlayers={rPlayers}
+                  isOrganizer={isOrg}
+                  lastResults={lastResults}
+                  personalBests={personalBestsRecord}
+                  recentResultsByChallenge={recentResultsByChallenge}
+                />
+              ))}
+
+              {practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
+
               {/* All-time practice totals */}
               {(accountId || guestPlayerId) && (
                 <section
@@ -458,47 +520,6 @@ export default async function TrainingHubPage({
                   </dl>
                 </section>
               )}
-
-              {practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
-
-              <PersonalTrainingPlanCard
-                currentPlan={currentPersonalPlan}
-                completedChallengeIds={personalCompletedChallengeIds}
-                weeklyAttemptCounts={personalWeeklyAttemptCounts}
-                isSignedIn={Boolean(accountId)}
-                currentAccountId={accountId}
-                availableChallenges={challenges.filter((c) => c.participantFormat !== "group")}
-                rosterPlayers={personalPartnerOptions}
-                currentYear={targetYear}
-                currentWeekNumber={targetWeekNumber}
-                lastResults={lastResults}
-                personalBests={personalBestsRecord}
-                recentResultsByChallenge={recentResultsByChallenge}
-                pastPlans={allPersonalPlans.filter(
-                  (p) =>
-                    p.plan.year < currentYear ||
-                    (p.plan.year === currentYear && p.plan.weekNumber < currentWeekNumber),
-                )}
-                isViewingPastPlan={isViewingPastPlan}
-              />
-
-              {/* Group Weekly Training Plans for groups user is a member of */}
-              {userGroupPlans.map(({ group: grp, plan, items, completedChallengeIds: cIds, weeklyAttemptCounts: wCounts, isOrganizer: isOrg, rosterPlayers: rPlayers }) => (
-                <GroupWeeklyPlanCard
-                  key={plan.id}
-                  group={grp}
-                  plan={plan}
-                  items={items}
-                  completedChallengeIds={cIds}
-                  weeklyAttemptCounts={wCounts}
-                  currentUserId={accountId}
-                  rosterPlayers={rPlayers}
-                  isOrganizer={isOrg}
-                  lastResults={lastResults}
-                  personalBests={personalBestsRecord}
-                  recentResultsByChallenge={recentResultsByChallenge}
-                />
-              ))}
 
               {/* Training Activity Calendar */}
               <TrainingCalendar

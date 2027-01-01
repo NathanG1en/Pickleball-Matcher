@@ -129,6 +129,21 @@ export function calculateAttemptPoints({
 }
 
 /**
+ * Calculates total all-time practice points from summary counts (shared by Postgres & in-memory repos).
+ */
+export function calculateTotalPracticePoints({
+  totalCompleted,
+  totalDaysPracticed,
+  personalBestsCount,
+}: {
+  totalCompleted: number;
+  totalDaysPracticed: number;
+  personalBestsCount: number;
+}): number {
+  return totalCompleted * 10 + totalDaysPracticed * 5 + personalBestsCount * 25;
+}
+
+/**
  * Calculates the Sunday date starting the week for a given (year, weekNumber).
  */
 export function getSundayFromYearWeek(year: number, weekNumber: number): Date {

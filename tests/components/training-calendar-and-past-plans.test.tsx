@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { TrainingCalendar } from "@/components/training/training-calendar";
 import { PastPlansModal } from "@/components/training/past-plans-modal";
 import { PersonalTrainingPlanCard } from "@/components/training/personal-training-plan-card";
+import { InlineResultLogger } from "@/components/training/inline-result-logger";
+import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import type {
@@ -289,6 +291,103 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
     expect(html).not.toContain("Viewing Past Plan: Week of");
     expect(html).toContain("Current Week →");
     expect(html).toContain("Third Shot Mastery");
+  });
+
+  it("offers Copy Last Week and Focus suggestion when current week is empty", () => {
+    const html = renderToStaticMarkup(
+      <PersonalTrainingPlanCard
+        currentPlan={null}
+        completedChallengeIds={[]}
+        isSignedIn={true}
+        availableChallenges={mockChallenges}
+        pastPlans={mockPastPlans}
+        currentYear={2026}
+        currentWeekNumber={47}
+        suggestedSkill={{ key: "resets", label: "Resets" }}
+      />,
+    );
+
+    expect(html).toContain('data-testid="copy-last-week-btn"');
+    expect(html).toContain("Copy Last Week");
+    expect(html).toContain('data-testid="suggested-skill-picker-btn"');
+    expect(html).toContain("Focus suggestion: try Resets drills");
+  });
+});
+
+describe("Courtside InlineResultLogger & DrillPreviewDrawer", () => {
+  const timedChallenge: ChallengeTemplateRecord = {
+    id: "ch_timed_footwork",
+    scope: "system",
+    slug: "defensive-footwork",
+    title: "Defensive Footwork",
+    description: "Timed court movement drill",
+    instructions: "Touch each corner cone and return to the kitchen line.",
+    skillCategory: "resets",
+    participantFormat: "individual",
+    trackingFormat: "timed",
+    scoreUnit: "seconds",
+    higherIsBetter: false,
+    defaultTargetGoal: 25,
+    recommendedDurationMinutes: 8,
+    isActive: true,
+    createdAt: new Date("2026-01-01"),
+    updatedAt: new Date("2026-01-01"),
+  };
+
+  it("renders inline Last and PB context plus accuracy presets and live tally", () => {
+    const html = renderToStaticMarkup(
+      <InlineResultLogger
+        challenge={mockChallenges[1]}
+        initialOpen={true}
+        hideToggleButton={true}
+        lastResult={{
+          scorePrimary: 14,
+          scoreSecondary: 20,
+          metricValue: 70,
+          dateLabel: "Nov 10",
+        }}
+        personalBest={85}
+      />,
+    );
+
+    expect(html).toContain('data-testid="logger-context-ch_drop_accuracy"');
+    expect(html).toContain("Last:");
+    expect(html).toContain("14/20 (70%)");
+    expect(html).toContain("PB:");
+    expect(html).toContain("85%");
+    expect(html).toContain("Live tally");
+    expect(html).toContain('aria-label="Attempt presets"');
+  });
+
+  it("renders built-in stopwatch for timed drills", () => {
+    const html = renderToStaticMarkup(
+      <InlineResultLogger
+        challenge={timedChallenge}
+        initialOpen={true}
+        hideToggleButton={true}
+        personalBest={24.2}
+      />,
+    );
+
+    expect(html).toContain('data-testid="drill-stopwatch-ch_timed_footwork"');
+    expect(html).toContain("Start Timer");
+    expect(html).toContain("24.2s");
+  });
+
+  it("renders collapsible How to practice instructions inside DrillPreviewDrawer", () => {
+    const html = renderToStaticMarkup(
+      <DrillPreviewDrawer
+        isOpen={true}
+        onClose={vi.fn()}
+        challenge={timedChallenge}
+        personalBest={24.2}
+      />,
+    );
+
+    expect(html).toContain('data-testid="drawer-instructions-ch_timed_footwork"');
+    expect(html).toContain("How to practice");
+    expect(html).toContain("8 min");
+    expect(html).toContain("Touch each corner cone and return to the kitchen line.");
   });
 });
 
