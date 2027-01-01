@@ -379,28 +379,28 @@ export function PersonalTrainingPlanCard({
         )}
       </div>
 
-      {/* Compact Week Stepper Row: < Dec 27 – Jan 2 > */}
+      {/* Compact Week Stepper Row: ‹ Dec 27 – Jan 2 › */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2">
+        <div className="inline-flex items-center gap-1">
           <Link
             href={`/training?year=${prevYear}&week=${prevWeek}`}
             aria-label="Previous training week"
-            className="relative inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white border-2 border-black text-black hover:bg-neutral-50 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] before:absolute before:-inset-1.5 before:content-['']"
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-700 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-1.5 before:content-['']"
           >
-            <ChevronLeftIcon className="w-3.5 h-3.5" />
+            <ChevronLeftIcon className="w-4 h-4" />
           </Link>
           <span
             data-testid="training-week-range"
-            className="text-sm font-extrabold text-black tabular-nums leading-tight"
+            className="text-sm font-extrabold text-black tabular-nums leading-tight px-0.5"
           >
             {weekRangeStr}
           </span>
           <Link
             href={`/training?year=${nextYear}&week=${nextWeek}`}
             aria-label="Next training week"
-            className="relative inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white border-2 border-black text-black hover:bg-neutral-50 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] before:absolute before:-inset-1.5 before:content-['']"
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-700 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-1.5 before:content-['']"
           >
-            <ChevronRightIcon className="w-3.5 h-3.5" />
+            <ChevronRightIcon className="w-4 h-4" />
           </Link>
         </div>
 
@@ -522,7 +522,7 @@ export function PersonalTrainingPlanCard({
           </div>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="rounded-2xl border-2 border-black bg-white divide-y divide-black/15 overflow-hidden">
           {items.map((item, idx) => {
             const isCompleted = completedSet.has(item.challengeId);
             const title = item.challenge?.title ?? "Drill";
@@ -551,7 +551,7 @@ export function PersonalTrainingPlanCard({
                 type="button"
                 onClick={() => setPreviewIndex(idx)}
                 aria-label={`Open ${title} to log an attempt`}
-                className="w-full text-left rounded-2xl border-2 border-black bg-white hover:bg-neutral-50 p-3.5 sm:p-4 flex items-center gap-3 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation"
+                className="w-full text-left px-3.5 py-3.5 sm:px-4 sm:py-4 hover:bg-neutral-50 active:bg-neutral-100 flex items-center gap-3 transition-colors cursor-pointer touch-manipulation"
               >
                 <span
                   aria-hidden="true"
