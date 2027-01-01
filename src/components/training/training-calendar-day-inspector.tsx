@@ -143,24 +143,26 @@ export function TrainingCalendarDayInspector({
 
             const summaryBody = (
               <div className="space-y-0.5 min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="min-w-0">
                   {challenge ? (
                     <Link
                       href={`/training/drills/${challenge.id}`}
-                      className="text-sm font-bold text-black hover:underline truncate"
+                      className="text-sm font-bold text-black hover:underline block truncate"
                     >
                       {challenge.title}
                     </Link>
                   ) : (
-                    <span className="text-sm font-bold text-black">Practice Drill</span>
+                    <span className="text-sm font-bold text-black block">Practice Drill</span>
                   )}
-                  {medalRank && <PickleballMedal rank={medalRank} size={22} />}
                 </div>
-                <p className="text-xs text-neutral-600">
-                  <span className="font-bold text-black">{scoreFormatted}</span>
-                  {" · "}
-                  <span className="tabular-nums">{timeStr}</span>
-                  {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
+                <p className="flex items-center gap-1.5 flex-wrap text-xs text-neutral-600">
+                  {medalRank && <PickleballMedal rank={medalRank} size={20} className="shrink-0" />}
+                  <span>
+                    <span className="font-bold text-black">{scoreFormatted}</span>
+                    {" · "}
+                    <span className="tabular-nums">{timeStr}</span>
+                    {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
+                  </span>
                 </p>
                 {result.notes && (
                   <p className="text-xs text-neutral-500 italic">
