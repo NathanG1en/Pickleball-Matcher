@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteTrainingResultAction, recordTrainingResultAction } from "@/app/actions/training";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
-import { CalendarIcon, CheckIcon } from "@/components/ui/icons";
+import { CalendarIcon, CheckIcon, PencilIcon } from "@/components/ui/icons";
+import { PartnerScoreCard } from "@/components/training/partner-score-card";
 import { formatMetricDisplay } from "@/lib/domain/training-calculator";
 import { formatLastResultValue, type LastResultSummary } from "@/lib/domain/training-history";
 
@@ -118,6 +119,7 @@ export function InlineResultLogger({
   const [notes, setNotes] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(() => !drawerMode || Boolean(initialDateStr && initialDateStr !== todayStr));
   const [showNoteInput, setShowNoteInput] = useState(() => !drawerMode);
+  const [showPartnerCard, setShowPartnerCard] = useState(false);
   const [feedback, setFeedback] = useState<{
     success: boolean;
     message: string;
@@ -174,7 +176,37 @@ export function InlineResultLogger({
     }
   };
 
-  const selectedPartner = rosterPlayers.find((p) => p.id === selectedPartnerId);
+  const canAddPartner = challenge.participantFormat === "partner" && rosterPlayers.length > 0;
+
+  const handleOpenPartner = () => {
+    setShowPartnerCard(true);
+    if (!selectedPartnerId && rosterPlayers.length > 0) {
+      setSelectedPartnerId(rosterPlayers[0].id);
+    }
+  };
+
+  const handleClearPartner = () => {
+    setShowPartnerCard(false);
+    setSelectedPartnerId("");
+    setPartnerScoreInput("0");
+    setPartnerAttemptsInput("");
+  };
+
+  const partnerScoreCard =
+    canAddPartner && showPartnerCard ? (
+      <PartnerScoreCard
+        challenge={challenge}
+        rosterPlayers={rosterPlayers}
+        selectedPartnerId={selectedPartnerId}
+        onSelectPartner={setSelectedPartnerId}
+        onClearPartner={handleClearPartner}
+        partnerScoreInput={partnerScoreInput}
+        onChangePartnerScore={setPartnerScoreInput}
+        partnerAttemptsInput={partnerAttemptsInput}
+        onChangePartnerAttempts={setPartnerAttemptsInput}
+        defaultAttempts={scoreSecondary || 20}
+      />
+    ) : null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -633,83 +665,10 @@ export function InlineResultLogger({
             </div>
           )}
 
-          {/* Partner selector for partner drills only */}
-          {challenge.participantFormat === "partner" && rosterPlayers.length > 0 && (
-            <div className="space-y-2.5">
-              <div>
-                <label htmlFor={`partner-select-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">
-                  Partner / Co-Participant (Optional)
-                </label>
-                <select
-                  id={`partner-select-${challenge.id}`}
-                  value={selectedPartnerId}
-                  onChange={(e) => {
-                    setSelectedPartnerId(e.target.value);
-                    if (!e.target.value) {
-                      setPartnerScoreInput("0");
-                      setPartnerAttemptsInput("");
-                    }
-                  }}
-                  className="w-full h-11 px-3 text-base sm:text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
-                >
-                  <option value="">Solo or Partner not on roster</option>
-                  {rosterPlayers.map((player) => (
-                    <option key={player.id} value={player.id}>
-                      {player.name} {player.username ? `(@${player.username})` : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {selectedPartnerId && (
-                <div className="p-3 rounded-xl bg-neutral-50 border border-black/20 space-y-2">
-                  <label
-                    htmlFor={`partner-score-${challenge.id}`}
-                    className="block text-xs font-bold text-black"
-                  >
-                    {challenge.trackingFormat === "accuracy"
-                      ? `How many shots did ${selectedPartner?.name ?? "your partner"} make?`
-                      : challenge.trackingFormat === "timed"
-                      ? `${selectedPartner?.name ?? "Partner"}'s duration (seconds)`
-                      : `How many ${challenge.scoreUnit} did ${selectedPartner?.name ?? "your partner"} get?`}
-                  </label>
-                  <div className={challenge.trackingFormat === "accuracy" ? "grid grid-cols-2 gap-2" : ""}>
-                    <input
-                      id={`partner-score-${challenge.id}`}
-                      type="number"
-                      inputMode={challenge.trackingFormat === "timed" ? "decimal" : "numeric"}
-                      pattern={challenge.trackingFormat === "timed" ? undefined : "[0-9]*"}
-                      min={0}
-                      step={challenge.trackingFormat === "timed" ? 0.1 : 1}
-                      placeholder="0"
-                      value={partnerScoreInput}
-                      onChange={(e) => setPartnerScoreInput(e.target.value)}
-                      className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
-                    />
-                    {challenge.trackingFormat === "accuracy" && (
-                      <input
-                        id={`partner-attempts-${challenge.id}`}
-                        type="number"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        min={1}
-                        aria-label="Partner total attempts"
-                        placeholder={`Attempts (${scoreSecondary})`}
-                        value={partnerAttemptsInput}
-                        onChange={(e) => setPartnerAttemptsInput(e.target.value)}
-                        className="w-full h-10 px-3 text-sm font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
-                      />
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
           {drawerMode ? (
             <div className="space-y-2.5">
-              {/* Compact Today Date Toggle + Add/Hide Note Toggle */}
-              <div className="flex items-center justify-between gap-3">
+              {/* Compact Optional Controls Row: Date Toggle · + Add partner · + Add note */}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <button
                   type="button"
                   data-testid="toggle-date-btn"
@@ -719,18 +678,35 @@ export function InlineResultLogger({
                 >
                   <CalendarIcon className="h-4 w-4 text-neutral-600 shrink-0" />
                   <span>{formatToggleDateLabel(practiceDate, todayStr)}</span>
+                  <PencilIcon className="h-3.5 w-3.5 text-neutral-500 shrink-0" />
                 </button>
 
-                <button
-                  type="button"
-                  data-testid="toggle-note-btn"
-                  aria-expanded={showNoteInput}
-                  onClick={() => setShowNoteInput((prev) => !prev)}
-                  className="inline-flex min-h-[36px] items-center text-sm font-bold text-neutral-700 hover:text-black transition-colors cursor-pointer touch-manipulation select-none"
-                >
-                  {showNoteInput ? "− Hide note" : "+ Add note"}
-                </button>
+                <div className="flex items-center gap-3">
+                  {canAddPartner && !showPartnerCard && (
+                    <button
+                      type="button"
+                      data-testid="toggle-partner-btn"
+                      aria-expanded={false}
+                      onClick={handleOpenPartner}
+                      className="inline-flex min-h-[36px] items-center text-sm font-bold text-neutral-700 hover:text-black transition-colors cursor-pointer touch-manipulation select-none"
+                    >
+                      + Add partner
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    data-testid="toggle-note-btn"
+                    aria-expanded={showNoteInput}
+                    onClick={() => setShowNoteInput((prev) => !prev)}
+                    className="inline-flex min-h-[36px] items-center text-sm font-bold text-neutral-700 hover:text-black transition-colors cursor-pointer touch-manipulation select-none"
+                  >
+                    {showNoteInput ? "− Hide note" : "+ Add note"}
+                  </button>
+                </div>
               </div>
+
+              {partnerScoreCard}
 
               {showDatePicker && (
                 <div>
@@ -764,6 +740,21 @@ export function InlineResultLogger({
             </div>
           ) : (
             <>
+              {/* Collapsed Partner trigger or Unified Partner Card for partner drills */}
+              {canAddPartner && (
+                partnerScoreCard ?? (
+                  <button
+                    type="button"
+                    data-testid="toggle-partner-btn"
+                    aria-expanded={false}
+                    onClick={handleOpenPartner}
+                    className="inline-flex min-h-[36px] items-center text-xs font-bold text-neutral-700 hover:text-black transition-colors cursor-pointer touch-manipulation select-none"
+                  >
+                    + Add partner
+                  </button>
+                )
+              )}
+
               {/* Practice Date */}
               <div>
                 <label htmlFor={`practice-date-${challenge.id}`} className="block text-xs font-bold text-neutral-600 mb-1">

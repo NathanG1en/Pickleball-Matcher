@@ -87,9 +87,28 @@ export function AttemptList({
           day: "numeric",
           year: "numeric",
         });
-        const partners = (r.participants ?? [])
+        const partnerEntries = (r.participants ?? [])
           .filter((p) => p.role === "partner" && p.playerName)
-          .map((p) => p.playerName!);
+          .map((p) => {
+            if (challenge.trackingFormat === "accuracy") {
+              if (p.scorePrimary != null && p.scoreSecondary != null && p.scoreSecondary > 0) {
+                return `${p.playerName}: ${p.scorePrimary}/${p.scoreSecondary}`;
+              }
+              if (p.metricValue != null) {
+                return `${p.playerName}: ${Math.round(p.metricValue)}%`;
+              }
+              return p.playerName!;
+            }
+            if (p.scorePrimary != null) {
+              const suffix = challenge.trackingFormat === "timed" ? "s" : "";
+              return `${p.playerName}: ${p.scorePrimary}${suffix}`;
+            }
+            if (p.metricValue != null) {
+              const suffix = challenge.trackingFormat === "timed" ? "s" : "";
+              return `${p.playerName}: ${p.metricValue}${suffix}`;
+            }
+            return p.playerName!;
+          });
 
         const explicitRank = podiumRankById?.[r.id];
         const isPbMatch =
@@ -152,7 +171,7 @@ export function AttemptList({
               </div>
               <span className="text-xs font-semibold text-neutral-600 block mt-0.5">
                 {fullDateLabel}
-                {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
+                {partnerEntries.length > 0 ? ` · w/ ${partnerEntries.join(", ")}` : ""}
               </span>
               {r.notes && (
                 <span className="text-xs font-medium text-black block mt-1">

@@ -2,6 +2,7 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InlineResultLogger } from "@/components/training/inline-result-logger";
+import { PartnerScoreCard } from "@/components/training/partner-score-card";
 import { DrillTrendChart } from "@/components/training/drill-trend-chart";
 import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
 import { buildDailyBestSeries } from "@/lib/domain/training-history";
@@ -72,10 +73,11 @@ describe("InlineResultLogger inputs and partner selector", () => {
     );
     expect(html).toContain("Record dinks");
     expect(html).not.toContain("Streak / Score");
-    expect(html).not.toContain("Partner / Co-Participant");
+    expect(html).not.toContain("+ Add partner");
+    expect(html).not.toContain("partner-score-card-");
   });
 
-  it("renders partner selector only when participantFormat is partner", () => {
+  it("collapses partner behind + Add partner trigger by default for partner drills", () => {
     const partnerDrill: ChallengeTemplateRecord = {
       ...accuracyDrill,
       participantFormat: "partner",
@@ -86,10 +88,44 @@ describe("InlineResultLogger inputs and partner selector", () => {
         rosterPlayers={[{ id: "p2", name: "Sally Softgame" }]}
         initialOpen
         hideToggleButton
+        drawerMode
       />,
     );
-    expect(html).toContain("Partner / Co-Participant");
-    expect(html).toContain("Sally Softgame");
+    expect(html).toContain("+ Add partner");
+    expect(html).toContain("+ Add note");
+    expect(html).not.toContain("Partner / Co-Participant");
+    expect(html).not.toContain('data-testid="partner-score-card-ch_drop"');
+  });
+
+  it("renders unified PartnerScoreCard with partner dropdown, clear button, unit label, and compact stepper", () => {
+    const driveDrill: ChallengeTemplateRecord = {
+      ...accuracyDrill,
+      id: "ch_drives",
+      participantFormat: "partner",
+      trackingFormat: "highest_score",
+      scoreUnit: "drives",
+    };
+    const html = renderToStaticMarkup(
+      <PartnerScoreCard
+        challenge={driveDrill}
+        rosterPlayers={[{ id: "p2", name: "Lihua tan" }]}
+        selectedPartnerId="p2"
+        onSelectPartner={() => {}}
+        onClearPartner={() => {}}
+        partnerScoreInput="8"
+        onChangePartnerScore={() => {}}
+        partnerAttemptsInput=""
+        onChangePartnerAttempts={() => {}}
+        defaultAttempts={20}
+      />,
+    );
+    expect(html).toContain('data-testid="partner-score-card-ch_drives"');
+    expect(html).toContain("Partner");
+    expect(html).toContain("Lihua tan");
+    expect(html).toContain('aria-label="Remove partner"');
+    expect(html).toContain("Drives");
+    expect(html).toMatch(/id="partner-score-ch_drives"[^>]*value="8"/);
+    expect(html).not.toContain("How many");
   });
 });
 
@@ -173,7 +209,7 @@ describe("DrillPreviewDrawer", () => {
             recordedAt: new Date(2026, 10, 24, 9),
             version: 1,
             participants: [
-              { id: "p1", resultId: "r1", playerId: "pl2", role: "partner", playerName: "Sally Softgame" },
+              { id: "p1", resultId: "r1", playerId: "pl2", role: "partner", playerName: "Sally Softgame", scorePrimary: 14, scoreSecondary: 20, metricValue: 70 },
             ],
           },
         ]}
@@ -187,7 +223,7 @@ describe("DrillPreviewDrawer", () => {
     expect(html).toContain('data-target-hit="true"');
     expect(html).toContain("Edit");
     expect(html).toContain("Delete");
-    expect(html).toContain("with Sally Softgame");
+    expect(html).toContain("w/ Sally Softgame: 14/20");
     expect(html).toContain("Felt dialed in");
     expect(html).toContain("View Full History →");
     expect(html).toContain("/training/drills/ch_drop");
