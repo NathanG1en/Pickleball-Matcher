@@ -279,7 +279,7 @@ export default async function TrainingHubPage({
       : null;
 
   return (
-    <main className="min-h-dvh p-4 sm:p-6 lg:p-8 w-full max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-5 text-black pb-28 sm:pb-24 md:pb-12">
+    <main className="min-h-dvh p-4 pt-8 sm:p-6 sm:pt-8 md:pt-6 lg:p-8 w-full max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-5 text-black pb-28 sm:pb-24 md:pb-12">
       {/* Page Header */}
       <MobileScrollHeader
         backHref={selectedGroupId ? `/g/${selectedGroupId}` : undefined}
