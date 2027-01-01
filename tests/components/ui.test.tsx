@@ -234,6 +234,11 @@ describe("Reusable UI Components", () => {
 
       const iconClass = buttonVariants({ variant: "icon", size: "icon" });
       expect(iconClass).toContain("w-11 h-11");
+      expect(iconClass).toContain("shadow-[2px_2px_0px_0px_#000]");
+
+      const smallSecondaryClass = buttonVariants({ variant: "secondary", size: "sm" });
+      expect(smallSecondaryClass).toContain("shadow-[2px_2px_0px_0px_#000]");
+      expect(smallSecondaryClass).not.toContain("shadow-[4px_4px_0px_0px_#000]");
     });
   });
 

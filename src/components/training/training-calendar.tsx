@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRightIcon, CalendarIcon, FlameIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ui/button";
 import {
   calculateWeeklyStreak,
   formatMetricDisplay,
@@ -226,15 +227,17 @@ export function TrainingCalendar({
             </h2>
           </div>
 
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             data-testid="open-full-calendar-btn"
             onClick={() => setIsFullCalendarOpen(true)}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-100 px-3 py-1.5 text-xs sm:text-sm font-bold text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation select-none shrink-0"
+            className="gap-1.5 text-xs sm:text-sm font-bold touch-manipulation shrink-0"
           >
             <span>Calendar</span>
             <ArrowUpRightIcon className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         </div>
 
         {/* Zoomed-in 7-Day Weekly Strip */}
