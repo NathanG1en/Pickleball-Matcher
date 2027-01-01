@@ -405,6 +405,43 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
           `/api/v1/groups/${groupId}/open-play/${sessionId}/end`,
         ),
     },
+
+    tournaments: {
+      list: (groupId: string) =>
+        request<{ tournaments: readonly unknown[] }>(
+          "GET",
+          `/api/v1/groups/${groupId}/tournaments`,
+        ),
+    },
+
+    polls: {
+      list: (groupId: string) =>
+        request<{ polls: readonly unknown[] }>("GET", `/api/v1/groups/${groupId}/polls`),
+    },
+
+    training: {
+      summary: () =>
+        request<{
+          plans: readonly unknown[];
+          recentResults: readonly unknown[];
+          drills: readonly { id: string; title: string; category: string }[];
+        }>("GET", "/api/v1/training"),
+    },
+
+    players: {
+      discover: (query = "") =>
+        request<{
+          players: readonly {
+            id: string;
+            username: string;
+            name: string;
+            dupr: string;
+            ratedGamesPlayed: number;
+            avatarColor: string | null;
+            avatarIcon: string | null;
+          }[];
+        }>("GET", `/api/v1/players/discover?q=${encodeURIComponent(query)}`),
+    },
   };
 }
 
