@@ -3,12 +3,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { Button } from "@/components/ui/button";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { EditableAttemptRow } from "@/components/training/drill-history-client";
 import { EditableTargetBenchmark } from "@/components/training/editable-target-benchmark";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
-import { ChevronDownIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
 import { formatLastResultValue, formatShortDate, type LastResultSummary } from "@/lib/domain/training-history";
 import type { ChallengeTemplateRecord, TrainingResultRecord } from "@/lib/domain/types";
@@ -23,7 +24,7 @@ export interface DrawerDrillEntry {
 export interface DrillPreviewDrawerProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
-  /** List of drills in the plan so the user can swipe or tap dots to switch between them. */
+  /** List of drills in the plan so the user can swipe or step between them. */
   readonly drills?: readonly DrawerDrillEntry[];
   readonly activeIndex?: number;
   readonly onSelectIndex?: (index: number) => void;
@@ -113,7 +114,7 @@ export function DrillPreviewDrawer({
         isProgrammaticScrollRef.current = false;
       });
     }
-    // Only snap immediately when opening the drawer; subsequent changes come from scroll or dot clicks.
+    // Only snap immediately when opening the drawer; subsequent changes come from scroll or stepper clicks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
@@ -419,30 +420,42 @@ export function DrillPreviewDrawer({
           })}
         </div>
 
-        {/* Bottom Drill Indicator Dots (stationary) */}
+        {/* Bottom Drill Counter & Stepper (stationary) */}
         {hasMultipleDrills && (
           <div
-            className="flex items-center justify-center gap-2 pt-1"
+            className="flex items-center justify-center gap-3 pt-1"
             role="group"
             aria-label="Switch drill"
           >
-            {normalizedDrills.map((entry, idx) => {
-              const isActive = idx === safeIndex;
-              return (
-                <button
-                  key={entry.challenge.id}
-                  type="button"
-                  onClick={() => scrollToDrill(idx)}
-                  aria-label={`Go to ${entry.challenge.title}`}
-                  aria-current={isActive ? "true" : undefined}
-                  className={`h-2.5 rounded-full border border-black transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer touch-manipulation ${
-                    isActive
-                      ? "w-6 bg-accent"
-                      : "w-2.5 bg-neutral-200 hover:bg-neutral-300"
-                  }`}
-                />
-              );
-            })}
+            <Button
+              type="button"
+              variant="icon"
+              size="sm"
+              onClick={() => scrollToDrill(safeIndex - 1)}
+              disabled={safeIndex <= 0}
+              aria-label="Previous drill"
+              className="min-w-[36px] px-2 touch-manipulation"
+            >
+              <ChevronLeftIcon className="h-4 w-4" />
+            </Button>
+            <span
+              data-testid="drill-carousel-counter"
+              aria-live="polite"
+              className="min-w-[4.5rem] text-center font-mono text-xs font-bold tabular-nums text-neutral-600"
+            >
+              {safeIndex + 1} of {normalizedDrills.length}
+            </span>
+            <Button
+              type="button"
+              variant="icon"
+              size="sm"
+              onClick={() => scrollToDrill(safeIndex + 1)}
+              disabled={safeIndex >= normalizedDrills.length - 1}
+              aria-label="Next drill"
+              className="min-w-[36px] px-2 touch-manipulation"
+            >
+              <ChevronRightIcon className="h-4 w-4" />
+            </Button>
           </div>
         )}
       </div>

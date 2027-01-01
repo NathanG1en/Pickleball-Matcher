@@ -122,7 +122,7 @@ describe("DrillTrendChart", () => {
 });
 
 describe("DrillPreviewDrawer", () => {
-  it("defaults to the Log Attempt tab and renders bottom indicator dots for multiple drills", () => {
+  it("defaults to the Log Attempt tab and renders X of Y counter with steppers for multiple drills", () => {
     const secondDrill: ChallengeTemplateRecord = {
       ...accuracyDrill,
       id: "ch_dink",
@@ -142,9 +142,11 @@ describe("DrillPreviewDrawer", () => {
     );
 
     expect(html).toContain("Drop Target");
-    expect(html).not.toContain("1 / 2");
-    expect(html).toContain('aria-label="Go to Drop Target"');
-    expect(html).toContain('aria-label="Go to Crosscourt Dink"');
+    expect(html).toContain('data-testid="drill-carousel-counter"');
+    expect(html).toContain("1 of 2");
+    expect(html).toContain('aria-label="Previous drill"');
+    expect(html).toContain('aria-label="Next drill"');
+    expect(html).not.toContain('aria-label="Go to Drop Target"');
     expect(html).toContain("Log Attempt");
     expect(html).toContain("History");
     expect(html).toContain("Save Attempt");
