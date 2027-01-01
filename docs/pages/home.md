@@ -56,7 +56,7 @@ The signed-out hero displays the lowercase **relly** wordmark in Plus Jakarta Sa
 
 The hero section introduces the application's core identity with balanced, refined proportions that do not dominate the initial viewport:
 
-- **Signed-In Encouraging Prompt:** Replaces the signed-out tagline with a personalized line streamed inside `<Suspense>` so the hero card renders immediately without layout shift. Prioritizes approaching game milestones (e.g. `Milestone: 1 match away from your 50th game!`) and recently reached milestones, then rotates deterministically each day across relevant personal activity prompts (new partners this month, active win streaks, weekly momentum, comeback nudges) and evergreen pickleball tips (`Ready to dink?`, `Don't forget to hydrate between rounds.`).
+- **Signed-In Encouraging Prompt:** Replaces the signed-out tagline with a personalized line streamed inside `<Suspense>` so the hero card renders immediately without layout shift. Prioritizes approaching game milestones (e.g. `Milestone: 1 match away from your 50th game!`) and recently reached milestones — pairing milestone prompts with hyped **Relly** (`hyped`) instead of the default waving **Relly** (`wave`) — then rotates deterministically each day across relevant personal activity prompts (new partners this month, active win streaks, weekly momentum, comeback nudges) and evergreen pickleball tips (`Ready to dink?`, `Don't forget to hydrate between rounds.`).
 - **Signed-Out Tagline:** "Fair rounds. Fresh partners." beneath the lowercase **relly** wordmark.
 - **Interactive Court Divider:** The centered decorative bouncing pickleball divider (horizontal lines with the interactive pickleball button) sits below the subtitle, extending wider across desktop viewports (`max-w-xl`).
 - **Hero Footer / Contextual Actions:**
@@ -87,7 +87,7 @@ Three primary action cards provide fast, direct access to core features across b
 - **Signed In:**
   - Active live session status cards (if in progress).
   - **Recovery email banner**: not shown on the home page; it lives on the player's own profile (see [profile.md](profile.md)), so the home page stays focused on playing. On the profile it appears while the player has no verified recovery email. It's one compact strip. With an unverified email it shows a yellow envelope tile, **Recovery email not verified**, the email, **Resend code · Change email** and **Enter code →** on the right (on a phone, the links and button share a row). With no email it reads **Add a recovery email** with **Add email →** and **Not now**. See [auth.md](auth.md).
-  - Refined hero section containing waving **Relly**, a personalized encouraging prompt, and the compact profile footer row (**Playing as @username** and **View Profile →**).
+  - Refined hero section containing waving **Relly** (or hyped **Relly** on milestone prompts), a personalized encouraging prompt, and the compact profile footer row (**Playing as @username** and **View Profile →**).
   - **Your 2026 Recap** entry card (and on first launch when unseen, the home screen slams in the Recap portal first).
   - **Your groups** listing showing all active groups.
   - Three main action cards (**Find Groups**, **Find Players**, and **Create A Group**).

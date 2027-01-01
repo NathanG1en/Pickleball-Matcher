@@ -32,7 +32,11 @@ import { hasOpenedRecapYear, hasSeenRecapYear } from "@/lib/preferences/ui-prefe
 import { canViewRecap, RECAP_YEAR } from "@/lib/recap/access";
 import { ChevronRightIcon, UsersIcon, SearchIcon, ZapIcon } from "@/components/ui/icons";
 import { RellyMascot } from "@/components/ui/relly-mascot";
-import { getFallbackHeroPrompt, type HeroPrompt } from "@/lib/home/hero-prompt";
+import {
+  getFallbackHeroPrompt,
+  getHomeHeroRellyPose,
+  type HeroPrompt,
+} from "@/lib/home/hero-prompt";
 import { loadHomeHeroPrompt } from "@/app/(home)/load-home-hero-prompt";
 
 
@@ -200,33 +204,52 @@ function HomeGroupsSkeleton() {
   );
 }
 
-async function HomeHeroPromptText({
+async function HomeHeroMascotAndPrompt({
   promptPromise,
 }: {
   promptPromise: Promise<HeroPrompt>;
 }) {
   const prompt = await promptPromise;
+  const pose = getHomeHeroRellyPose(prompt);
   return (
-    <p
-      data-testid="home-hero-prompt"
-      className="text-sm sm:text-base font-bold text-neutral-700 text-balance max-w-md mx-auto min-h-[1.25rem]"
-    >
-      {prompt.prefix ? (
-        <span className="text-black font-extrabold">{prompt.prefix} </span>
-      ) : null}
-      {prompt.text}
-    </p>
+    <>
+      <RellyMascot
+        pose={pose}
+        size="lg"
+        alt="Relly"
+        idleLoopSegment={pose === "wave" ? [45, 96] : undefined}
+        className="mx-auto"
+      />
+      <p
+        data-testid="home-hero-prompt"
+        className="text-sm sm:text-base font-bold text-neutral-700 text-balance max-w-md mx-auto min-h-[1.25rem]"
+      >
+        {prompt.prefix ? (
+          <span className="text-black font-extrabold">{prompt.prefix} </span>
+        ) : null}
+        {prompt.text}
+      </p>
+    </>
   );
 }
 
-function HomeHeroPromptFallback() {
+function HomeHeroMascotAndPromptFallback() {
   return (
-    <p
-      aria-hidden="true"
-      className="text-sm sm:text-base font-bold text-neutral-700 min-h-[1.25rem]"
-    >
-      &nbsp;
-    </p>
+    <>
+      <RellyMascot
+        pose="wave"
+        size="lg"
+        alt="Relly"
+        idleLoopSegment={[45, 96]}
+        className="mx-auto"
+      />
+      <p
+        aria-hidden="true"
+        className="text-sm sm:text-base font-bold text-neutral-700 min-h-[1.25rem]"
+      >
+        &nbsp;
+      </p>
+    </>
   );
 }
 
@@ -346,18 +369,11 @@ async function HomeContent({
           aria-labelledby="home-title"
         >
           <div className="space-y-1">
-            <RellyMascot
-              pose="wave"
-              size="lg"
-              alt="Relly"
-              idleLoopSegment={[45, 96]}
-              className="mx-auto"
-            />
             <h1 id="home-title" className="sr-only">
               Relly
             </h1>
-            <Suspense fallback={<HomeHeroPromptFallback />}>
-              <HomeHeroPromptText promptPromise={heroPromptPromise} />
+            <Suspense fallback={<HomeHeroMascotAndPromptFallback />}>
+              <HomeHeroMascotAndPrompt promptPromise={heroPromptPromise} />
             </Suspense>
           </div>
 

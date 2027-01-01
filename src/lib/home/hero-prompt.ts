@@ -226,6 +226,10 @@ export function getFallbackHeroPrompt(accountId: string, now: Date = new Date())
   return EVERGREEN_HERO_PROMPTS[hash % EVERGREEN_HERO_PROMPTS.length];
 }
 
+export function getHomeHeroRellyPose(prompt: Pick<HeroPrompt, "kind">): "hyped" | "wave" {
+  return prompt.kind === "milestone" ? "hyped" : "wave";
+}
+
 /**
  * Picks a meaningful, encouraging line for the signed-in home hero card.
  * Pure and deterministic for a given `(accountId, history, matches, now)`.
