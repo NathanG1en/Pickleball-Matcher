@@ -3,6 +3,9 @@ import { BackButton } from "@/components/ui/back-button";
 
 export interface AuthSplitLayoutProps {
   readonly title: string;
+  readonly description?: string;
+  readonly backHref?: string;
+  readonly backAriaLabel?: string;
   readonly children: ReactNode;
   readonly centerForm?: boolean;
 }
@@ -13,6 +16,9 @@ export interface AuthSplitLayoutProps {
  */
 export function AuthSplitLayout({
   title,
+  description,
+  backHref = "/",
+  backAriaLabel = "Back to home",
   children,
   centerForm = false,
 }: AuthSplitLayoutProps) {
@@ -22,7 +28,7 @@ export function AuthSplitLayout({
       className="flex flex-1 flex-col min-h-[100svh] w-full max-w-md mx-auto px-5 py-6 sm:py-10"
     >
       <div className="flex justify-start">
-        <BackButton href="/" ariaLabel="Back to home" />
+        <BackButton href={backHref} ariaLabel={backAriaLabel} />
       </div>
 
       <section
@@ -32,6 +38,9 @@ export function AuthSplitLayout({
           <h1 className="font-display text-4xl font-black uppercase tracking-tight leading-none text-black">
             {title}
           </h1>
+          {description && (
+            <p className="text-sm font-bold text-neutral-700">{description}</p>
+          )}
         </header>
 
         {children}

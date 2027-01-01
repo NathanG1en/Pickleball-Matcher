@@ -69,9 +69,14 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
   const isPlayersActive = activeTabId === "players";
   const isProfileActive = activeTabId === "profile";
 
+  const isFullscreenAuthPage =
+    pathname === "/player-login" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password";
+
   // Persist the active tab's current subpage (and subtab query params) to sessionStorage
   useEffect(() => {
-    if (!playerAccount || pathname === "/player-login" || !activeTabId) return;
+    if (!playerAccount || isFullscreenAuthPage || !activeTabId) return;
     const syncCurrentPath = () => {
       const currentFullPath = `${window.location.pathname}${window.location.search}`;
       const current = loadRememberedTabPaths();
@@ -85,7 +90,7 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
     return () => {
       window.removeEventListener(TAB_URL_UPDATED_EVENT, syncCurrentPath);
     };
-  }, [pathname, activeTabId, playerAccount]);
+  }, [pathname, activeTabId, playerAccount, isFullscreenAuthPage]);
 
   // Close dropdown on outside click or escape
   useEffect(() => {
@@ -143,8 +148,8 @@ export function ResponsiveNavigation({ playerAccount }: ResponsiveNavigationProp
     };
   }, [playerAccount, pathname]);
 
-  // Hide navigation entirely on player sign-in page so the card is centered in the full viewport without scrolling
-  if (pathname === "/player-login") {
+  // Hide navigation on full-screen auth pages so the form stays centered without vertical overflow
+  if (isFullscreenAuthPage) {
     return null;
   }
 

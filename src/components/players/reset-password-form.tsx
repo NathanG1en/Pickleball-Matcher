@@ -3,12 +3,22 @@
 import { useState } from "react";
 import Link from "next/link";
 import { resetPasswordAction } from "@/app/actions/player-account";
-import { Alert, Button, FormField, Input, OtpInput, VisibilityToggle, isCompleteOtp } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  FormField,
+  Input,
+  OtpInput,
+  VisibilityToggle,
+  buttonVariants,
+  isCompleteOtp,
+} from "@/components/ui";
 
 export function ResetPasswordForm({ token, email }: { token?: string; email?: string }) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
   const [code, setCode] = useState(token || "");
   const [emailInput, setEmailInput] = useState(email || "");
   const [pending, setPending] = useState(false);
@@ -55,146 +65,127 @@ export function ResetPasswordForm({ token, email }: { token?: string; email?: st
 
   if (success) {
     return (
-      <div className="space-y-4 text-left">
-        <Alert variant="success" size="md">
-          Your password has been successfully reset!
+      <div className="space-y-4">
+        <Alert variant="success" size="md" className="text-center">
+          Your password has been reset.
         </Alert>
-        <div className="pt-2 text-center">
-          <Link
-            href="/player-login"
-            className="inline-block rounded-xl border-2 border-black bg-accent px-4 py-2 text-sm font-bold text-black shadow-[3px_3px_0px_0px_#000] hover:bg-accent-hover"
-          >
-            Sign In with New Password →
-          </Link>
-        </div>
+        <Link
+          href="/player-login"
+          className={buttonVariants({ variant: "primary", size: "lg", className: "w-full text-lg" })}
+        >
+          Sign In
+        </Link>
       </div>
     );
   }
 
-  const newPasswordInput = (id: string) => (
+  const passwordId = token ? "reset-password-input" : "reset-new-password-otp";
+  const confirmPasswordId = token ? "reset-password-confirm" : "reset-confirm-password-otp";
+
+  const renderPasswordInput = (
+    id: string,
+    value: string,
+    onChange: (value: string) => void,
+    visible: boolean,
+    onToggle: () => void,
+    label: string,
+  ) => (
     <div className="relative">
       <Input
         id={id}
         required
-        type={passwordVisible ? "text" : "password"}
+        type={visible ? "text" : "password"}
         autoComplete="new-password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         className="pr-14"
       />
-      <VisibilityToggle
-        visible={passwordVisible}
-        onToggle={() => setPasswordVisible((v) => !v)}
-        label="new password"
-      />
+      <VisibilityToggle visible={visible} onToggle={onToggle} label={label} />
     </div>
   );
 
-  if (!token) {
-    return (
-      <div className="space-y-4 text-left">
-        {error && (
-          <Alert variant="danger" size="md" className="text-center">
-            {error}
-          </Alert>
-        )}
-
-        <form onSubmit={submit} className="rounded-2xl border-2 border-black bg-white p-4 space-y-3 shadow-[3px_3px_0px_0px_#000]">
-          <div className="space-y-1 text-center">
-            <p className="text-xs font-bold text-neutral-800 text-left sm:text-center">
-              {email
-                ? `Enter the 6-digit reset code sent to ${email}.`
-                : "Enter the 6-digit reset code from your email."}
-            </p>
-            <div className="flex justify-center my-2">
-              <OtpInput
-                id="reset-code-input"
-                value={code}
-                onChange={setCode}
-                disabled={pending}
-              />
-            </div>
-          </div>
-          {!email && (
-            <FormField id="reset-email-input" label="Email Address">
-              <Input
-                id="reset-email-input"
-                type="email"
-                required
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="you@example.com"
-              />
-            </FormField>
-          )}
-          <FormField id="reset-new-password-otp" label="New Password" hint="At least 10 characters.">
-            {newPasswordInput("reset-new-password-otp")}
-          </FormField>
-          <FormField id="reset-confirm-password-otp" label="Confirm New Password">
-            <Input
-              id="reset-confirm-password-otp"
-              required
-              type={passwordVisible ? "text" : "password"}
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-          </FormField>
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={pending || !code || !password || !confirmPassword}
-            className="w-full text-lg"
-          >
-            {pending ? "Resetting Password…" : "Reset Password"}
-          </Button>
-        </form>
-
-        <div className="pt-2 text-center">
-          <Link
-            href="/forgot-password"
-            className="inline-block rounded-xl border-2 border-black bg-surface px-4 py-2 text-sm font-bold text-black hover:bg-neutral-100"
-          >
-            Request a New Code →
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <form onSubmit={submit} className="space-y-4 text-left">
+    <div className="space-y-4">
       {error && (
         <Alert variant="danger" size="md" className="text-center">
           {error}
         </Alert>
       )}
 
-      <FormField id="reset-password-input" label="New Password" hint="At least 10 characters.">
-        {newPasswordInput("reset-password-input")}
-      </FormField>
+      <form onSubmit={submit} className="space-y-4 text-left">
+        {!token && (
+          <>
+            <div className="space-y-2 text-center">
+              <p className="text-xs font-bold text-neutral-700">
+                {email
+                  ? `Enter the 6-digit code sent to ${email}.`
+                  : "Enter the 6-digit code from your email."}
+              </p>
+              <div className="flex justify-center">
+                <OtpInput
+                  id="reset-code-input"
+                  value={code}
+                  onChange={setCode}
+                  disabled={pending}
+                />
+              </div>
+            </div>
+            {!email && (
+              <FormField id="reset-email-input" label="Email Address">
+                <Input
+                  id="reset-email-input"
+                  type="email"
+                  required
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="you@example.com"
+                />
+              </FormField>
+            )}
+          </>
+        )}
 
-      <FormField id="reset-password-confirm" label="Confirm New Password">
-        <Input
-          id="reset-password-confirm"
-          required
-          type={passwordVisible ? "text" : "password"}
-          autoComplete="new-password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-        />
-      </FormField>
+        <FormField id={passwordId} label="New Password" hint="At least 10 characters.">
+          {renderPasswordInput(
+            passwordId,
+            password,
+            setPassword,
+            passwordVisible,
+            () => setPasswordVisible((v) => !v),
+            "new password",
+          )}
+        </FormField>
 
-      <Button
-        type="submit"
-        variant="primary"
-        size="lg"
-        disabled={pending || !password || !confirmPassword}
-        className="w-full text-lg"
-      >
-        {pending ? "Resetting Password…" : "Reset Password"}
-      </Button>
-    </form>
+        <FormField id={confirmPasswordId} label="Confirm New Password">
+          {renderPasswordInput(
+            confirmPasswordId,
+            confirmPassword,
+            setConfirmPassword,
+            confirmPasswordVisible,
+            () => setConfirmPasswordVisible((v) => !v),
+            "confirm new password",
+          )}
+        </FormField>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          disabled={pending || (!token && !code) || !password || !confirmPassword}
+          className="w-full text-lg"
+        >
+          {pending ? "Resetting Password…" : "Reset Password"}
+        </Button>
+      </form>
+
+      {!token && (
+        <p className="text-center text-sm font-bold text-neutral-700">
+          Need a new code?{" "}
+          <Link href="/forgot-password" className="underline">
+            Request one
+          </Link>
+        </p>
+      )}
+    </div>
   );
 }

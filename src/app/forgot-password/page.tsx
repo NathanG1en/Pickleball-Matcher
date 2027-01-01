@@ -1,13 +1,16 @@
+import { AuthSplitLayout } from "@/components/players/auth-split-layout";
 import { ForgotPasswordForm } from "@/components/players/forgot-password-form";
-import { PasswordPageShell } from "@/components/players/password-page-shell";
 
 export default function ForgotPasswordPage() {
   return (
-    <PasswordPageShell
+    <AuthSplitLayout
       title="Forgot Password"
-      description="We'll send a 6-digit reset code to your account's recovery email."
+      description="We'll email you a 6-digit reset code."
+      backHref="/player-login"
+      backAriaLabel="Back to sign in"
+      centerForm
     >
       <ForgotPasswordForm />
-    </PasswordPageShell>
+    </AuthSplitLayout>
   );
 }

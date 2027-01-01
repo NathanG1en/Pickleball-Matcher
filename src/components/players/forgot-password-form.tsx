@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { requestPasswordResetAction } from "@/app/actions/player-account";
-import { Alert, Button, FormField, Input } from "@/components/ui";
+import { Alert, Button, FormField, Input, buttonVariants } from "@/components/ui";
 
 export function ForgotPasswordForm() {
   const [identifier, setIdentifier] = useState("");
@@ -11,7 +11,6 @@ export function ForgotPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [message, setMessage] = useState("");
-
   const [localDevUrl, setLocalDevUrl] = useState<string | null>(null);
 
   const submit = async (event: React.FormEvent) => {
@@ -34,84 +33,69 @@ export function ForgotPasswordForm() {
 
   if (submitted) {
     return (
-      <div className="space-y-4 text-left">
-        <Alert variant="success" size="md">
+      <div className="space-y-4">
+        <Alert variant="success" size="md" className="text-left">
           {message}
         </Alert>
         {localDevUrl && (
-          <div className="rounded-xl border-2 border-black bg-accent p-3 text-xs font-bold text-black">
-            <p className="font-bold text-xs">Local Development Link:</p>
+          <div className="rounded-xl border-2 border-black bg-accent p-3 text-left text-xs font-bold text-black">
+            <p className="text-xs font-bold">Local Development Link:</p>
             <Link
               href={localDevUrl}
-              className="mt-1 inline-block underline font-black text-black break-all"
+              className="mt-1 inline-block break-all font-black text-black underline"
             >
-              Click here to reset your password →
+              Reset password →
             </Link>
           </div>
         )}
-        <p className="text-sm font-medium text-neutral-700">
+        <p className="text-center text-sm font-medium text-neutral-700">
           Check your spam folder if it doesn&apos;t arrive soon.
         </p>
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
-          <Link
-            href={`/reset-password${identifier.includes("@") ? `?email=${encodeURIComponent(identifier)}` : ""}`}
-            className="w-full sm:w-auto text-center rounded-xl border-2 border-black bg-accent px-4 py-2 text-sm font-bold text-black shadow-[3px_3px_0px_0px_#000] hover:bg-accent-hover"
-          >
-            Enter Reset Code →
-          </Link>
-          <Link
-            href="/player-login"
-            className="w-full sm:w-auto text-center rounded-xl border-2 border-black bg-white px-4 py-2 text-sm font-bold text-black hover:bg-neutral-100"
-          >
-            Back to Sign In
-          </Link>
-        </div>
+        <Link
+          href={`/reset-password${identifier.includes("@") ? `?email=${encodeURIComponent(identifier)}` : ""}`}
+          className={buttonVariants({ variant: "primary", size: "lg", className: "w-full text-lg" })}
+        >
+          Enter Reset Code
+        </Link>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 text-left">
+    <div className="space-y-4">
       {error && (
         <Alert variant="danger" size="md" className="text-center">
           {error}
         </Alert>
       )}
 
-      <FormField
-        id="forgot-password-identifier"
-        label="Username or Email"
-        hint="Enter the username or recovery email linked to your account. Password reset only works if you've added an email."
-      >
-        <Input
+      <form onSubmit={submit} className="space-y-4 text-left">
+        <FormField
           id="forgot-password-identifier"
-          required
-          autoComplete="username"
-          value={identifier}
-          onChange={(event) => setIdentifier(event.target.value)}
-          placeholder="e.g. rally_champ or you@example.com"
-        />
-      </FormField>
-
-      <Button
-        type="submit"
-        variant="primary"
-        size="lg"
-        disabled={pending || !identifier.trim()}
-        className="w-full text-lg"
-      >
-        {pending ? "Sending Code…" : "Send Reset Code"}
-      </Button>
-
-      <div className="pt-2 text-center">
-        <Link
-          href="/player-login"
-          className="text-xs font-bold text-neutral-600 hover:text-black hover:underline"
+          label="Username or Email"
+          hint="Requires a recovery email on your account."
         >
-          ← Back to Sign In
-        </Link>
-      </div>
-    </form>
+          <Input
+            id="forgot-password-identifier"
+            required
+            autoComplete="username"
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            placeholder="e.g. rally_champ or you@example.com"
+          />
+        </FormField>
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          disabled={pending || !identifier.trim()}
+          className="w-full text-lg"
+        >
+          {pending ? "Sending Code…" : "Send Reset Code"}
+        </Button>
+      </form>
+    </div>
   );
 }
 
