@@ -9,7 +9,8 @@ import { InlineResultLogger, type RosterPlayerOption } from "@/components/traini
 import { EditableAttemptRow } from "@/components/training/drill-history-client";
 import { EditableTargetBenchmark } from "@/components/training/editable-target-benchmark";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
-import { ChevronLeftIcon, ChevronRightIcon, PlayIcon } from "@/components/ui/icons";
+import { RellyMascot } from "@/components/ui/relly-mascot";
+import { ChevronLeftIcon, ChevronRightIcon, PlayIcon, ZapIcon } from "@/components/ui/icons";
 import {
   formatTargetDisplay,
   getSafeYouTubeUrl,
@@ -85,6 +86,11 @@ export function DrillPreviewDrawer({
 }: DrillPreviewDrawerProps) {
   const [activeTab, setActiveTab] = useState<"log" | "history">(initialTab);
   const [showInstructions, setShowInstructions] = useState(false);
+  const [celebratingSave, setCelebratingSave] = useState<{
+    readonly challengeId: string;
+    readonly pointsEarned: number;
+    readonly isPersonalBest: boolean;
+  } | null>(null);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const carouselRef = useRef<HTMLDivElement | null>(null);
   const isProgrammaticScrollRef = useRef(false);
@@ -94,6 +100,7 @@ export function DrillPreviewDrawer({
     if (isOpen) {
       setActiveTab(initialTab);
       setShowInstructions(false);
+      setCelebratingSave(null);
     }
   }
 
@@ -196,6 +203,7 @@ export function DrillPreviewDrawer({
   const activeHasHelp = Boolean(
     activeChallenge.instructions || getSafeYouTubeUrl(activeChallenge.videoUrl),
   );
+  const isActiveCelebrating = celebratingSave?.challengeId === activeChallenge.id;
 
   return (
     <BottomSheet
@@ -205,14 +213,14 @@ export function DrillPreviewDrawer({
       dataTestId="drill-preview-drawer"
       closeButtonAriaLabel="Close drill drawer"
       headerActions={
-        activeHasHelp ? (
+        activeHasHelp && !isActiveCelebrating ? (
           <button
             type="button"
             data-testid="drawer-help-toggle"
             aria-label="How to practice"
             aria-expanded={showInstructions}
             onClick={() => setShowInstructions((prev) => !prev)}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-black text-base font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation select-none shrink-0 ${
+            className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-black text-sm font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation select-none before:content-[''] before:absolute before:-inset-1 ${
               showInstructions
                 ? "bg-accent hover:bg-accent-hover"
                 : "bg-white hover:bg-neutral-100"
@@ -314,107 +322,143 @@ export function DrillPreviewDrawer({
                   })
                 : null;
 
+            const isCelebrating = celebratingSave?.challengeId === challenge.id;
+
             return (
               <div
                 key={challenge.id}
                 className="w-full shrink-0 snap-start snap-always space-y-4 pb-1 pr-1"
               >
                 {/* Header */}
-                <div className={`space-y-1 ${hasHelp ? "pr-28" : "pr-14"}`}>
+                <div className={`space-y-1 ${hasHelp && !isCelebrating ? "pr-24" : "pr-12"}`}>
                   <h2 className="font-display text-2xl sm:text-[28px] font-black uppercase tracking-tight text-black leading-[1.05]">
                     {challenge.title}
                   </h2>
-                  {entry.customGoalDescription ? (
-                    <p className="text-xs sm:text-sm font-bold text-neutral-600">{entry.customGoalDescription}</p>
-                  ) : !groupId && challenge.participantFormat !== "group" && currentUserId ? (
-                    <EditableTargetBenchmark
-                      challengeId={challenge.id}
-                      challengeTitle={challenge.title}
-                      trackingFormat={challenge.trackingFormat}
-                      scoreUnit={challenge.scoreUnit}
-                      targetBenchmark={entry.targetBenchmark}
-                      defaultTargetGoal={challenge.defaultTargetGoal}
-                      canEdit={true}
-                    />
-                  ) : targetText ? (
-                    <p className="text-xs sm:text-sm font-bold text-neutral-600">{targetText}</p>
-                  ) : null}
+                  {!isCelebrating &&
+                    (entry.customGoalDescription ? (
+                      <p className="text-xs sm:text-sm font-bold text-neutral-600">
+                        {entry.customGoalDescription}
+                      </p>
+                    ) : !groupId && challenge.participantFormat !== "group" && currentUserId ? (
+                      <EditableTargetBenchmark
+                        challengeId={challenge.id}
+                        challengeTitle={challenge.title}
+                        trackingFormat={challenge.trackingFormat}
+                        scoreUnit={challenge.scoreUnit}
+                        targetBenchmark={entry.targetBenchmark}
+                        defaultTargetGoal={challenge.defaultTargetGoal}
+                        canEdit={true}
+                      />
+                    ) : targetText ? (
+                      <p className="text-xs sm:text-sm font-bold text-neutral-600">{targetText}</p>
+                    ) : null)}
                 </div>
 
-                {/* Toggleable How to Practice Card (revealed via ? button) */}
-                {showInstructions && hasHelp && (
+                {isCelebrating ? (
                   <div
-                    data-testid={`drawer-instructions-${challenge.id}`}
-                    className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5"
+                    data-testid="drawer-save-celebration"
+                    className="py-4 text-center space-y-4"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-black text-black">
-                        How to practice
-                        {challenge.recommendedDurationMinutes ? (
-                          <span className="font-bold text-neutral-700">
-                            {" "}· {challenge.recommendedDurationMinutes} min
-                          </span>
-                        ) : null}
-                      </span>
-
-                      {demoUrl && (
-                        <a
-                          href={demoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-accent hover:bg-accent-hover px-3 py-1 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow]"
-                        >
-                          <PlayIcon className="h-3 w-3 fill-current" />
-                          <span>Watch Demo</span>
-                        </a>
-                      )}
+                    <RellyMascot pose="celebrate" size="lg" className="mx-auto" />
+                    <div className="space-y-1">
+                      <p className="font-display text-2xl font-black uppercase text-black leading-none">
+                        {celebratingSave.isPersonalBest ? "New Personal Best!" : "Attempt Logged!"}
+                      </p>
+                      <p className="inline-flex items-center justify-center gap-1 font-display text-lg font-black uppercase text-black tabular-nums">
+                        <ZapIcon className="h-4 w-4 fill-accent text-black shrink-0" />
+                        <span>{`+${celebratingSave.pointsEarned} XP`}</span>
+                      </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setCelebratingSave(null)}
+                      className="inline-flex items-center justify-center w-full min-h-[52px] py-3 px-4 rounded-2xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation select-none"
+                    >
+                      Record Another Attempt
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {/* Toggleable How to Practice Card (revealed via ? button) */}
+                    {showInstructions && hasHelp && (
+                      <div
+                        data-testid={`drawer-instructions-${challenge.id}`}
+                        className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-black text-black">
+                            How to practice
+                            {challenge.recommendedDurationMinutes ? (
+                              <span className="font-bold text-neutral-700">
+                                {" "}· {challenge.recommendedDurationMinutes} min
+                              </span>
+                            ) : null}
+                          </span>
 
-                    {instructionBullets.length > 0 && (
-                      <ul className="list-disc pl-4 space-y-1.5 text-xs sm:text-sm font-medium leading-relaxed text-neutral-700">
-                        {instructionBullets.map((step, i) => (
-                          <li key={i}>{step}</li>
-                        ))}
-                      </ul>
+                          {demoUrl && (
+                            <a
+                              href={demoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-accent hover:bg-accent-hover px-3 py-1 text-xs font-black text-black shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow]"
+                            >
+                              <PlayIcon className="h-3 w-3 fill-current" />
+                              <span>Watch Demo</span>
+                            </a>
+                          )}
+                        </div>
+
+                        {instructionBullets.length > 0 && (
+                          <ul className="list-disc pl-4 space-y-1.5 text-xs sm:text-sm font-medium leading-relaxed text-neutral-700">
+                            {instructionBullets.map((step, i) => (
+                              <li key={i}>{step}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
                     )}
-                  </div>
-                )}
 
-                {/* Tabs: Score Entry (default) | History */}
-                <SegmentedTabs
-                  ariaLabel="Drill drawer sections"
-                  value={activeTab}
-                  onChange={setActiveTab}
-                  items={[
-                    { value: "log", label: "Log Attempt" },
-                    { value: "history", label: "History" },
-                  ]}
-                />
-
-                {/* Tab Panel: Score Entry */}
-                {activeTab === "log" && (
-                  <div role="tabpanel" aria-label="Log Attempt">
-                    <InlineResultLogger
-                      challenge={challenge}
-                      groupId={groupId}
-                      planItemId={entry.planItemId ?? null}
-                      rosterPlayers={rosterPlayers}
-                      currentUserId={currentUserId}
-                      lastResult={lastResults[challenge.id] ?? null}
-                      personalBest={personalBest}
-                      initialOpen={true}
-                      hideToggleButton={true}
-                      hideCloseButton={true}
-                      drawerMode={true}
-                      onResultSaved={(metricValue, isPB) => {
-                        if (onResultSaved) onResultSaved(challenge.id, metricValue, isPB);
-                      }}
-                      onResultUndone={(pb) => {
-                        if (onResultUndone) onResultUndone(challenge.id, pb);
-                      }}
+                    {/* Tabs: Score Entry (default) | History */}
+                    <SegmentedTabs
+                      ariaLabel="Drill drawer sections"
+                      value={activeTab}
+                      onChange={setActiveTab}
+                      items={[
+                        { value: "log", label: "Log Attempt" },
+                        { value: "history", label: "History" },
+                      ]}
                     />
-                  </div>
-                )}
+
+                    {/* Tab Panel: Score Entry */}
+                    {activeTab === "log" && (
+                      <div role="tabpanel" aria-label="Log Attempt">
+                        <InlineResultLogger
+                          challenge={challenge}
+                          groupId={groupId}
+                          planItemId={entry.planItemId ?? null}
+                          rosterPlayers={rosterPlayers}
+                          currentUserId={currentUserId}
+                          lastResult={lastResults[challenge.id] ?? null}
+                          personalBest={personalBest}
+                          initialOpen={true}
+                          hideToggleButton={true}
+                          hideCloseButton={true}
+                          drawerMode={true}
+                          onResultSaved={(metricValue, isPB, details) => {
+                            setShowInstructions(false);
+                            setCelebratingSave({
+                              challengeId: challenge.id,
+                              pointsEarned: details?.pointsEarned ?? 10,
+                              isPersonalBest: isPB,
+                            });
+                            if (onResultSaved) onResultSaved(challenge.id, metricValue, isPB);
+                          }}
+                          onResultUndone={(pb) => {
+                            if (onResultUndone) onResultUndone(challenge.id, pb);
+                          }}
+                        />
+                      </div>
+                    )}
 
                 {/* Tab Panel: History */}
                 {activeTab === "history" && (
@@ -570,6 +614,8 @@ export function DrillPreviewDrawer({
                       </>
                     )}
                   </div>
+                )}
+                  </>
                 )}
               </div>
             );

@@ -47,7 +47,11 @@ export interface InlineResultLoggerProps {
   readonly planItemId?: string | null;
   readonly rosterPlayers?: readonly RosterPlayerOption[];
   readonly currentUserId?: string | null;
-  readonly onResultSaved?: (metricValue: number, isPersonalBest: boolean) => void;
+  readonly onResultSaved?: (
+    metricValue: number,
+    isPersonalBest: boolean,
+    details?: { readonly resultId: string; readonly pointsEarned: number },
+  ) => void;
   /** Called after a saved attempt is undone, with the drill's personal best after removal. */
   readonly onResultUndone?: (personalBest: number | null) => void;
   readonly initialOpen?: boolean;
@@ -215,7 +219,10 @@ export function InlineResultLogger({
         });
         router.refresh();
         if (onResultSaved) {
-          onResultSaved(result.data.metricValue, result.data.isPersonalBest);
+          onResultSaved(result.data.metricValue, result.data.isPersonalBest, {
+            resultId: result.data.resultId,
+            pointsEarned: result.data.pointsEarned,
+          });
         }
       } else {
         setFeedback({
@@ -573,7 +580,7 @@ export function InlineResultLogger({
                           step={isTimed ? 0.1 : undefined}
                           value={scorePrimary}
                           onChange={(e) => setScorePrimary(Number(e.target.value))}
-                          className="w-full min-w-0 h-16 sm:h-[72px] text-center font-display !text-[44px] sm:!text-[52px] leading-none font-black text-black bg-white tabular-nums focus:outline-none focus:bg-surface"
+                          className="w-full min-w-0 h-16 sm:h-[72px] text-center font-display !text-[34px] sm:!text-[38px] leading-none font-black text-black bg-white tabular-nums focus:outline-none focus:bg-surface"
                         />
                         <button
                           type="button"
