@@ -16,18 +16,16 @@ export function RecapCardFrame({
   readonly children: ReactNode;
 }) {
   return (
-    <div className={opened ? undefined : "pt-14"}>
-      <Link href={href} data-testid={testId} className={className}>
-        {!opened && (
-          <RellyMascot
-            pose="peek"
-            size="md"
-            hideExclamation
-            className="absolute -top-[89px] right-4 sm:right-6 z-10"
-          />
-        )}
-        {children}
-      </Link>
-    </div>
+    <Link href={href} data-testid={testId} className={className}>
+      {!opened && (
+        <RellyMascot
+          pose="peek"
+          size="md"
+          hideExclamation
+          className="absolute -top-[89px] right-4 sm:right-6 z-10"
+        />
+      )}
+      {children}
+    </Link>
   );
 }

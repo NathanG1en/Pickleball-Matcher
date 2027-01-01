@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { RellyMascot } from "@/components/ui/relly-mascot";
 import type { CourtPollDetails } from "@/lib/polls/types";
 import { hasAccountVotedInPoll } from "@/lib/polls/active";
 import { PollTimeDate } from "./poll-time-date";
@@ -14,6 +15,14 @@ export function GroupActivePollBanner({
   viewerAccountId?: string | null;
 }) {
   if (polls.length === 0) return null;
+
+  const firstUnvotedOpenPollId =
+    polls.find(
+      (item) =>
+        item.poll.status === "published" &&
+        item.isVotingOpen &&
+        !hasAccountVotedInPoll(item, viewerAccountId),
+    )?.poll.id ?? null;
 
   return (
     <div data-testid="group-active-poll-banner" className="space-y-2.5">
@@ -50,13 +59,22 @@ export function GroupActivePollBanner({
           subtitleParts.push(`${item.totalResponded}/${item.audience.length} voted`);
         }
 
+        const showPeekingRelly = item.poll.id === firstUnvotedOpenPollId;
+
         return (
           <Link
             key={item.poll.id}
             href={`/g/${groupId}/polls/${item.poll.id}`}
             data-testid={`active-poll-card-${item.poll.id}`}
-            className={`block ${bgClass} border-2 border-black rounded-2xl px-4 py-3.5 text-black shadow-[3px_3px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]`}
+            className={`relative block ${bgClass} border-2 border-black rounded-2xl px-4 py-3.5 text-black shadow-[3px_3px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]`}
           >
+            {showPeekingRelly && (
+              <RellyMascot
+                pose="peek"
+                size="sm"
+                className="absolute -top-[64px] right-4 z-10"
+              />
+            )}
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-base sm:text-lg font-black text-black leading-snug truncate">
