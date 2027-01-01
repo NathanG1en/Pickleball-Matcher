@@ -257,14 +257,14 @@ function SkillHealthBar({
       role="img"
       aria-label={`${label} health: ${level} of 4`}
       data-health-level={level}
-      className="inline-flex items-center gap-[2px] rounded-full border border-black/25 bg-neutral-100 px-1 py-[2px] shrink-0"
+      className="grid w-full grid-cols-4 gap-1 rounded-full bg-neutral-100 p-[2px]"
     >
       {HEALTH_SLOTS.map((slot) => (
         <span
           key={slot}
           aria-hidden="true"
-          className={`h-1.5 w-2.5 rounded-full transition-colors ${
-            slot <= level ? "bg-accent border border-black/50" : "bg-neutral-200"
+          className={`h-1.5 rounded-full transition-colors ${
+            slot <= level ? "bg-accent border border-black/45" : "bg-neutral-200"
           }`}
         />
       ))}
@@ -278,9 +278,9 @@ function SkillHealthTile({ skill }: { readonly skill: PracticeSkillScore }) {
       <Link
         href={trainingHref(skill.key)}
         data-testid={`practice-skill-${skill.key}`}
-        className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 px-3 py-2 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] touch-manipulation"
+        className="flex min-h-[44px] flex-col justify-center gap-1.5 rounded-xl border-2 border-black bg-white hover:bg-neutral-50 px-3 py-2 shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] touch-manipulation"
       >
-        <span className="text-xs sm:text-sm font-extrabold text-black truncate">
+        <span className="text-xs sm:text-sm font-extrabold text-black leading-tight">
           {skill.label}
         </span>
         <SkillHealthBar level={skill.healthLevel} label={skill.label} />
