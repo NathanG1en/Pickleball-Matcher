@@ -180,7 +180,7 @@ export function InlineResultLogger({
 
   const handleOpenPartner = () => {
     setShowPartnerCard(true);
-    if (!selectedPartnerId && rosterPlayers.length > 0) {
+    if (!selectedPartnerId && rosterPlayers.length === 1) {
       setSelectedPartnerId(rosterPlayers[0].id);
     }
   };
@@ -667,6 +667,8 @@ export function InlineResultLogger({
 
           {drawerMode ? (
             <div className="space-y-2.5">
+              {partnerScoreCard}
+
               {/* Compact Optional Controls Row: Date Toggle · + Add partner · + Add note */}
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <button
@@ -705,8 +707,6 @@ export function InlineResultLogger({
                   </button>
                 </div>
               </div>
-
-              {partnerScoreCard}
 
               {showDatePicker && (
                 <div>

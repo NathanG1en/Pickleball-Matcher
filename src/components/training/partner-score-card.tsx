@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { ChallengeTemplateRecord } from "@/lib/domain/types";
 import type { RosterPlayerOption } from "@/components/training/inline-result-logger";
-import { ChevronDownIcon, XIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, SearchIcon, XIcon } from "@/components/ui/icons";
 
 function formatPartnerUnitLabel(challenge: ChallengeTemplateRecord): string {
   if (challenge.trackingFormat === "timed") return "Seconds";
@@ -46,6 +46,27 @@ export function PartnerScoreCard({
   const isTimed = challenge.trackingFormat === "timed";
   const unitLabel = formatPartnerUnitLabel(challenge);
 
+  const [isSearching, setIsSearching] = useState(!selectedPartnerId);
+  const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (isSearching) {
+      searchInputRef.current?.focus();
+    }
+  }, [isSearching]);
+
+  const selectedPartner = rosterPlayers.find((p) => p.id === selectedPartnerId) ?? null;
+
+  const trimmedQuery = query.trim().toLowerCase();
+  const filteredPlayers = trimmedQuery
+    ? rosterPlayers.filter((p) => {
+        const nameMatch = p.name.toLowerCase().includes(trimmedQuery);
+        const usernameMatch = p.username ? p.username.toLowerCase().includes(trimmedQuery) : false;
+        return nameMatch || usernameMatch;
+      })
+    : rosterPlayers;
+
   const numericScore = partnerScoreInput.trim() === "" ? 0 : Number(partnerScoreInput);
   const safeScore = Number.isFinite(numericScore) ? numericScore : 0;
 
@@ -68,35 +89,74 @@ export function PartnerScoreCard({
     }
   };
 
+  const handlePickPlayer = (playerId: string) => {
+    onSelectPartner(playerId);
+    setQuery("");
+    setIsSearching(false);
+  };
+
+  const showSearchInput = isSearching || !selectedPartner;
+
   return (
     <div
       data-testid={`partner-score-card-${challenge.id}`}
       className="rounded-2xl border-2 border-black bg-white overflow-hidden divide-y divide-black/15"
     >
-      {/* Top row: Partner selector + clear button */}
+      {/* Top row: Partner label + searchable selector + clear button */}
       <div className="flex items-center gap-2.5 px-3.5 py-2.5 bg-canvas">
         <label
-          htmlFor={`partner-select-${challenge.id}`}
+          htmlFor={`partner-search-${challenge.id}`}
           className="text-xs font-extrabold uppercase tracking-wider text-neutral-600 shrink-0"
         >
           Partner
         </label>
-        <div className="relative flex-1 min-w-0">
-          <select
-            id={`partner-select-${challenge.id}`}
-            value={selectedPartnerId}
-            onChange={(e) => onSelectPartner(e.target.value)}
-            className="w-full min-h-[36px] appearance-none rounded-xl border border-black/15 bg-white pl-3 pr-9 text-sm font-bold text-black focus:border-black focus:outline-none truncate cursor-pointer"
+
+        {showSearchInput ? (
+          <div className="relative flex-1 min-w-0">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
+            <input
+              ref={searchInputRef}
+              id={`partner-search-${challenge.id}`}
+              type="search"
+              role="combobox"
+              aria-expanded={true}
+              aria-controls={`partner-listbox-${challenge.id}`}
+              aria-label="Search partner"
+              placeholder="Search partner..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  if (selectedPartner) {
+                    setQuery("");
+                    setIsSearching(false);
+                  } else {
+                    onClearPartner();
+                  }
+                }
+              }}
+              className="w-full min-h-[36px] rounded-xl border border-black/20 bg-white pl-9 pr-3 text-base sm:text-sm font-bold text-black placeholder:font-medium placeholder:text-neutral-500 focus:border-black focus:outline-none"
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            id={`partner-search-${challenge.id}`}
+            data-testid={`partner-picker-trigger-${challenge.id}`}
+            onClick={() => {
+              setQuery("");
+              setIsSearching(true);
+            }}
+            className="relative flex-1 min-w-0 min-h-[36px] flex items-center rounded-xl border border-black/15 bg-white pl-3 pr-9 text-left text-sm font-bold text-black hover:border-black/40 transition-colors cursor-pointer touch-manipulation select-none"
           >
-            {rosterPlayers.map((player) => (
-              <option key={player.id} value={player.id}>
-                {player.name}
-                {player.username ? ` (@${player.username})` : ""}
-              </option>
-            ))}
-          </select>
-          <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-600" />
-        </div>
+            <span className="truncate">
+              {selectedPartner.name}
+              {selectedPartner.username ? ` (@${selectedPartner.username})` : ""}
+            </span>
+            <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-600" />
+          </button>
+        )}
+
         <button
           type="button"
           data-testid={`clear-partner-btn-${challenge.id}`}
@@ -108,87 +168,129 @@ export function PartnerScoreCard({
         </button>
       </div>
 
-      {/* Bottom row: Concise unit label + compact stepper */}
-      <div className="bg-white px-3.5 py-2.5 space-y-2">
-        <div className="flex items-center justify-between gap-3">
-          <label
-            htmlFor={`partner-score-${challenge.id}`}
-            className="text-sm font-extrabold text-black truncate"
-          >
-            {isAccuracy ? "Made" : unitLabel}
-          </label>
-          <div className="flex items-stretch rounded-xl border-2 border-black bg-white overflow-hidden shrink-0">
-            <button
-              type="button"
-              aria-label={`Decrease partner ${isAccuracy ? "made" : unitLabel.toLowerCase()}`}
-              onClick={() => stepScore(-1)}
-              className="w-9 h-9 bg-canvas hover:bg-neutral-200 active:bg-neutral-300 border-r-2 border-black font-black text-base text-black flex items-center justify-center cursor-pointer touch-manipulation select-none"
-            >
-              −
-            </button>
-            <input
-              id={`partner-score-${challenge.id}`}
-              type="number"
-              inputMode={isTimed ? "decimal" : "numeric"}
-              pattern={isTimed ? undefined : "[0-9]*"}
-              min={0}
-              max={isAccuracy ? safeAttempts : undefined}
-              step={isTimed ? 0.1 : 1}
-              value={partnerScoreInput}
-              onChange={(e) => onChangePartnerScore(e.target.value)}
-              className="w-14 h-9 text-center font-display text-lg font-black text-black bg-white tabular-nums focus:outline-none focus:bg-surface"
-            />
-            <button
-              type="button"
-              aria-label={`Increase partner ${isAccuracy ? "made" : unitLabel.toLowerCase()}`}
-              onClick={() => stepScore(1)}
-              className="w-9 h-9 bg-canvas hover:bg-neutral-200 active:bg-neutral-300 border-l-2 border-black font-black text-base text-black flex items-center justify-center cursor-pointer touch-manipulation select-none"
-            >
-              +
-            </button>
-          </div>
-        </div>
+      {/* Searchable partner list (shown while searching or before a partner is chosen) */}
+      {showSearchInput && (
+        <ul
+          id={`partner-listbox-${challenge.id}`}
+          role="listbox"
+          aria-label="Select partner"
+          className="max-h-40 overflow-y-auto divide-y divide-black/10 bg-white"
+        >
+          {filteredPlayers.length === 0 ? (
+            <li className="px-3.5 py-2.5 text-xs font-semibold text-neutral-600">
+              No matching players
+            </li>
+          ) : (
+            filteredPlayers.map((player) => {
+              const isSelected = player.id === selectedPartnerId;
+              return (
+                <li key={player.id} role="option" aria-selected={isSelected}>
+                  <button
+                    type="button"
+                    onClick={() => handlePickPlayer(player.id)}
+                    className={`w-full px-3.5 py-2 text-left text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer touch-manipulation select-none ${
+                      isSelected
+                        ? "bg-accent/30 font-extrabold text-black"
+                        : "hover:bg-canvas font-bold text-black"
+                    }`}
+                  >
+                    <span className="truncate">{player.name}</span>
+                    {player.username && (
+                      <span className="text-xs font-semibold text-neutral-600 shrink-0">
+                        @{player.username}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })
+          )}
+        </ul>
+      )}
 
-        {isAccuracy && (
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-black/10">
+      {/* Bottom row: Concise unit label + compact stepper (shown once a partner is chosen) */}
+      {selectedPartner && (
+        <div className="bg-white px-3.5 py-2.5 space-y-2">
+          <div className="flex items-center justify-between gap-3">
             <label
-              htmlFor={`partner-attempts-${challenge.id}`}
+              htmlFor={`partner-score-${challenge.id}`}
               className="text-sm font-extrabold text-black truncate"
             >
-              Attempts
+              {isAccuracy ? "Made" : unitLabel}
             </label>
             <div className="flex items-stretch rounded-xl border-2 border-black bg-white overflow-hidden shrink-0">
               <button
                 type="button"
-                aria-label="Decrease partner attempts"
-                onClick={() => stepAttempts(-1)}
+                aria-label={`Decrease partner ${isAccuracy ? "made" : unitLabel.toLowerCase()}`}
+                onClick={() => stepScore(-1)}
                 className="w-9 h-9 bg-canvas hover:bg-neutral-200 active:bg-neutral-300 border-r-2 border-black font-black text-base text-black flex items-center justify-center cursor-pointer touch-manipulation select-none"
               >
                 −
               </button>
               <input
-                id={`partner-attempts-${challenge.id}`}
+                id={`partner-score-${challenge.id}`}
                 type="number"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                min={1}
-                aria-label="Partner total attempts"
-                value={partnerAttemptsInput === "" ? String(safeAttempts) : partnerAttemptsInput}
-                onChange={(e) => onChangePartnerAttempts(e.target.value)}
+                inputMode={isTimed ? "decimal" : "numeric"}
+                pattern={isTimed ? undefined : "[0-9]*"}
+                min={0}
+                max={isAccuracy ? safeAttempts : undefined}
+                step={isTimed ? 0.1 : 1}
+                value={partnerScoreInput}
+                onChange={(e) => onChangePartnerScore(e.target.value)}
                 className="w-14 h-9 text-center font-display text-lg font-black text-black bg-white tabular-nums focus:outline-none focus:bg-surface"
               />
               <button
                 type="button"
-                aria-label="Increase partner attempts"
-                onClick={() => stepAttempts(1)}
+                aria-label={`Increase partner ${isAccuracy ? "made" : unitLabel.toLowerCase()}`}
+                onClick={() => stepScore(1)}
                 className="w-9 h-9 bg-canvas hover:bg-neutral-200 active:bg-neutral-300 border-l-2 border-black font-black text-base text-black flex items-center justify-center cursor-pointer touch-manipulation select-none"
               >
                 +
               </button>
             </div>
           </div>
-        )}
-      </div>
+
+          {isAccuracy && (
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-black/10">
+              <label
+                htmlFor={`partner-attempts-${challenge.id}`}
+                className="text-sm font-extrabold text-black truncate"
+              >
+                Attempts
+              </label>
+              <div className="flex items-stretch rounded-xl border-2 border-black bg-white overflow-hidden shrink-0">
+                <button
+                  type="button"
+                  aria-label="Decrease partner attempts"
+                  onClick={() => stepAttempts(-1)}
+                  className="w-9 h-9 bg-canvas hover:bg-neutral-200 active:bg-neutral-300 border-r-2 border-black font-black text-base text-black flex items-center justify-center cursor-pointer touch-manipulation select-none"
+                >
+                  −
+                </button>
+                <input
+                  id={`partner-attempts-${challenge.id}`}
+                  type="number"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  min={1}
+                  aria-label="Partner total attempts"
+                  value={partnerAttemptsInput === "" ? String(safeAttempts) : partnerAttemptsInput}
+                  onChange={(e) => onChangePartnerAttempts(e.target.value)}
+                  className="w-14 h-9 text-center font-display text-lg font-black text-black bg-white tabular-nums focus:outline-none focus:bg-surface"
+                />
+                <button
+                  type="button"
+                  aria-label="Increase partner attempts"
+                  onClick={() => stepAttempts(1)}
+                  className="w-9 h-9 bg-canvas hover:bg-neutral-200 active:bg-neutral-300 border-l-2 border-black font-black text-base text-black flex items-center justify-center cursor-pointer touch-manipulation select-none"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

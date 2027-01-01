@@ -97,7 +97,7 @@ describe("InlineResultLogger inputs and partner selector", () => {
     expect(html).not.toContain('data-testid="partner-score-card-ch_drop"');
   });
 
-  it("renders unified PartnerScoreCard with partner dropdown, clear button, unit label, and compact stepper", () => {
+  it("renders unified PartnerScoreCard with searchable picker when unselected and compact stepper when selected", () => {
     const driveDrill: ChallengeTemplateRecord = {
       ...accuracyDrill,
       id: "ch_drives",
@@ -105,7 +105,31 @@ describe("InlineResultLogger inputs and partner selector", () => {
       trackingFormat: "highest_score",
       scoreUnit: "drives",
     };
-    const html = renderToStaticMarkup(
+
+    const searchHtml = renderToStaticMarkup(
+      <PartnerScoreCard
+        challenge={driveDrill}
+        rosterPlayers={[
+          { id: "p2", name: "Lihua tan", username: "lihua" },
+          { id: "p3", name: "Sally Softgame" },
+        ]}
+        selectedPartnerId=""
+        onSelectPartner={() => {}}
+        onClearPartner={() => {}}
+        partnerScoreInput="0"
+        onChangePartnerScore={() => {}}
+        partnerAttemptsInput=""
+        onChangePartnerAttempts={() => {}}
+        defaultAttempts={20}
+      />,
+    );
+    expect(searchHtml).toContain('placeholder="Search partner..."');
+    expect(searchHtml).toContain('role="listbox"');
+    expect(searchHtml).toContain("Lihua tan");
+    expect(searchHtml).toContain("@lihua");
+    expect(searchHtml).toContain("Sally Softgame");
+
+    const selectedHtml = renderToStaticMarkup(
       <PartnerScoreCard
         challenge={driveDrill}
         rosterPlayers={[{ id: "p2", name: "Lihua tan" }]}
@@ -119,13 +143,13 @@ describe("InlineResultLogger inputs and partner selector", () => {
         defaultAttempts={20}
       />,
     );
-    expect(html).toContain('data-testid="partner-score-card-ch_drives"');
-    expect(html).toContain("Partner");
-    expect(html).toContain("Lihua tan");
-    expect(html).toContain('aria-label="Remove partner"');
-    expect(html).toContain("Drives");
-    expect(html).toMatch(/id="partner-score-ch_drives"[^>]*value="8"/);
-    expect(html).not.toContain("How many");
+    expect(selectedHtml).toContain('data-testid="partner-score-card-ch_drives"');
+    expect(selectedHtml).toContain("Partner");
+    expect(selectedHtml).toContain("Lihua tan");
+    expect(selectedHtml).toContain('aria-label="Remove partner"');
+    expect(selectedHtml).toContain("Drives");
+    expect(selectedHtml).toMatch(/id="partner-score-ch_drives"[^>]*value="8"/);
+    expect(selectedHtml).not.toContain("How many");
   });
 });
 
