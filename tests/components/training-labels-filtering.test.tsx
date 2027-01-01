@@ -330,7 +330,8 @@ describe("Training Labels and Filtering", () => {
         />
       );
 
-      expect(html).toContain("Week of Nov 22, 2026");
+      expect(html).toContain("Nov 22 – 28");
+      expect(html).not.toContain("Log +10 · Daily +5");
       expect(html).not.toContain("Week 48");
       // A custom title is shown as the heading
       expect(html).toContain("My Custom Plan");
@@ -614,7 +615,7 @@ describe("Training Labels and Filtering", () => {
         />
       );
 
-      expect(html).toContain("Week of");
+      expect(html).toContain('data-testid="training-week-range"');
       expect(html).toContain("My Training Week");
       expect(html).toContain("No drills in this week yet");
       expect(html).toContain('data-testid="expand-plan-picker-btn"');

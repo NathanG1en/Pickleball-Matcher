@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import type {
 import {
   formatTargetDisplay,
   formatWeekOf,
+  formatWeekRangeShort,
   getWeekNumberFromDate,
   getSundayFromYearWeek,
 } from "@/lib/domain/training-calculator";
@@ -88,7 +89,6 @@ const ALL_PICKER_CATEGORIES: readonly { readonly key: string; readonly label: st
 export function PersonalTrainingPlanCard({
   currentPlan,
   completedChallengeIds = [],
-  weeklyAttemptCounts = {},
   weeklyDrillXp = {},
   isSignedIn,
   currentAccountId = null,
@@ -106,6 +106,7 @@ export function PersonalTrainingPlanCard({
   const planYear = currentPlan?.plan.year ?? currentYear ?? fallbackYear;
   const planWeekNumber = currentPlan?.plan.weekNumber ?? currentWeekNumber ?? fallbackWeek;
   const weekDateStr = formatWeekOf(planYear, planWeekNumber);
+  const weekRangeStr = formatWeekRangeShort(planYear, planWeekNumber);
 
   const currentSunday = getSundayFromYearWeek(planYear, planWeekNumber);
   const prevDate = new Date(currentSunday);
@@ -138,7 +139,27 @@ export function PersonalTrainingPlanCard({
   const [isRemovingId, setIsRemovingId] = useState<string | null>(null);
   const [isCopyingLastWeek, setIsCopyingLastWeek] = useState(false);
   const [pickerFeedback, setPickerFeedback] = useState<string | null>(null);
+  const [showXpBreakdown, setShowXpBreakdown] = useState(false);
+  const xpPopoverRef = useRef<HTMLDivElement | null>(null);
   const [isPending, startAddTransition] = useTransition();
+
+  useEffect(() => {
+    if (!showXpBreakdown) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (xpPopoverRef.current && !xpPopoverRef.current.contains(event.target as Node)) {
+        setShowXpBreakdown(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowXpBreakdown(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [showXpBreakdown]);
 
   const categories = [
     { key: "all", label: "All Drills" },
@@ -358,23 +379,9 @@ export function PersonalTrainingPlanCard({
         )}
       </div>
 
-      {/* Sub-row: Week Date on left, < > steppers pinned on right */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <span className="text-sm font-bold text-neutral-700 block leading-tight">
-            Week of {weekDateStr}
-          </span>
-          {isViewingPastPlan && (
-            <Link
-              href="/training"
-              className="inline-block mt-0.5 text-xs font-semibold text-neutral-600 hover:text-black underline underline-offset-2 transition-colors"
-            >
-              Current Week →
-            </Link>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
+      {/* Compact Week Stepper Row: < Dec 27 – Jan 2 > */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-2">
           <Link
             href={`/training?year=${prevYear}&week=${prevWeek}`}
             aria-label="Previous training week"
@@ -382,6 +389,12 @@ export function PersonalTrainingPlanCard({
           >
             <ChevronLeftIcon className="w-3.5 h-3.5" />
           </Link>
+          <span
+            data-testid="training-week-range"
+            className="text-sm font-extrabold text-black tabular-nums leading-tight"
+          >
+            {weekRangeStr}
+          </span>
           <Link
             href={`/training?year=${nextYear}&week=${nextWeek}`}
             aria-label="Next training week"
@@ -390,39 +403,78 @@ export function PersonalTrainingPlanCard({
             <ChevronRightIcon className="w-3.5 h-3.5" />
           </Link>
         </div>
+
+        {isViewingPastPlan && (
+          <Link
+            href="/training"
+            className="text-xs font-bold text-neutral-600 hover:text-black underline underline-offset-2 transition-colors"
+          >
+            Current Week →
+          </Link>
+        )}
       </div>
 
-      {/* Inline Progress Bar + Free-floating XP Readout */}
+      {/* Inline Progress Bar + Tappable Free-floating XP Readout */}
       {items.length > 0 && (
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3">
+          <div
+            role="progressbar"
+            aria-valuenow={completedCount}
+            aria-valuemin={0}
+            aria-valuemax={items.length}
+            aria-label={`${completedCount} of ${items.length} drills practiced`}
+            className="h-3 flex-1 rounded-full bg-white border-2 border-black overflow-hidden"
+          >
             <div
-              role="progressbar"
-              aria-valuenow={completedCount}
-              aria-valuemin={0}
-              aria-valuemax={items.length}
-              aria-label={`${completedCount} of ${items.length} drills practiced`}
-              className="h-3 flex-1 rounded-full bg-white border-2 border-black overflow-hidden"
-            >
-              <div
-                className="h-full rounded-full bg-accent transition-[width] duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-            <span className="font-mono text-xs sm:text-sm font-black text-black tabular-nums shrink-0">
-              {`${completedCount}/${items.length}`}
-            </span>
-            <span
+              className="h-full rounded-full bg-accent transition-[width] duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <span className="font-mono text-xs sm:text-sm font-black text-black tabular-nums shrink-0">
+            {`${completedCount}/${items.length}`}
+          </span>
+          <div ref={xpPopoverRef} className="relative shrink-0">
+            <button
+              type="button"
               data-testid="weekly-xp-total"
-              className="inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight text-black tabular-nums shrink-0"
+              aria-expanded={showXpBreakdown}
+              aria-label="Show XP breakdown"
+              onClick={() => setShowXpBreakdown((prev) => !prev)}
+              className="inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight text-black hover:opacity-80 tabular-nums cursor-pointer touch-manipulation select-none"
             >
               <ZapIcon className="w-4 h-4 fill-accent text-black shrink-0" />
               <span>{totalWeekXp > 0 ? `+${totalWeekXp} XP` : "0 XP"}</span>
-            </span>
+            </button>
+
+            {showXpBreakdown && (
+              <div
+                role="dialog"
+                aria-label="XP breakdown"
+                data-testid="xp-breakdown-popover"
+                className="absolute right-0 top-full mt-2 z-30 w-48 rounded-xl border-2 border-black bg-white p-3 space-y-1.5 text-xs"
+              >
+                <p className="font-black uppercase tracking-wide text-black">How XP works</p>
+                <dl className="space-y-1 font-bold text-neutral-700 tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt>Log attempt</dt>
+                    <dd className="font-black text-black">+10 XP</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt>First of day</dt>
+                    <dd className="font-black text-black">+5 XP</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt>Hit target</dt>
+                    <dd className="font-black text-black">+15 XP</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt>New PB</dt>
+                    <dd className="font-black text-black">+25 XP</dd>
+                  </div>
+                </dl>
+              </div>
+            )}
           </div>
-          <p className="text-[11px] font-bold text-neutral-600 tabular-nums">
-            Log +10 · Daily +5 · Target +15 · PB +25 XP
-          </p>
         </div>
       )}
 
@@ -486,9 +538,6 @@ export function PersonalTrainingPlanCard({
                 : item.challenge?.defaultTargetGoal
                 ? `Target: ${item.challenge.defaultTargetGoal}`
                 : null;
-            const attempts =
-              (weeklyAttemptCounts[item.challengeId] ?? 0) +
-              (sessionSaveCounts[item.challengeId] ?? 0);
             const hasTarget =
               item.targetBenchmark != null || item.challenge?.defaultTargetGoal != null;
             const earnedXp =
@@ -516,16 +565,9 @@ export function PersonalTrainingPlanCard({
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-sm sm:text-base text-black leading-snug">
-                      {title}
-                    </span>
-                    {attempts > 0 && (
-                      <span className="text-xs font-black text-neutral-600 tabular-nums">
-                        {attempts}×
-                      </span>
-                    )}
-                  </div>
+                  <span className="font-bold text-sm sm:text-base text-black leading-snug block">
+                    {title}
+                  </span>
                   {targetText && (
                     <p className="text-xs sm:text-sm font-medium text-neutral-600 mt-0.5 truncate">
                       {targetText}
@@ -541,10 +583,7 @@ export function PersonalTrainingPlanCard({
                   }`}
                 >
                   {isCompleted ? (
-                    <>
-                      <span>+{earnedXp > 0 ? earnedXp : 10} XP</span>
-                      <CheckIcon className="w-4 h-4 stroke-[3] text-emerald-700 shrink-0" />
-                    </>
+                    <span>+{earnedXp > 0 ? earnedXp : 10} XP</span>
                   ) : (
                     <>
                       <ZapIcon className="w-3.5 h-3.5 fill-accent text-black shrink-0" />

@@ -342,6 +342,21 @@ export function formatWeekOf(year: number, weekNumber: number, includeYear = tru
   return `${monthName} ${day}`;
 }
 
+/**
+ * Formats a compact Sunday–Saturday range for week steppers, e.g. "Dec 27 – Jan 2" or "Nov 22 – 28".
+ */
+export function formatWeekRangeShort(year: number, weekNumber: number): string {
+  const sunday = getSundayFromYearWeek(year, weekNumber);
+  const saturday = new Date(sunday);
+  saturday.setDate(saturday.getDate() + 6);
+  const startMonth = sunday.toLocaleDateString("en-US", { month: "short" });
+  const endMonth = saturday.toLocaleDateString("en-US", { month: "short" });
+  if (startMonth === endMonth) {
+    return `${startMonth} ${sunday.getDate()} – ${saturday.getDate()}`;
+  }
+  return `${startMonth} ${sunday.getDate()} – ${endMonth} ${saturday.getDate()}`;
+}
+
 function toSundayKey(d: Date): string {
   const sunday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
   const y = sunday.getFullYear();
