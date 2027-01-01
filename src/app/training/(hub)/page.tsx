@@ -490,14 +490,17 @@ export default async function TrainingHubPage({
                 rosterPlayers={personalPartnerOptions}
                 currentYear={targetYear}
                 currentWeekNumber={targetWeekNumber}
+                todayYear={currentYear}
+                todayWeekNumber={currentWeekNumber}
                 lastResults={lastResults}
                 personalBests={personalBestsRecord}
                 recentResultsByChallenge={recentResultsByChallenge}
-                pastPlans={allPersonalPlans.filter(
-                  (p) =>
-                    p.plan.year < targetYear ||
-                    (p.plan.year === targetYear && p.plan.weekNumber < targetWeekNumber),
-                )}
+                pastPlans={allPersonalPlans}
+                accountResults={allAccountResults.map((r) => ({
+                  challengeId: r.challengeId,
+                  metricValue: r.metricValue,
+                  recordedAt: r.recordedAt,
+                }))}
                 isViewingPastPlan={isViewingPastPlan}
               />
 

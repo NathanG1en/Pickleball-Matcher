@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useTransition } from "react";
+import React, { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,11 +15,13 @@ import type {
   TrainingResultRecord,
 } from "@/lib/domain/types";
 import {
+  calculateWeeklyDrillXp,
   didHitTarget,
   formatTargetDisplay,
   formatWeekOf,
   formatWeekRangeShort,
   getWeekNumberFromDate,
+  getWeekRange,
   getSundayFromYearWeek,
   type WeeklyDrillBonusSummary,
 } from "@/lib/domain/training-calculator";
@@ -63,14 +65,23 @@ export interface PersonalTrainingPlanCardProps {
   readonly rosterPlayers?: readonly RosterPlayerOption[];
   readonly currentYear?: number;
   readonly currentWeekNumber?: number;
+  /** Actual current calendar training week (used for "Current Week →" return without page refresh). */
+  readonly todayYear?: number;
+  readonly todayWeekNumber?: number;
   /** Most recent result per drill id, shown as "Last time" in the logger. */
   readonly lastResults?: Readonly<Record<string, LastResultSummary>>;
   /** Personal best metric per drill id, shown in the drill preview drawer. */
   readonly personalBests?: Readonly<Record<string, number>>;
   /** Recent results per drill id, shown in the drill preview drawer. */
   readonly recentResultsByChallenge?: Readonly<Record<string, readonly TrainingResultRecord[]>>;
-  /** All personal plans for this account. */
+  /** All personal plans for this account (enables instant client-side week switching). */
   readonly pastPlans?: readonly PastPlanSummary[];
+  /** Slim account results for computing completion/XP/bonuses when switching weeks in-place. */
+  readonly accountResults?: readonly {
+    readonly challengeId: string;
+    readonly metricValue: number;
+    readonly recordedAt: Date | string;
+  }[];
   /** Whether the card is currently displaying a past plan (not current week). */
   readonly isViewingPastPlan?: boolean;
 }
@@ -106,15 +117,32 @@ export function PersonalTrainingPlanCard({
   rosterPlayers = [],
   currentYear,
   currentWeekNumber,
+  todayYear,
+  todayWeekNumber,
   lastResults = {},
   personalBests = {},
   recentResultsByChallenge = {},
   pastPlans = [],
+  accountResults,
   isViewingPastPlan = false,
 }: PersonalTrainingPlanCardProps) {
   const { year: fallbackYear, weekNumber: fallbackWeek } = getWeekNumberFromDate();
-  const planYear = currentPlan?.plan.year ?? currentYear ?? fallbackYear;
-  const planWeekNumber = currentPlan?.plan.weekNumber ?? currentWeekNumber ?? fallbackWeek;
+  const initialYear = currentPlan?.plan.year ?? currentYear ?? fallbackYear;
+  const initialWeekNumber = currentPlan?.plan.weekNumber ?? currentWeekNumber ?? fallbackWeek;
+  const actualTodayYear = todayYear ?? fallbackYear;
+  const actualTodayWeek = todayWeekNumber ?? fallbackWeek;
+
+  const [selectedWeek, setSelectedWeek] = useState<{
+    readonly year: number;
+    readonly weekNumber: number;
+  }>({ year: initialYear, weekNumber: initialWeekNumber });
+
+  const planYear = selectedWeek.year;
+  const planWeekNumber = selectedWeek.weekNumber;
+  const planKey = `${planYear}-${planWeekNumber}`;
+  const initialPlanKey = `${initialYear}-${initialWeekNumber}`;
+  const isOnInitialWeek = planKey === initialPlanKey;
+
   const weekDateStr = formatWeekOf(planYear, planWeekNumber);
   const weekRangeStr = formatWeekRangeShort(planYear, planWeekNumber);
 
@@ -128,22 +156,17 @@ export function PersonalTrainingPlanCard({
   const { year: nextYear, weekNumber: nextWeek } = getWeekNumberFromDate(nextDate);
 
   const router = useRouter();
-  const planKey = `${planYear}-${planWeekNumber}`;
-  const [prevPlanState, setPrevPlanState] = useState({
-    key: planKey,
-    items: currentPlan?.items,
-  });
-  const [items, setItems] = useState<readonly PersonalTrainingPlanItemRecord[]>(
-    () => currentPlan?.items ?? [],
-  );
-  if (planKey !== prevPlanState.key || currentPlan?.items !== prevPlanState.items) {
-    setPrevPlanState({ key: planKey, items: currentPlan?.items });
-    setItems(currentPlan?.items ?? []);
-  }
-  const [sessionSaveCounts, setSessionSaveCounts] = useState<Record<string, number>>({});
-  const [sessionEarnedXp, setSessionEarnedXp] = useState<Record<string, number>>({});
-  const [sessionBonuses, setSessionBonuses] = useState<
-    Record<string, { readonly hitTarget: boolean; readonly hitPb: boolean }>
+  const [localItemsByWeek, setLocalItemsByWeek] = useState<
+    Record<string, readonly PersonalTrainingPlanItemRecord[]>
+  >({});
+  const [sessionSaveCountsByWeek, setSessionSaveCountsByWeek] = useState<
+    Record<string, Record<string, number>>
+  >({});
+  const [sessionEarnedXpByWeek, setSessionEarnedXpByWeek] = useState<
+    Record<string, Record<string, number>>
+  >({});
+  const [sessionBonusesByWeek, setSessionBonusesByWeek] = useState<
+    Record<string, Record<string, { readonly hitTarget: boolean; readonly hitPb: boolean }>>
   >({});
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
@@ -155,6 +178,156 @@ export function PersonalTrainingPlanCard({
   const [pickerFeedback, setPickerFeedback] = useState<string | null>(null);
   const [showXpBreakdown, setShowXpBreakdown] = useState(false);
   const [isPending, startAddTransition] = useTransition();
+
+  const selectWeek = (year: number, weekNumber: number) => {
+    setSelectedWeek({ year, weekNumber });
+    setPreviewIndex(null);
+    setShowXpBreakdown(false);
+    setPickerFeedback(null);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (year === actualTodayYear && weekNumber === actualTodayWeek) {
+        url.searchParams.delete("year");
+        url.searchParams.delete("week");
+      } else {
+        url.searchParams.set("year", String(year));
+        url.searchParams.set("week", String(weekNumber));
+      }
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  };
+
+  // Resolve active week's plan from pastPlans (or initial currentPlan) + any optimistic local edits.
+  const matchedPastPlan = useMemo(
+    () => pastPlans.find((p) => p.plan.year === planYear && p.plan.weekNumber === planWeekNumber) ?? null,
+    [pastPlans, planYear, planWeekNumber],
+  );
+  const activePlan = useMemo(
+    () =>
+      isOnInitialWeek
+        ? currentPlan ?? (matchedPastPlan ? { plan: matchedPastPlan.plan, items: matchedPastPlan.items } : null)
+        : matchedPastPlan
+        ? { plan: matchedPastPlan.plan, items: matchedPastPlan.items }
+        : null,
+    [isOnInitialWeek, currentPlan, matchedPastPlan],
+  );
+
+  const challengeById = useMemo(
+    () => new Map(availableChallenges.map((c) => [c.id, c])),
+    [availableChallenges],
+  );
+
+  const serverItemsForWeek = useMemo<readonly PersonalTrainingPlanItemRecord[]>(() => {
+    const raw = activePlan?.items ?? [];
+    return raw.map((item) => ({
+      ...item,
+      challenge: item.challenge ?? challengeById.get(item.challengeId),
+    }));
+  }, [activePlan, challengeById]);
+
+  const items = localItemsByWeek[planKey] ?? serverItemsForWeek;
+  const setItemsForCurrentWeek = (
+    updater:
+      | readonly PersonalTrainingPlanItemRecord[]
+      | ((prev: readonly PersonalTrainingPlanItemRecord[]) => readonly PersonalTrainingPlanItemRecord[]),
+  ) => {
+    setLocalItemsByWeek((prev) => {
+      const current = prev[planKey] ?? serverItemsForWeek;
+      const next = typeof updater === "function" ? updater(current) : updater;
+      return { ...prev, [planKey]: next };
+    });
+  };
+
+  const sessionSaveCounts = useMemo(
+    () => sessionSaveCountsByWeek[planKey] ?? {},
+    [sessionSaveCountsByWeek, planKey],
+  );
+  const sessionEarnedXp = useMemo(
+    () => sessionEarnedXpByWeek[planKey] ?? {},
+    [sessionEarnedXpByWeek, planKey],
+  );
+  const sessionBonuses = useMemo(
+    () => sessionBonusesByWeek[planKey] ?? {},
+    [sessionBonusesByWeek, planKey],
+  );
+
+  // Compute completion, XP, and bonuses for any selected week client-side when accountResults is provided.
+  const activeWeekStats = useMemo(() => {
+    if (isOnInitialWeek && !accountResults) {
+      return {
+        completedIds: completedChallengeIds,
+        drillXp: weeklyDrillXp,
+        drillBonuses: weeklyDrillBonuses,
+      };
+    }
+
+    if (!accountResults) {
+      return {
+        completedIds: matchedPastPlan?.completedChallengeIds ?? [],
+        drillXp: {} as Readonly<Record<string, number>>,
+        drillBonuses: {} as Readonly<Record<string, WeeklyDrillBonusSummary>>,
+      };
+    }
+
+    if (items.length === 0) {
+      return {
+        completedIds: [] as readonly string[],
+        drillXp: {} as Readonly<Record<string, number>>,
+        drillBonuses: {} as Readonly<Record<string, WeeklyDrillBonusSummary>>,
+      };
+    }
+
+    const { start, end } = getWeekRange(planYear, planWeekNumber);
+    const startMs = start.getTime();
+    const endMs = end.getTime();
+    const itemIds = new Set(items.map((i) => i.challengeId));
+    const weekResults = accountResults
+      .filter((r) => {
+        if (!itemIds.has(r.challengeId)) return false;
+        const ms = (r.recordedAt instanceof Date ? r.recordedAt : new Date(r.recordedAt)).getTime();
+        return ms >= startMs && ms < endMs;
+      })
+      .map((r) => ({
+        challengeId: r.challengeId,
+        metricValue: r.metricValue,
+        recordedAt: r.recordedAt instanceof Date ? r.recordedAt : new Date(r.recordedAt),
+      }));
+
+    const targetsByChallenge = new Map<string, number | null>(
+      items.map((i) => [i.challengeId, i.targetBenchmark ?? i.challenge?.defaultTargetGoal ?? null]),
+    );
+    const higherIsBetterByChallenge = new Map<string, boolean>(
+      items.map((i) => [i.challengeId, i.challenge?.higherIsBetter ?? true]),
+    );
+    const pbMap = new Map<string, number>(Object.entries(personalBests));
+    const summary = calculateWeeklyDrillXp({
+      planResults: weekResults,
+      targetsByChallenge,
+      higherIsBetterByChallenge,
+      personalBests: pbMap,
+    });
+
+    return {
+      completedIds: Array.from(new Set(weekResults.map((r) => r.challengeId))),
+      drillXp: summary.byChallenge,
+      drillBonuses: summary.bonusesByChallenge,
+    };
+  }, [
+    isOnInitialWeek,
+    accountResults,
+    completedChallengeIds,
+    weeklyDrillXp,
+    weeklyDrillBonuses,
+    matchedPastPlan,
+    items,
+    planYear,
+    planWeekNumber,
+    personalBests,
+  ]);
+
+  const isViewingDifferentWeek = isOnInitialWeek
+    ? isViewingPastPlan || planYear !== actualTodayYear || planWeekNumber !== actualTodayWeek
+    : planYear !== actualTodayYear || planWeekNumber !== actualTodayWeek;
 
   useEffect(() => {
     if (!showXpBreakdown) return;
@@ -221,7 +394,7 @@ export function PersonalTrainingPlanCard({
   }
 
   const completedSet = new Set([
-    ...completedChallengeIds,
+    ...activeWeekStats.completedIds,
     ...Object.keys(sessionSaveCounts).filter((id) => (sessionSaveCounts[id] ?? 0) > 0),
   ]);
   const handleLocalResultSaved = (
@@ -230,51 +403,69 @@ export function PersonalTrainingPlanCard({
     isPersonalBest: boolean,
     pointsEarned: number,
   ) => {
-    setSessionSaveCounts((prev) => ({
+    setSessionSaveCountsByWeek((prev) => ({
       ...prev,
-      [challengeId]: (prev[challengeId] ?? 0) + 1,
+      [planKey]: {
+        ...(prev[planKey] ?? {}),
+        [challengeId]: ((prev[planKey] ?? {})[challengeId] ?? 0) + 1,
+      },
     }));
-    setSessionEarnedXp((prev) => ({
+    setSessionEarnedXpByWeek((prev) => ({
       ...prev,
-      [challengeId]: (prev[challengeId] ?? 0) + pointsEarned,
+      [planKey]: {
+        ...(prev[planKey] ?? {}),
+        [challengeId]: ((prev[planKey] ?? {})[challengeId] ?? 0) + pointsEarned,
+      },
     }));
     const item = items.find((i) => i.challengeId === challengeId);
     const target = item?.targetBenchmark ?? item?.challenge?.defaultTargetGoal ?? null;
     const higherIsBetter = item?.challenge?.higherIsBetter ?? true;
     const hitTargetNow = didHitTarget(metricValue, target, higherIsBetter);
     if (hitTargetNow || isPersonalBest) {
-      setSessionBonuses((prev) => ({
-        ...prev,
-        [challengeId]: {
-          hitTarget: (prev[challengeId]?.hitTarget ?? false) || hitTargetNow,
-          hitPb: (prev[challengeId]?.hitPb ?? false) || isPersonalBest,
-        },
-      }));
+      setSessionBonusesByWeek((prev) => {
+        const weekMap = prev[planKey] ?? {};
+        return {
+          ...prev,
+          [planKey]: {
+            ...weekMap,
+            [challengeId]: {
+              hitTarget: (weekMap[challengeId]?.hitTarget ?? false) || hitTargetNow,
+              hitPb: (weekMap[challengeId]?.hitPb ?? false) || isPersonalBest,
+            },
+          },
+        };
+      });
     }
   };
   const handleLocalResultUndone = (challengeId: string) => {
-    setSessionSaveCounts((prev) => ({
-      ...prev,
-      [challengeId]: Math.max(0, (prev[challengeId] ?? 0) - 1),
-    }));
+    setSessionSaveCountsByWeek((prev) => {
+      const weekMap = prev[planKey] ?? {};
+      return {
+        ...prev,
+        [planKey]: {
+          ...weekMap,
+          [challengeId]: Math.max(0, (weekMap[challengeId] ?? 0) - 1),
+        },
+      };
+    });
   };
 
   const completedCount = items.filter((i) => completedSet.has(i.challengeId)).length;
   const progressPercent = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0;
   const totalWeekXp = items.reduce((sum, item) => {
-    const serverXp = weeklyDrillXp[item.challengeId] ?? 0;
+    const serverXp = activeWeekStats.drillXp[item.challengeId] ?? 0;
     const localExtra = sessionEarnedXp[item.challengeId] ?? 0;
     return sum + serverXp + localExtra;
   }, 0);
 
-  const planTitle = isViewingPastPlan
-    ? currentPlan?.plan.title && !isGeneratedPlanTitle(currentPlan.plan.title)
-      ? currentPlan.plan.title
+  const planTitle = isViewingDifferentWeek
+    ? activePlan?.plan.title && !isGeneratedPlanTitle(activePlan.plan.title)
+      ? activePlan.plan.title
       : "Training Plan"
-    : isGeneratedPlanTitle(currentPlan?.plan.title)
+    : isGeneratedPlanTitle(activePlan?.plan.title)
     ? "Training Plan"
-    : currentPlan?.plan.title ?? "Training Plan";
-  const focusNotes = currentPlan?.plan.focusNotes ?? null;
+    : activePlan?.plan.title ?? "Training Plan";
+  const focusNotes = activePlan?.plan.focusNotes ?? null;
 
   const visibleAvailableChallenges = availableChallenges.filter((c) => {
     if (pickerCategory !== "all" && c.skillCategory !== pickerCategory) {
@@ -309,7 +500,7 @@ export function PersonalTrainingPlanCard({
       setIsAddingId(null);
 
       if (res.ok) {
-        setItems((prev) => [
+        setItemsForCurrentWeek((prev) => [
           ...prev,
           {
             id: `ptpi_local_${challenge.id}`,
@@ -339,7 +530,7 @@ export function PersonalTrainingPlanCard({
       setIsRemovingId(null);
 
       if (res.ok) {
-        setItems((prev) => prev.filter((i) => i.challengeId !== challengeId));
+        setItemsForCurrentWeek((prev) => prev.filter((i) => i.challengeId !== challengeId));
         router.refresh();
       } else {
         setPickerFeedback(res.error);
@@ -359,7 +550,6 @@ export function PersonalTrainingPlanCard({
       setIsCopyingLastWeek(false);
 
       if (res.ok) {
-        const challengeById = new Map(availableChallenges.map((c) => [c.id, c]));
         const copiedItems: PersonalTrainingPlanItemRecord[] = previousPlanWithDrills.items
           .slice(0, 6)
           .map((item, sortOrder) => ({
@@ -369,7 +559,7 @@ export function PersonalTrainingPlanCard({
             sortOrder,
             challenge: item.challenge ?? challengeById.get(item.challengeId),
           }));
-        setItems(copiedItems);
+        setItemsForCurrentWeek(copiedItems);
         router.refresh();
       } else {
         setPickerFeedback(res.error);
@@ -403,35 +593,38 @@ export function PersonalTrainingPlanCard({
 
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 -ml-1">
               <div className="inline-flex items-center gap-0.5">
-                <Link
-                  href={`/training?year=${prevYear}&week=${prevWeek}`}
+                <button
+                  type="button"
+                  onClick={() => selectWeek(prevYear, prevWeek)}
                   aria-label="Previous training week"
-                  className="relative inline-flex h-5 w-5 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
+                  className="relative inline-flex h-5 w-5 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-2 before:content-['']"
                 >
                   <ChevronLeftIcon className="w-3.5 h-3.5" />
-                </Link>
+                </button>
                 <span
                   data-testid="training-week-range"
                   className="text-xs font-bold text-neutral-600 tabular-nums leading-tight px-0.5"
                 >
                   {weekRangeStr}
                 </span>
-                <Link
-                  href={`/training?year=${nextYear}&week=${nextWeek}`}
+                <button
+                  type="button"
+                  onClick={() => selectWeek(nextYear, nextWeek)}
                   aria-label="Next training week"
-                  className="relative inline-flex h-5 w-5 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
+                  className="relative inline-flex h-5 w-5 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors cursor-pointer touch-manipulation before:absolute before:-inset-2 before:content-['']"
                 >
                   <ChevronRightIcon className="w-3.5 h-3.5" />
-                </Link>
+                </button>
               </div>
 
-              {isViewingPastPlan && (
-                <Link
-                  href="/training"
-                  className="text-xs font-bold text-neutral-600 hover:text-black underline underline-offset-2 transition-colors"
+              {isViewingDifferentWeek && (
+                <button
+                  type="button"
+                  onClick={() => selectWeek(actualTodayYear, actualTodayWeek)}
+                  className="text-xs font-bold text-neutral-600 hover:text-black underline underline-offset-2 transition-colors cursor-pointer touch-manipulation"
                 >
                   Current Week →
-                </Link>
+                </button>
               )}
             </div>
           </div>
@@ -584,15 +777,15 @@ export function PersonalTrainingPlanCard({
                   })}`
                 : null;
             const earnedXp =
-              (weeklyDrillXp[item.challengeId] ?? 0) +
+              (activeWeekStats.drillXp[item.challengeId] ?? 0) +
               (sessionEarnedXp[item.challengeId] ?? 0);
             const hitTarget =
               isCompleted &&
-              ((weeklyDrillBonuses[item.challengeId]?.hitTarget ?? false) ||
+              ((activeWeekStats.drillBonuses[item.challengeId]?.hitTarget ?? false) ||
                 (sessionBonuses[item.challengeId]?.hitTarget ?? false));
             const hitPb =
               isCompleted &&
-              ((weeklyDrillBonuses[item.challengeId]?.hitPb ?? false) ||
+              ((activeWeekStats.drillBonuses[item.challengeId]?.hitPb ?? false) ||
                 (sessionBonuses[item.challengeId]?.hitPb ?? false));
 
             return (
