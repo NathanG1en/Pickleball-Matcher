@@ -1,6 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { borders, colors, radii, touchTargets } from "@relly/design-tokens";
 
@@ -56,7 +57,7 @@ const styles = StyleSheet.create({
   },
   chevron: {
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: "PlusJakartaSans_800ExtraBold",
     lineHeight: 22,
     color: colors.ink,
   },

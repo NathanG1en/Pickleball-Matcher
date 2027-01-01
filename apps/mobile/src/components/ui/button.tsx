@@ -3,11 +3,11 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { borders, colors, radii, touchTargets } from "@relly/design-tokens";
 

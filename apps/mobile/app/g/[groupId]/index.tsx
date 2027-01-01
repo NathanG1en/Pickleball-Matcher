@@ -8,9 +8,9 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ApiClientError } from "@relly/api-client";
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   center: { paddingVertical: spacing.xxl, alignItems: "center" },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   headerBlock: { flex: 1, gap: 2 },
-  title: { fontSize: 28, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  title: { fontSize: 28, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
   meta: { fontSize: 14, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
   liveBanner: {
     flexDirection: "row",
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
   rank: { width: 24, fontSize: 14, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.mutedStrong },
   playerName: { flex: 1, fontSize: 16, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
-  rating: { fontSize: 16, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  rating: { fontSize: 16, fontFamily: "JetBrainsMono_700Bold", color: colors.ink },
   subMeta: { fontSize: 14, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
   sectionGap: { gap: spacing.md },
   formCard: { gap: spacing.md },

@@ -1,20 +1,12 @@
 import { StyleSheet, Text, type TextProps } from "react-native";
+import { getFontFamily, type RellyTextVariant } from "@/lib/typography";
 
-export type RellyTextVariant = "body" | "bold" | "extrabold" | "display" | "wordmark" | "mono";
+export type { RellyTextVariant } from "@/lib/typography";
 
 export interface RellyTextProps extends TextProps {
   readonly variant?: RellyTextVariant;
   readonly className?: string;
 }
-
-const FONT_FAMILY: Record<RellyTextVariant, string> = {
-  body: "PlusJakartaSans_600SemiBold",
-  bold: "PlusJakartaSans_700Bold",
-  extrabold: "PlusJakartaSans_800ExtraBold",
-  display: "BarlowCondensed_800ExtraBold",
-  wordmark: "PlusJakartaSans_800ExtraBold",
-  mono: "JetBrainsMono_700Bold",
-};
 
 /**
  * Shared Relly text primitive enforcing DESIGN.md font families on iOS and Android.
@@ -28,7 +20,7 @@ export function RellyText({ variant = "body", style, ...rest }: RellyTextProps) 
       style={[
         flattened,
         {
-          fontFamily: FONT_FAMILY[variant],
+          fontFamily: getFontFamily(variant, flattened?.fontFamily),
           fontWeight: undefined,
           ...(variant === "wordmark" ? { letterSpacing: -1.4 } : null),
           ...(variant === "display" ? { letterSpacing: -0.4 } : null),

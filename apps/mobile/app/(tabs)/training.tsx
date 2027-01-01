@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { colors, spacing } from "@relly/design-tokens";
 import { Card, Screen } from "@/components/ui";
@@ -55,10 +56,10 @@ export default function TrainingTabScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  title: { fontSize: 28, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
   center: { paddingVertical: spacing.xxl, alignItems: "center" },
   card: { gap: spacing.xs },
-  sectionTitle: { fontSize: 18, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  sectionTitle: { fontSize: 18, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
   drillCard: { gap: 2 },
   drillTitle: { fontSize: 16, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
   meta: { fontSize: 14, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },

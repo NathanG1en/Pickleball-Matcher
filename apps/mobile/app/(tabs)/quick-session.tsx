@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { generateRound, type MatchmakingPlayer } from "@relly/core";
 import { colors, spacing } from "@relly/design-tokens";
@@ -95,7 +96,7 @@ export default function QuickSessionScreen() {
 const styles = StyleSheet.create({
   title: {
     fontSize: 28,
-    fontFamily: "PlusJakartaSans_800ExtraBold",
+    fontFamily: "BarlowCondensed_800ExtraBold",
     color: colors.ink,
   },
   card: {

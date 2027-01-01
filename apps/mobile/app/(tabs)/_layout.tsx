@@ -8,9 +8,7 @@ interface RellyTabBarProps {
     readonly index: number;
     readonly routes: readonly { readonly key: string; readonly name: string }[];
   };
-  readonly navigation: {
-    navigate(name: string): void;
-  };
+  readonly navigateToTab: (routeKey: string) => void;
 }
 
 import { borders, colors } from "@relly/design-tokens";
@@ -37,7 +35,7 @@ const TAB_META: Record<
  * cream `#FFFDF7` surface, `2px` black top border, lime `#ccff00` active icon pill with `1px` black
  * border & `1px` offset shadow, and crisp 11px Plus Jakarta Sans labels.
  */
-function RellyBottomTabBar({ state, navigation }: RellyTabBarProps) {
+function RellyBottomTabBar({ state, navigateToTab }: RellyTabBarProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -61,7 +59,7 @@ function RellyBottomTabBar({ state, navigation }: RellyTabBarProps) {
             onPress={() => {
               if (!focused) {
                 void Haptics.selectionAsync();
-                navigation.navigate(route.name);
+                navigateToTab(route.key);
               }
             }}
             style={styles.tab}
@@ -98,9 +96,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
-      tabBar={(props) => (
-        <RellyBottomTabBar {...(props as unknown as RellyTabBarProps)} />
-      )}
+      tabBar={(props) => <RellyBottomTabBar {...props} />}
     >
       <Tabs.Screen name="index" options={{ title: "Groups" }} />
       <Tabs.Screen name="quick-session" options={{ title: "Quick" }} />

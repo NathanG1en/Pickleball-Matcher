@@ -1,7 +1,8 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { ApiClientError } from "@relly/api-client";
 import { colors, spacing } from "@relly/design-tokens";

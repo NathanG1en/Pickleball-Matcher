@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { colors, spacing } from "@relly/design-tokens";
 import { BackButton, Card, Screen, TextField } from "@/components/ui";
@@ -53,7 +54,7 @@ export default function DiscoverPlayersScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  title: { fontSize: 28, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
   listCard: { paddingVertical: spacing.xs },
   row: {
     flexDirection: "row",
@@ -65,5 +66,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   name: { fontSize: 16, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
   meta: { fontSize: 13, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
-  dupr: { fontSize: 16, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  dupr: { fontSize: 16, fontFamily: "JetBrainsMono_700Bold", color: colors.ink },
 });

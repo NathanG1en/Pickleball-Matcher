@@ -1,10 +1,10 @@
 import {
   StyleSheet,
-  Text,
   TextInput,
   View,
   type TextInputProps,
 } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { borders, colors, radii, spacing, touchTargets, typography } from "@relly/design-tokens";
 

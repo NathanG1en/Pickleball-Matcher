@@ -1,5 +1,6 @@
 import * as Haptics from "expo-haptics";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
 

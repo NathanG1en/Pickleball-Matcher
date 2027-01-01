@@ -8,10 +8,10 @@ import {
   BackHandler,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { ApiClientError } from "@relly/api-client";
 import type {
@@ -532,13 +532,13 @@ const styles = StyleSheet.create({
   topActions: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   center: { paddingVertical: spacing.xxl, alignItems: "center" },
   headerBlock: { gap: 2 },
-  title: { fontSize: 26, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  title: { fontSize: 26, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
   meta: { fontSize: 14, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
   errorCard: { backgroundColor: colors.warning },
   errorText: { fontSize: 14, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
   card: { gap: spacing.md },
   roundSection: { gap: spacing.md },
-  sectionTitle: { fontSize: 18, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  sectionTitle: { fontSize: 18, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
   courtCard: { gap: spacing.sm },
   courtLabel: { fontSize: 14, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.mutedStrong },
   teamRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
@@ -555,6 +555,7 @@ const styles = StyleSheet.create({
   teamNames: { fontSize: 15, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
   scoreRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   scoreInput: {
+    fontFamily: "JetBrainsMono_700Bold",
     width: 64,
     minHeight: 48,
     borderRadius: radii.control,
@@ -563,7 +564,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     textAlign: "center",
     fontSize: typography.minInputFontSize + 4,
-    fontFamily: "PlusJakartaSans_800ExtraBold",
     color: colors.ink,
   },
   vs: { fontSize: 20, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },

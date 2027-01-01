@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { ApiClientError } from "@relly/api-client";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
@@ -167,7 +168,7 @@ export default function NewSessionScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  title: { fontSize: 28, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
   card: { gap: spacing.lg },
   section: { gap: spacing.sm },
   label: { fontSize: 13, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },

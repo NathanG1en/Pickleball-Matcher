@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { borders, colors, radii, spacing } from "@relly/design-tokens";

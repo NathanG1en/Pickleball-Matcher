@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { ApiClientError } from "@relly/api-client";
 import { colors, spacing } from "@relly/design-tokens";
@@ -52,7 +53,7 @@ export default function JoinGroupScreen() {
 
 const styles = StyleSheet.create({
   card: { gap: spacing.md },
-  title: { fontSize: 24, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  title: { fontSize: 24, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
   body: { fontSize: 15, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
   error: { fontSize: 14, fontFamily: "PlusJakartaSans_700Bold", color: colors.dangerText },
 });

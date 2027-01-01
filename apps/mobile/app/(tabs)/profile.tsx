@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
+import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { colors, spacing } from "@relly/design-tokens";
 import { Button, Card, Screen } from "@/components/ui";
@@ -83,7 +84,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   title: {
     fontSize: 28,
-    fontFamily: "PlusJakartaSans_800ExtraBold",
+    fontFamily: "BarlowCondensed_800ExtraBold",
     color: colors.ink,
   },
   card: {
@@ -117,7 +118,7 @@ const styles = StyleSheet.create({
   },
   ratingValue: {
     fontSize: 24,
-    fontFamily: "PlusJakartaSans_800ExtraBold",
+    fontFamily: "JetBrainsMono_700Bold",
     color: colors.ink,
   },
 });
