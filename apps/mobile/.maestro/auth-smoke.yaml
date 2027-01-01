@@ -1,0 +1,9 @@
+appId: com.relly.pickleball
+---
+- launchApp:
+    clearState: true
+- assertVisible: "relly"
+- tapOn: "Create Account"
+- assertVisible: "Create Account"
+- tapOn: "Back to Sign In"
+- assertVisible: "Sign In"

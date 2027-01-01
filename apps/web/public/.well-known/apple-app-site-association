@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "TEAMID.com.relly.pickleball",
+        "paths": [
+          "/g/*/join",
+          "/g/*/sessions/*",
+          "/s/*"
+        ]
+      }
+    ]
+  }
+}

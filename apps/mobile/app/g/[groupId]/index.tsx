@@ -6,6 +6,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
@@ -92,12 +93,24 @@ export default function GroupDashboardScreen() {
 
         {data ? (
           <>
-            <View style={styles.headerBlock}>
-              <Text style={styles.title}>{data.group.name}</Text>
-              <Text style={styles.meta}>
-                {data.roster.length} {data.roster.length === 1 ? "player" : "players"}
-                {data.group.isPublic ? " · Public" : " · Private"}
-              </Text>
+            <View style={styles.headerRow}>
+              <View style={styles.headerBlock}>
+                <Text style={styles.title}>{data.group.name}</Text>
+                <Text style={styles.meta}>
+                  {data.roster.length} {data.roster.length === 1 ? "player" : "players"}
+                  {data.group.isPublic ? " · Public" : " · Private"}
+                </Text>
+              </View>
+              <Button
+                label="Share"
+                variant="secondary"
+                size="sm"
+                onPress={() =>
+                  void Share.share({
+                    message: `Join ${data.group.name} on Relly: https://relly.app/g/${groupId}/join`,
+                  })
+                }
+              />
             </View>
 
             {data.activeSession ? (
@@ -269,7 +282,8 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   center: { paddingVertical: spacing.xxl, alignItems: "center" },
-  headerBlock: { gap: 2 },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  headerBlock: { flex: 1, gap: 2 },
   title: { fontSize: 28, fontWeight: "800", color: colors.ink },
   meta: { fontSize: 14, fontWeight: "600", color: colors.mutedStrong },
   liveBanner: {

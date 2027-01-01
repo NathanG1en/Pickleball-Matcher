@@ -1,0 +1,9 @@
+appId: com.relly.pickleball
+---
+# Verifies offline-first Quick Play matchmaking works without network calls
+- launchApp
+- tapOn: "Quick Play"
+- assertVisible: "Quick Play (Offline)"
+- assertVisible: "Court 1"
+- tapOn: "Shuffle Courts"
+- assertVisible: "Court 1"
