@@ -43,6 +43,22 @@ export class InMemoryIdentityRepository extends InMemoryArea implements Identity
     this.state.playerAccounts.push(structuredClone({ ...account, username }));
   }
 
+  async deletePlayerAccount(accountId: string) {
+    const index = this.state.playerAccounts.findIndex((item) => item.id === accountId);
+    if (index === -1) return false;
+    this.state.playerAccounts.splice(index, 1);
+    this.state.oauthAccounts = this.state.oauthAccounts.filter((item) => item.accountId !== accountId);
+    this.state.passwordResetTokens = this.state.passwordResetTokens.filter((item) => item.accountId !== accountId);
+    this.state.emailVerificationTokens = this.state.emailVerificationTokens.filter((item) => item.accountId !== accountId);
+    this.state.players = this.state.players.map((player) =>
+      player.accountId === accountId ? { ...player, accountId: null } : player,
+    );
+    this.state.groups = this.state.groups.map((group) =>
+      group.ownerAccountId === accountId ? { ...group, ownerAccountId: null } : group,
+    );
+    return true;
+  }
+
   async updatePlayerAccountName(accountId: string, name: string) {
     const account = this.state.playerAccounts.find((item) => item.id === accountId);
     if (!account) return;

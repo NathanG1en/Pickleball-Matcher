@@ -671,6 +671,11 @@ export class SqliteDomainRepository implements DomainRepository {
     );
   }
 
+  async deletePlayerAccount(accountId: string): Promise<boolean> {
+    const result = this.db.prepare("DELETE FROM player_accounts WHERE id = ?").run(accountId);
+    return Number(result.changes ?? 0) > 0;
+  }
+
   async updatePlayerAccountName(accountId: string, name: string): Promise<void> {
     this.db.prepare("UPDATE player_accounts SET name = ? WHERE id = ?").run(name, accountId);
     this.db.prepare("UPDATE players SET name = ? WHERE account_id = ?").run(name, accountId);

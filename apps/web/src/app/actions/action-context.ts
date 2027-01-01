@@ -1,8 +1,13 @@
 import "server-only";
 
 import { cache } from "react";
-import { cookies } from "next/headers";
-import { PLAYER_SESSION_COOKIE, readPlayerSession, type PlayerSessionClaims } from "@/lib/auth/player-session";
+import { cookies, headers } from "next/headers";
+import {
+  extractBearerToken,
+  PLAYER_SESSION_COOKIE,
+  readPlayerSession,
+  type PlayerSessionClaims,
+} from "@/lib/auth/player-session";
 import type { LoginThrottle } from "@/lib/auth/login-throttle";
 
 import { AuthorizationError } from "@/lib/auth/authorize";
@@ -139,10 +144,21 @@ export async function requireGroupHost(
   return { group, accountId };
 }
 
+async function readRequestSessionToken(): Promise<string | undefined> {
+  try {
+    const headerStore = await headers();
+    const bearer = extractBearerToken(headerStore.get("authorization"));
+    if (bearer) return bearer;
+  } catch {
+    // headers() may be unavailable in non-request test harnesses
+  }
+  const cookieStore = await cookies();
+  return cookieStore.get(PLAYER_SESSION_COOKIE)?.value;
+}
+
 export const getActivePlayerAccountId = cache(async (): Promise<string | null> => {
   try {
-    const cookieStore = await cookies();
-    const session = await readPlayerSession(cookieStore.get(PLAYER_SESSION_COOKIE)?.value);
+    const session = await readPlayerSession(await readRequestSessionToken());
     if (!session) return null;
     return (await isCurrentPlayerSession(session)) ? session.accountId : null;
   } catch {
@@ -175,8 +191,7 @@ export const getCachedPlayerAccount = cache(async (accountId: string): Promise<P
  */
 export const getActivePlayerAccount = cache(async (): Promise<PlayerAccountRecord | null> => {
   try {
-    const cookieStore = await cookies();
-    const session = await readPlayerSession(cookieStore.get(PLAYER_SESSION_COOKIE)?.value);
+    const session = await readPlayerSession(await readRequestSessionToken());
     if (!session) return null;
     const [currentVersion, account] = await Promise.all([
       getCachedPlayerSessionVersion(session.accountId),

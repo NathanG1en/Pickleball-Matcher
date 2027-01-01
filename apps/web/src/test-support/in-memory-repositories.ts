@@ -97,6 +97,7 @@ export class InMemoryRepositories implements DomainRepository {
   getPlayerAccountByEmail(...args: Parameters<IdentityRepository["getPlayerAccountByEmail"]>) { return this.identity.getPlayerAccountByEmail(...args); }
   lockPlayerAccount(...args: Parameters<IdentityRepository["lockPlayerAccount"]>) { return this.identity.lockPlayerAccount(...args); }
   createPlayerAccount(...args: Parameters<IdentityRepository["createPlayerAccount"]>) { return this.identity.createPlayerAccount(...args); }
+  deletePlayerAccount(...args: Parameters<IdentityRepository["deletePlayerAccount"]>) { return this.identity.deletePlayerAccount(...args); }
   updatePlayerAccountName(...args: Parameters<IdentityRepository["updatePlayerAccountName"]>) { return this.identity.updatePlayerAccountName(...args); }
   updatePlayerAccountUsername(...args: Parameters<IdentityRepository["updatePlayerAccountUsername"]>) { return this.identity.updatePlayerAccountUsername(...args); }
   updatePlayerAccountGender(...args: Parameters<IdentityRepository["updatePlayerAccountGender"]>) { return this.identity.updatePlayerAccountGender(...args); }

@@ -80,6 +80,7 @@ export interface IdentityRepository {
   /** Reads the account and locks it for the rest of the transaction. */
   lockPlayerAccount(accountId: string): Promise<PlayerAccountRecord | null>;
   createPlayerAccount(account: PlayerAccountRecord): Promise<void>;
+  deletePlayerAccount(accountId: string): Promise<boolean>;
   updatePlayerAccountName(accountId: string, name: string): Promise<void>;
   updatePlayerAccountUsername(accountId: string, username: string): Promise<void>;
   updatePlayerAccountGender(accountId: string, gender: PlayerGender): Promise<void>;

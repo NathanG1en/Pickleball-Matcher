@@ -74,6 +74,7 @@ export class PostgresRepositories implements DomainRepository {
   getPlayerAccountByEmail(...args: Parameters<IdentityRepository["getPlayerAccountByEmail"]>) { return this.identity.getPlayerAccountByEmail(...args); }
   lockPlayerAccount(...args: Parameters<IdentityRepository["lockPlayerAccount"]>) { return this.identity.lockPlayerAccount(...args); }
   createPlayerAccount(...args: Parameters<IdentityRepository["createPlayerAccount"]>) { return this.identity.createPlayerAccount(...args); }
+  deletePlayerAccount(...args: Parameters<IdentityRepository["deletePlayerAccount"]>) { return this.identity.deletePlayerAccount(...args); }
   updatePlayerAccountEmail(...args: Parameters<IdentityRepository["updatePlayerAccountEmail"]>) { return this.identity.updatePlayerAccountEmail(...args); }
   updatePlayerAccountPassword(...args: Parameters<IdentityRepository["updatePlayerAccountPassword"]>) { return this.identity.updatePlayerAccountPassword(...args); }
   getPlayerSessionVersion(...args: Parameters<IdentityRepository["getPlayerSessionVersion"]>) { return this.identity.getPlayerSessionVersion(...args); }
