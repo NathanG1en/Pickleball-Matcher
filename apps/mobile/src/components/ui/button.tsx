@@ -118,8 +118,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
   label: {
+    fontFamily: "PlusJakartaSans_700Bold",
     fontSize: 16,
-    fontWeight: "700",
     letterSpacing: -0.2,
   },
   labelSm: {

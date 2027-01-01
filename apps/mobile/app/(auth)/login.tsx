@@ -5,7 +5,7 @@ import { Platform, StyleSheet, Text, View } from "react-native";
 
 import { ApiClientError } from "@relly/api-client";
 import { colors, spacing } from "@relly/design-tokens";
-import { Button, Card, Screen, TextField } from "@/components/ui";
+import { Button, Card, RellyMascot, RellyText, Screen, TextField } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
 export default function LoginScreen() {
@@ -62,8 +62,15 @@ export default function LoginScreen() {
   return (
     <Screen>
       <View style={styles.header}>
-        <Text style={styles.wordmark}>relly</Text>
-        <Text style={styles.subtitle}>Sign in to your courtside groups.</Text>
+        <View style={styles.brandRow}>
+          <RellyMascot pose="wave" size="sm" />
+          <RellyText variant="wordmark" style={styles.wordmark}>
+            relly
+          </RellyText>
+        </View>
+        <RellyText variant="body" style={styles.subtitle}>
+          Sign in to your courtside groups.
+        </RellyText>
       </View>
 
       <Card style={styles.card}>
@@ -115,10 +122,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     gap: spacing.xs,
   },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
   wordmark: {
-    fontSize: 40,
-    fontWeight: "800",
-    letterSpacing: -1.6,
+    fontSize: 42,
     color: colors.ink,
   },
   subtitle: {
