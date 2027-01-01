@@ -7,10 +7,11 @@ import { addDrillToPersonalPlanAction, removeDrillFromPersonalPlanAction } from 
 import type { ChallengeTemplateRecord, TrainingResultRecord } from "@/lib/domain/types";
 import { formatMetricDisplay, formatTargetDisplay } from "@/lib/domain/training-calculator";
 import { formatDrillSkillLevelLabel } from "@/lib/domain/drill-skill-levels";
-import { formatLastResultValue, type LastResultSummary } from "@/lib/domain/training-history";
+import type { LastResultSummary } from "@/lib/domain/training-history";
 import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { EditableTargetBenchmark } from "@/components/training/editable-target-benchmark";
-import { ChevronDownIcon, ExternalLinkIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ui/button";
+import { ExternalLinkIcon } from "@/components/ui/icons";
 import { PickleballMedal } from "@/components/training/pickleball-medal";
 
 export interface ChallengeCardProps {
@@ -61,8 +62,6 @@ export function ChallengeCard({
   onOpenPopout,
 }: ChallengeCardProps) {
   const router = useRouter();
-  const [instructionsOpen, setInstructionsOpen] = useState(false);
-  const [recentOpen, setRecentOpen] = useState(false);
   const currentPB = personalBest;
   const completed = isCompletedThisWeek;
   const [prevIsInPersonalPlan, setPrevIsInPersonalPlan] = useState(isInPersonalPlan);
@@ -98,8 +97,6 @@ export function ChallengeCard({
     onOpenPopout();
   };
 
-  const visibleRecent = recentResults.slice(0, 2);
-
   const renderEditableBenchmark = () => (
     <EditableTargetBenchmark
       challengeId={challenge.id}
@@ -117,14 +114,14 @@ export function ChallengeCard({
     <div
       data-testid={`challenge-card-${challenge.id}`}
       onClick={handleCardClick}
-      className={`bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 flex flex-col justify-between overflow-hidden max-w-full ${
+      className={`bg-surface border-2 border-black rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between overflow-hidden max-w-full ${
         onOpenPopout ? "cursor-pointer hover:bg-white transition-colors" : ""
       }`}
     >
       <div>
         {/* Top row: Challenge title on left + Add to Week always anchored top-right */}
-        <div className="flex items-start justify-between gap-3 mb-2">
-          <h3 className="min-w-0 flex-1 font-display text-2xl font-black uppercase tracking-tight text-black leading-tight">
+        <div className="flex items-start justify-between gap-2.5 mb-1.5">
+          <h3 className="min-w-0 flex-1 font-display text-lg sm:text-xl font-black uppercase tracking-tight text-black leading-tight">
             <Link
               href={`/training/drills/${challenge.id}${groupId ? `?group=${groupId}` : ""}`}
               className="hover:underline focus:underline"
@@ -143,7 +140,7 @@ export function ChallengeCard({
             {challenge.participantFormat === "group" ? (
               <span
                 data-testid={`badge-group-drill-${challenge.id}`}
-                className="px-3 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-600 border-2 border-neutral-300 select-none cursor-default whitespace-nowrap"
+                className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-neutral-100 text-neutral-600 border-2 border-neutral-300 select-none cursor-default whitespace-nowrap"
                 title="Group drills can only be added to group training plans"
               >
                 Group Drill
@@ -181,7 +178,7 @@ export function ChallengeCard({
                     }
                   });
                 }}
-                className={`px-3.5 py-1.5 rounded-full border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] select-none touch-manipulation transition-colors cursor-pointer whitespace-nowrap active:translate-x-[1px] active:translate-y-[1px] ${
+                className={`px-3 py-1 rounded-full border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] select-none touch-manipulation transition-colors cursor-pointer whitespace-nowrap active:translate-x-[1px] active:translate-y-[1px] ${
                   inPersonalPlan
                     ? "bg-white hover:bg-neutral-100 text-black"
                     : "bg-accent hover:bg-accent-hover text-black"
@@ -203,7 +200,7 @@ export function ChallengeCard({
             ) : (
               <Link
                 href="/player-login?returnTo=/training"
-                className="px-3.5 py-1.5 rounded-full border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors select-none touch-manipulation whitespace-nowrap"
+                className="px-3 py-1 rounded-full border-2 border-black bg-white hover:bg-neutral-100 text-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] transition-colors select-none touch-manipulation whitespace-nowrap"
                 title="Sign in to add this drill to your training week"
               >
                 + Add to Week
@@ -213,13 +210,13 @@ export function ChallengeCard({
         </div>
 
         {/* Labels row: category + level + practiced */}
-        <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 mb-2">
           {onCategorySelect ? (
             <button
               type="button"
               onClick={() => onCategorySelect(challenge.skillCategory)}
               aria-pressed={activeCategory === challenge.skillCategory}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block ${
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block ${
                 activeCategory === challenge.skillCategory
                   ? "bg-black text-accent hover:bg-neutral-800"
                   : "bg-white text-black hover:bg-neutral-100"
@@ -231,7 +228,7 @@ export function ChallengeCard({
           ) : (
             <Link
               href={filterHref}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block ${
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-colors border-2 border-black select-none cursor-pointer inline-block ${
                 activeCategory === challenge.skillCategory
                   ? "bg-black text-accent hover:bg-neutral-800"
                   : "bg-white text-black hover:bg-neutral-100"
@@ -244,25 +241,25 @@ export function ChallengeCard({
 
           <span
             data-testid={`drill-skill-level-${challenge.id}`}
-            className="px-2.5 py-1 rounded-full text-xs font-bold bg-white text-black border-2 border-black select-none tabular-nums"
+            className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-black border-2 border-black select-none tabular-nums"
           >
             {skillLevelLabel}
           </span>
 
           {completed && (
-            <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-accent text-black border-2 border-black">
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-accent text-black border-2 border-black">
               Practiced ✓
             </span>
           )}
         </div>
 
-        <p className="text-xs sm:text-sm text-neutral-600 leading-snug mb-3">
+        <p className="text-xs text-neutral-600 leading-snug line-clamp-2 mb-2.5">
           {challenge.description}
         </p>
 
         {(customGoalDescription || targetBenchmark != null) && (
-          <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-lime-100 border border-lime-600/40 text-xs text-lime-950 mb-3 font-bold">
-            <span className="text-xs font-bold bg-lime-300 px-1.5 py-0.5 rounded border border-lime-700 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-lime-100 border border-lime-600/40 text-xs text-lime-950 mb-2.5 font-bold">
+            <span className="text-[11px] font-bold bg-lime-300 px-1.5 py-0.5 rounded border border-lime-700 shrink-0">
               {targetBenchmark != null ? "Target" : "Goal"}
             </span>
             {currentUserId && !groupId && challenge.participantFormat !== "group" && !customGoalDescription ? (
@@ -279,17 +276,17 @@ export function ChallengeCard({
           </div>
         )}
 
-        {/* Personal best box */}
-        <div className="rounded-2xl border-2 border-black bg-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+        {/* Personal best row */}
+        <div className="rounded-xl border-2 border-black bg-white px-3 py-1.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <PickleballMedal
               rank={1}
-              size={24}
+              size={20}
               decorative
               className={`shrink-0 ${currentPB !== null && currentPB !== undefined ? "" : "grayscale opacity-40"}`}
             />
-            <span className="text-xs sm:text-sm font-medium text-neutral-600 shrink-0">Personal Best:</span>
-            <span className="font-display text-sm sm:text-base font-black uppercase text-black truncate">
+            <span className="text-xs font-medium text-neutral-600 shrink-0">PB:</span>
+            <span className="font-display text-sm font-black uppercase text-black truncate">
               {currentPB !== null && currentPB !== undefined
                 ? formatMetricDisplay({
                     trackingFormat: challenge.trackingFormat,
@@ -310,131 +307,42 @@ export function ChallengeCard({
                 {recentResults.length}
               </span>
             )}
-            <ExternalLinkIcon className="w-4 h-4 text-black" />
+            <ExternalLinkIcon className="w-3.5 h-3.5 text-black" />
           </Link>
-        </div>
-
-        {/* Recent Attempts */}
-        {visibleRecent.length > 0 && (
-          <div className="mt-3 pt-3 border-t-2 border-dashed border-black/15 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
-                Recent Attempts
-              </span>
-              <button
-                type="button"
-                onClick={() => setRecentOpen((prev) => !prev)}
-                className="text-xs font-bold text-black underline underline-offset-2 cursor-pointer"
-              >
-                {recentOpen ? "Hide" : "Show"}
-              </button>
-            </div>
-            {recentOpen && (
-              <div className="space-y-1.5">
-                {visibleRecent.map((r) => {
-                  const formatted = formatLastResultValue(challenge, {
-                    scorePrimary: r.scorePrimary,
-                    scoreSecondary: r.scoreSecondary ?? null,
-                    metricValue: r.metricValue,
-                  });
-                  const dateObj = r.recordedAt instanceof Date ? r.recordedAt : new Date(r.recordedAt);
-                  const dateStr = dateObj.toLocaleDateString("en-US", {
-                    month: "2-digit",
-                    day: "2-digit",
-                    year: "numeric",
-                  });
-                  const partner = (r.participants ?? []).find((p) => p.role === "partner");
-                  const partnerLabel = partner
-                    ? partner.playerUsername
-                      ? `@${partner.playerUsername}`
-                      : partner.playerName ?? "Partner"
-                    : challenge.participantFormat === "partner"
-                    ? "Solo or unrostered"
-                    : null;
-
-                  return (
-                    <div
-                      key={r.id}
-                      className="rounded-xl bg-neutral-100/90 px-3 py-2 flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-black truncate">
-                          {formatted}
-                          {partnerLabel && (
-                            <span className="font-medium text-neutral-500"> · {partnerLabel}</span>
-                          )}
-                        </div>
-                        {r.notes && (
-                          <p className="text-[11px] text-neutral-600 truncate mt-0.5">{r.notes}</p>
-                        )}
-                      </div>
-                      <span className="text-[11px] font-medium text-neutral-500 tabular-nums shrink-0">
-                        {dateStr}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* About this drill */}
-        <div className="mt-3 pt-2 border-t border-black/10">
-          <button
-            type="button"
-            aria-expanded={instructionsOpen}
-            onClick={() => setInstructionsOpen((prev) => !prev)}
-            className="w-full min-h-10 flex items-center justify-between gap-1.5 text-sm font-bold text-black hover:opacity-80 cursor-pointer touch-manipulation select-none"
-          >
-            <span>About this drill</span>
-            <ChevronDownIcon
-              className={`w-4 h-4 transition-transform ${instructionsOpen ? "rotate-180" : ""}`}
-            />
-          </button>
-          {instructionsOpen && (
-            <div className="mt-1 pb-1 text-xs text-neutral-700 space-y-2">
-              <p className="leading-relaxed">{challenge.instructions}</p>
-              {(targetBenchmark != null || challenge.defaultTargetGoal != null || (currentUserId && !groupId && challenge.participantFormat !== "group")) && (
-                <div>
-                  <span className="font-bold text-xs text-neutral-600 block mb-1">Target Benchmark</span>
-                  {currentUserId && !groupId && challenge.participantFormat !== "group" ? (
-                    renderEditableBenchmark()
-                  ) : (
-                    <p className="font-bold text-black">
-                      {formatTargetDisplay({
-                        trackingFormat: challenge.trackingFormat,
-                        target: (targetBenchmark ?? challenge.defaultTargetGoal)!,
-                        scoreUnit: challenge.scoreUnit,
-                      })}
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
 
       {(currentUserId || groupId) && (
-        <div className="mt-3">
-          <InlineResultLogger
-            challenge={challenge}
-            groupId={groupId}
-            planItemId={planItemId}
-            rosterPlayers={rosterPlayers}
-            currentUserId={currentUserId}
-            lastResult={lastResult}
-            personalBest={currentPB}
-            hideToggleButton={false}
-            triggerLabel="+ Log Attempt"
-            triggerVariant="volt"
-            onResultSaved={() => {
-              if (!groupId && challenge.participantFormat !== "group") {
-                setInPersonalPlan(true);
-              }
-            }}
-          />
+        <div className="mt-2.5">
+          {onOpenPopout ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={onOpenPopout}
+              className="w-full min-h-[40px] text-sm font-bold shadow-[2px_2px_0px_0px_#000] touch-manipulation"
+            >
+              + Log Attempt
+            </Button>
+          ) : (
+            <InlineResultLogger
+              challenge={challenge}
+              groupId={groupId}
+              planItemId={planItemId}
+              rosterPlayers={rosterPlayers}
+              currentUserId={currentUserId}
+              lastResult={lastResult}
+              personalBest={currentPB}
+              hideToggleButton={false}
+              triggerLabel="+ Log Attempt"
+              triggerVariant="volt"
+              onResultSaved={() => {
+                if (!groupId && challenge.participantFormat !== "group") {
+                  setInPersonalPlan(true);
+                }
+              }}
+            />
+          )}
         </div>
       )}
     </div>

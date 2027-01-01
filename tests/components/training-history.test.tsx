@@ -142,6 +142,7 @@ describe("DrillPreviewDrawer", () => {
     );
 
     expect(html).toContain("Drop Target");
+    expect(html).toContain('data-testid="bottom-sheet-footer"');
     expect(html).toContain('data-testid="drill-carousel-counter"');
     expect(html).toContain("1 of 2");
     expect(html).toContain('aria-label="Previous drill"');

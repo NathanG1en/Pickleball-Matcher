@@ -30,6 +30,7 @@ export interface BottomSheetProps {
   closeButtonTestId?: string;
   closeButtonAriaLabel?: string;
   desktopVariant?: "center" | "right";
+  footer?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }
@@ -43,6 +44,7 @@ export function BottomSheet({
   closeButtonTestId,
   closeButtonAriaLabel = "Close",
   desktopVariant = "center",
+  footer,
   children,
   className = "",
 }: BottomSheetProps) {
@@ -145,10 +147,25 @@ export function BottomSheet({
         </Sheet.Header>
 
         <Sheet.Content unstyled>
-          <div className="px-5 pt-1 md:pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-6 md:pb-6 space-y-4">
+          <div
+            className={`px-5 pt-1 md:pt-5 md:px-6 space-y-4 ${
+              footer
+                ? "pb-4 md:pb-4"
+                : "pb-[calc(2rem+env(safe-area-inset-bottom))] md:pb-6"
+            }`}
+          >
             {children}
           </div>
         </Sheet.Content>
+
+        {footer && (
+          <div
+            data-testid="bottom-sheet-footer"
+            className="shrink-0 border-t-2 border-black/10 bg-surface px-5 pt-2.5 pb-[calc(1rem+env(safe-area-inset-bottom))] md:px-6 md:py-3"
+          >
+            {footer}
+          </div>
+        )}
       </Sheet.Container>
 
       <Sheet.Backdrop

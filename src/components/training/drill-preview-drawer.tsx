@@ -181,8 +181,47 @@ export function DrillPreviewDrawer({
       ariaLabel={`${activeChallenge.title} score entry and history`}
       dataTestId="drill-preview-drawer"
       closeButtonAriaLabel="Close drill drawer"
+      footer={
+        hasMultipleDrills ? (
+          <div
+            className="flex items-center justify-center gap-3"
+            role="group"
+            aria-label="Switch drill"
+          >
+            <Button
+              type="button"
+              variant="icon"
+              size="sm"
+              onClick={() => scrollToDrill(safeIndex - 1)}
+              disabled={safeIndex <= 0}
+              aria-label="Previous drill"
+              className="min-w-[36px] px-2 touch-manipulation"
+            >
+              <ChevronLeftIcon className="h-4 w-4" />
+            </Button>
+            <span
+              data-testid="drill-carousel-counter"
+              aria-live="polite"
+              className="min-w-[4.5rem] text-center font-mono text-xs font-bold tabular-nums text-neutral-600"
+            >
+              {safeIndex + 1} of {normalizedDrills.length}
+            </span>
+            <Button
+              type="button"
+              variant="icon"
+              size="sm"
+              onClick={() => scrollToDrill(safeIndex + 1)}
+              disabled={safeIndex >= normalizedDrills.length - 1}
+              aria-label="Next drill"
+              className="min-w-[36px] px-2 touch-manipulation"
+            >
+              <ChevronRightIcon className="h-4 w-4" />
+            </Button>
+          </div>
+        ) : undefined
+      }
     >
-      <div className="space-y-3">
+      <div>
         {/* Continuous horizontal scroll-snap carousel (works with trackpad, mouse, and touch) */}
         <div
           ref={carouselRef}
@@ -419,45 +458,6 @@ export function DrillPreviewDrawer({
             );
           })}
         </div>
-
-        {/* Bottom Drill Counter & Stepper (stationary) */}
-        {hasMultipleDrills && (
-          <div
-            className="flex items-center justify-center gap-3 pt-1"
-            role="group"
-            aria-label="Switch drill"
-          >
-            <Button
-              type="button"
-              variant="icon"
-              size="sm"
-              onClick={() => scrollToDrill(safeIndex - 1)}
-              disabled={safeIndex <= 0}
-              aria-label="Previous drill"
-              className="min-w-[36px] px-2 touch-manipulation"
-            >
-              <ChevronLeftIcon className="h-4 w-4" />
-            </Button>
-            <span
-              data-testid="drill-carousel-counter"
-              aria-live="polite"
-              className="min-w-[4.5rem] text-center font-mono text-xs font-bold tabular-nums text-neutral-600"
-            >
-              {safeIndex + 1} of {normalizedDrills.length}
-            </span>
-            <Button
-              type="button"
-              variant="icon"
-              size="sm"
-              onClick={() => scrollToDrill(safeIndex + 1)}
-              disabled={safeIndex >= normalizedDrills.length - 1}
-              aria-label="Next drill"
-              className="min-w-[36px] px-2 touch-manipulation"
-            >
-              <ChevronRightIcon className="h-4 w-4" />
-            </Button>
-          </div>
-        )}
       </div>
     </BottomSheet>
   );
