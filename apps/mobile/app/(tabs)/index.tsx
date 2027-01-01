@@ -1,0 +1,165 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { Button, Card, TextField } from "@/components/ui";
+import { useAuth } from "@/lib/auth-context";
+
+export default function GroupsHomeScreen() {
+  const { api } = useAuth();
+  const queryClient = useQueryClient();
+  const [showCreate, setShowCreate] = useState(false);
+  const [groupName, setGroupName] = useState("");
+
+  const groupsQuery = useQuery({
+    queryKey: ["groups"],
+    queryFn: () => api.groups.list(),
+  });
+
+  const createGroup = useMutation({
+    mutationFn: (name: string) => api.groups.create({ name }),
+    onSuccess: () => {
+      setGroupName("");
+      setShowCreate(false);
+      void queryClient.invalidateQueries({ queryKey: ["groups"] });
+    },
+  });
+
+  const groups = groupsQuery.data?.groups ?? [];
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={groupsQuery.isRefetching}
+            onRefresh={() => void groupsQuery.refetch()}
+          />
+        }
+      >
+        <View style={styles.headerRow}>
+          <Text style={styles.wordmark}>relly</Text>
+          <Button
+            label={showCreate ? "Cancel" : "New Group"}
+            variant={showCreate ? "secondary" : "primary"}
+            size="sm"
+            onPress={() => setShowCreate((v) => !v)}
+          />
+        </View>
+
+        {showCreate ? (
+          <Card style={styles.createCard}>
+            <TextField
+              label="Group name"
+              value={groupName}
+              onChangeText={setGroupName}
+              placeholder="Tuesday Night Courts"
+            />
+            <Button
+              label="Create Group"
+              loading={createGroup.isPending}
+              disabled={!groupName.trim()}
+              onPress={() => createGroup.mutate(groupName.trim())}
+            />
+          </Card>
+        ) : null}
+
+        {groups.length === 0 && !groupsQuery.isLoading ? (
+          <Card>
+            <Text style={styles.emptyTitle}>No groups yet</Text>
+            <Text style={styles.emptyBody}>Create your first group to start running rounds.</Text>
+          </Card>
+        ) : null}
+
+        {groups.map((group) => (
+          <Card key={group.id} style={styles.groupCard}>
+            <View style={styles.groupHeader}>
+              <Text style={styles.groupName}>{group.name}</Text>
+              {group.activeSession ? (
+                <View style={styles.livePill}>
+                  <Text style={styles.liveText}>LIVE</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={styles.meta}>
+              {group.playerCount} {group.playerCount === 1 ? "player" : "players"}
+              {group.isHost ? " · Host" : ""}
+            </Text>
+          </Card>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+    backgroundColor: colors.canvas,
+  },
+  content: {
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  wordmark: {
+    fontSize: 32,
+    fontWeight: "800",
+    letterSpacing: -1.3,
+    color: colors.ink,
+  },
+  createCard: {
+    gap: spacing.md,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: colors.ink,
+  },
+  emptyBody: {
+    marginTop: spacing.xs,
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.mutedStrong,
+  },
+  groupCard: {
+    gap: spacing.xs,
+  },
+  groupHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  groupName: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: colors.ink,
+    flex: 1,
+  },
+  livePill: {
+    backgroundColor: colors.accent,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    borderRadius: radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+  },
+  liveText: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: colors.ink,
+  },
+  meta: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.mutedStrong,
+  },
+});
