@@ -12,7 +12,6 @@ import TrainingLoading from "@/app/training/(hub)/loading";
 import DrillDetailLoading from "@/app/training/drills/[challengeId]/loading";
 import NewTrainingPlanLoading from "@/app/training/plan/new/loading";
 import GroupDashboardLoading from "@/app/g/[groupId]/(dashboard)/loading";
-import GroupPlayersLoading from "@/app/g/[groupId]/players/loading";
 import SessionLoading from "@/app/g/[groupId]/sessions/[sessionId]/loading";
 import NewSessionLoading from "@/app/g/[groupId]/sessions/new/loading";
 import TournamentDetailLoading from "@/app/g/[groupId]/tournaments/[tournamentId]/loading";
@@ -36,7 +35,6 @@ const ROUTE_LOADING_COMPONENTS = [
   ["/training/drills/[challengeId]", DrillDetailLoading],
   ["/training/plan/new", NewTrainingPlanLoading],
   ["/g/[groupId]", GroupDashboardLoading],
-  ["/g/[groupId]/players", GroupPlayersLoading],
   ["/g/[groupId]/sessions/[sessionId]", SessionLoading],
   ["/g/[groupId]/sessions/new", NewSessionLoading],
   ["/g/[groupId]/tournaments/[tournamentId]", TournamentDetailLoading],

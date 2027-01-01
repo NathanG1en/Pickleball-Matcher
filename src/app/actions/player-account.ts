@@ -425,7 +425,6 @@ export async function joinGroupViaInviteAction(input: unknown): Promise<PlayerAc
     await getPlayerAccountService().joinGroupViaInvite(await requirePlayer(), values.groupId);
     revalidatePath(`/g/${values.groupId}`);
     revalidatePath(`/g/${values.groupId}/join`);
-    revalidatePath(`/g/${values.groupId}/players`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true, data: { groupId: values.groupId } };

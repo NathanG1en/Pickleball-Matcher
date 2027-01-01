@@ -57,7 +57,7 @@ describe("Contextual per-page onboarding tips & layout", () => {
     expect(resolveOnboardingPageKey("/players/groups", "")).toBe("groups");
     expect(resolveOnboardingPageKey("/players/groups", "?q=tuesday")).toBeNull();
     expect(resolveOnboardingPageKey("/g/grp_123")).toBe("group-dashboard");
-    expect(resolveOnboardingPageKey("/g/grp_123/players")).toBeNull();
+    expect(resolveOnboardingPageKey("/g/grp_123/join")).toBeNull();
     expect(resolveOnboardingPageKey("/setup")).toBe("create-group");
     expect(resolveOnboardingPageKey("/g/grp_123/sessions/new")).toBe("session-new");
     expect(resolveOnboardingPageKey("/g/grp_123/sessions/ses_456")).toBe("session-live");

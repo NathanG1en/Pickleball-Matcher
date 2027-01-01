@@ -47,7 +47,7 @@ Requires a signed-in player account. The creator becomes the host and is added t
   - When a normal session is active, the clickable **Active Session** banner renders in soft lime (`bg-[#ECFF96]`) with a `2px` black border and `3px` offset shadow: a single horizontal header row with a pulsing green live dot, bold black `LIVE SESSION` title (or custom session name) with inline round tag (`· RN` once a round is underway), and a solid black `View →` CTA on the right (plus a compact white stop-icon button with confirmation dialog for hosts and organizers; no date or bottom button bar). When a round is in progress, a subtle `1px` divider reveals compact single-line court rows (`Court N:` with a black/lime `You're here` tag on the viewer's court, a crisp white highlight and `· Serves` indicator on the team serving first for pending matches matching the live session view, and plain bold black tabular scores when completed). Clicking anywhere on the banner navigates to the session.
   - When an **Open Play** session is active, the clickable status banner renders in the same soft lime (`bg-[#ECFF96]`) container with a `2px` black border and `3px` offset shadow: a pulsing green live dot and bold black `OPEN PLAY` title (or custom session name when renamed; no pill wrapper or date) on the left and a solid black `View →` CTA on the right (plus a compact white stop-icon button with confirmation dialog for hosts and organizers; no bottom button bar). Once at least one game has been completed, a subtle `1px` divider reveals a single compact `Last:` matchup line with graceful wrapping and a plain bold black tabular score (`11–9`) on the right. Clicking anywhere on the banner navigates to the session.
   - When no session is active and the viewer is an organizer, a single full-width bright lime-green button (**Start New Session** with a circular play icon) sits directly below the header card. Tapping it opens a slide-up bottom sheet on mobile (or centered modal on desktop) offering session format choices:
-    - **Predetermined Matchmaking:** auto-paired rounds with fair sit-outs.
+    - **Predetermined Matchmaking:** auto-paired rounds with fair sit-outs (**Start Matchmaking →**).
     - **Open Play:** pick your own teams and log games, with an optional **Session Date** picker (defaulting to today, max today) to backdate the session before tapping **Start Open Play →** to create and open the Open Play manager page directly.
   - When a recent completed session exists, a subtle footer strip inside the header card (`Last session · [Date]` / `See summary →`) opens the **Session Summary** bottom sheet on mobile (or centered modal on desktop) showing Players, Games, Court Time, Top Duo, Closest Matches, and a link to the full session page.
   - When no session is active and the viewer is not an organizer:
@@ -85,21 +85,9 @@ This is the page the share/invite link opens.
   - **Sign in / Create account:** after signing in or creating an account, the player comes back to this page to join the group.
 - Unexpected failures show a general "try again" message; the technical details go to the server logs.
 
-## Group Roster — `/g/[groupId]/players`
+## Roster privacy & Player Account Preview
 
-Displays the regular players and skill ratings for the group.
-
-- **Header:** a 44px **← Back to Group** button, the group title ("[Group] Roster", which wraps on narrow phones instead of overflowing), and a role-appropriate description.
-- **Organizer controls:**
-  - When viewed by an organizer, the shared **Add Player or Guest** sheet (also used by Open Play check-ins) allows searching registered accounts by name or `@username` to add them to the roster; added players switch to a dimmed **✓ Added** state while the sheet stays open, alongside an **Import Players** button opening the bulk import sheet (**Paste List**, **From Group**, and **CSV File**).
-  - Initial player addition form for creating local guest players with custom or preset skill ratings.
-  - Pin controls to pin important regular players to the top of the roster list (saved per group so pins persist across the group roster and session attendance screens).
-  - Delete action to remove a player from the roster (with confirmation modal).
-- **Roster list controls:**
-  - **Search:** Search players by name or `@username`.
-  - **Filter:** Filter by pinned players, account members, or guests, as well as by gender (Male/Female).
-  - **Sort:** Sort by Name (A–Z / Z–A), Rating (High–Low / Low–High), or Games Played (Most–Least / Least–Most).
-- **Privacy and details visibility (Dashboard Roster & Dedicated Roster):**
+- **Privacy and details visibility:**
   - Unlinked guest players show their rating, gender, and games played.
   - For account players:
     - Players viewing their own entry on the roster can always see their own rating, gender, and games played.
