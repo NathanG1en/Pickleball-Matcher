@@ -1028,6 +1028,8 @@ export function PersonalTrainingPlanCard({
         lastResults={lastResults}
         rosterPlayers={rosterPlayers}
         currentUserId={currentAccountId ?? (isSignedIn ? "signed-in" : null)}
+        year={planYear}
+        weekNumber={planWeekNumber}
         onResultSaved={(challengeId, metricValue, isPersonalBest, details) =>
           handleLocalResultSaved(
             challengeId,

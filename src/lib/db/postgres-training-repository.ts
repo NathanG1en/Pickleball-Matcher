@@ -191,6 +191,13 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
     });
   }
 
+  async getTrainingResult(resultId: string): Promise<TrainingResultRecord | null> {
+    const rows = await this.query<TrainingResultRow[]>`
+      select * from training_results where id = ${resultId}
+    `;
+    return rows[0] ? mapTrainingResult(rows[0]) : null;
+  }
+
   async listTrainingResultsForChallenge(
     challengeId: string,
     options?: { accountId?: string; playerId?: string; groupId?: string; limit?: number },
@@ -648,6 +655,7 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
       where id = ${participantId}
         and account_id = ${accountId}
         and role = 'partner'
+        and status = 'pending'
       returning id
     `;
     return rows.length > 0;

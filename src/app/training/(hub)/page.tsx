@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { BackButton } from "@/components/ui/back-button";
 import { buttonVariants } from "@/components/ui/button";
 import { MobileScrollHeader } from "@/components/ui/mobile-scroll-header";
@@ -45,30 +46,48 @@ export default async function TrainingHubPage({
   const accountId = await getActivePlayerAccountId();
   const { year: currentYear, weekNumber: currentWeekNumber } = getWeekNumberFromDate();
 
-  const targetYear = queryYear ? parseInt(queryYear, 10) : currentYear;
-  const targetWeekNumber = queryWeek ? parseInt(queryWeek, 10) : currentWeekNumber;
+  const parsedYear = queryYear ? Number(queryYear) : NaN;
+  const parsedWeek = queryWeek ? Number(queryWeek) : NaN;
+  const targetYear =
+    Number.isInteger(parsedYear) && parsedYear >= 2020 && parsedYear <= 2100
+      ? parsedYear
+      : currentYear;
+  const targetWeekNumber =
+    Number.isInteger(parsedWeek) && parsedWeek >= 1 && parsedWeek <= 53
+      ? parsedWeek
+      : currentWeekNumber;
   const isViewingPastPlan =
     Boolean(queryYear || queryWeek) &&
     (targetYear < currentYear || (targetYear === currentYear && targetWeekNumber < currentWeekNumber));
 
   let group: GroupRecord | null = null;
   let isGroupOrganizer = false;
+  let isPartOfSelectedGroup = false;
   let selectedGroupPlan: {
     readonly plan: GroupTrainingPlanRecord;
     readonly items: readonly GroupTrainingPlanItemRecord[];
   } | null = null;
 
   if (selectedGroupId) {
-    const [fetchedGroup, fetchedPlan] = await Promise.all([
-      repo.getGroup(selectedGroupId),
-      repo.getWeeklyTrainingPlan(selectedGroupId, currentYear, currentWeekNumber),
-    ]);
-    group = fetchedGroup;
-    selectedGroupPlan = fetchedPlan;
-    if (accountId && group) {
-      const access = await getGroupAccess(selectedGroupId, { group, accountId });
-      isGroupOrganizer = (await can(access, "organize")).allowed;
+    const fetchedGroup = await repo.getGroup(selectedGroupId);
+    if (!fetchedGroup) {
+      redirect("/training");
     }
+    group = fetchedGroup;
+
+    const access = await getGroupAccess(selectedGroupId, { group, accountId });
+    isGroupOrganizer = (await can(access, "organize")).allowed;
+    const isGroupMember = await access.isMember();
+    isPartOfSelectedGroup = isGroupOrganizer || isGroupMember;
+
+    if (!isPartOfSelectedGroup && !group.isPublic) {
+      if (!accountId) {
+        redirect(`/player-login?next=${encodeURIComponent(`/training?group=${selectedGroupId}`)}`);
+      }
+      redirect("/training");
+    }
+
+    selectedGroupPlan = await repo.getWeeklyTrainingPlan(selectedGroupId, currentYear, currentWeekNumber);
   }
 
   const [challenges, accountGroups] = await Promise.all([
@@ -209,7 +228,7 @@ export default async function TrainingHubPage({
       : [];
 
   let rosterPlayers: { id: string; name: string; username?: string | null }[] = [];
-  if (selectedGroupId) {
+  if (selectedGroupId && isPartOfSelectedGroup) {
     const players = await repo.listPlayers(selectedGroupId, { includeInactive: false });
     rosterPlayers = players
       .filter((p) => !(accountId && p.accountId === accountId) && !(guestPlayerId && p.id === guestPlayerId))
@@ -317,7 +336,9 @@ export default async function TrainingHubPage({
   const headerFallbackChallenges = selectedGroupId
     ? targetChallenges
     : challenges.filter((c) => c.participantFormat !== "group");
-  const canRecordFromHeader = Boolean(accountId || guestPlayerId);
+  const canRecordFromHeader = selectedGroupId
+    ? isPartOfSelectedGroup
+    : Boolean(accountId || guestPlayerId);
 
   return (
     <main className="min-h-dvh p-4 pt-8 sm:p-6 sm:pt-8 md:pt-6 lg:p-8 w-full max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-5 text-black pb-28 sm:pb-24 md:pb-12">

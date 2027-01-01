@@ -8,7 +8,7 @@ import {
   getTrainingService,
   requireOrganizer,
 } from "@/app/actions/action-context";
-import { guardAction, runAction, type ActionResult } from "@/app/actions/action-result";
+import { runAction, type ActionResult } from "@/app/actions/action-result";
 import type { TrainingResultRecord } from "@/lib/domain/types";
 import type { TrainingActor, WeekOverride } from "@/lib/domain/training-service";
 import {
@@ -17,6 +17,11 @@ import {
   recordTrainingResultSchema,
   updateTrainingResultSchema,
   respondPartnerTrainingRequestSchema,
+  deleteTrainingResultSchema,
+  mutatePersonalPlanDrillSchema,
+  updatePersonalPlanItemBenchmarkSchema,
+  weekOverrideSchema,
+  addDrillToGroupPlanSchema,
 } from "@/lib/validation/training";
 
 // The rules live in lib/domain/training-service.ts (#288); these actions parse input, identify
@@ -119,11 +124,11 @@ export async function deleteTrainingResultAction(input: {
   readonly challengeId: string;
   readonly groupId?: string | null;
 }): Promise<ActionResult<{ personalBest: number | null }>> {
-  return guardAction({ fallback: "Unable to undo this attempt." }, async () => {
-    const { resultId, challengeId, groupId } = input ?? {};
-    if (typeof resultId !== "string" || !resultId || typeof challengeId !== "string" || !challengeId) {
-      return { ok: false, error: "Invalid result." };
-    }
+  return runAction(input, {
+    schema: deleteTrainingResultSchema,
+    invalid: { firstIssue: "Invalid result." },
+    fallback: "Unable to undo this attempt.",
+  }, async ({ resultId, challengeId, groupId }) => {
     const personalBest = await getTrainingService().deleteResult(await trainingActor(groupId), resultId, challengeId);
     revalidateAttempt(challengeId, groupId, false);
     return { ok: true, data: { personalBest } };
@@ -165,8 +170,12 @@ export async function addDrillToPersonalPlanAction(
   challengeId: string,
   weekOverride?: WeekOverride,
 ): Promise<ActionResult<{ planId: string; alreadyPresent: boolean }>> {
-  return guardAction({ fallback: "Unable to add this drill to your training week." }, async () => {
-    const result = await getTrainingService().addDrillToPersonalPlan(await getActivePlayerAccountId(), challengeId, weekOverride);
+  return runAction({ challengeId, weekOverride }, {
+    schema: mutatePersonalPlanDrillSchema,
+    invalid: { firstIssue: "Invalid drill parameters." },
+    fallback: "Unable to add this drill to your training week.",
+  }, async (data) => {
+    const result = await getTrainingService().addDrillToPersonalPlan(await getActivePlayerAccountId(), data.challengeId, data.weekOverride);
     if (!result.alreadyPresent) revalidatePath("/training");
     return { ok: true, data: result };
   });
@@ -176,8 +185,12 @@ export async function removeDrillFromPersonalPlanAction(
   challengeId: string,
   weekOverride?: WeekOverride,
 ): Promise<ActionResult<{ planId: string; removed: boolean }>> {
-  return guardAction({ fallback: "Unable to remove this drill from your training week." }, async () => {
-    const result = await getTrainingService().removeDrillFromPersonalPlan(await getActivePlayerAccountId(), challengeId, weekOverride);
+  return runAction({ challengeId, weekOverride }, {
+    schema: mutatePersonalPlanDrillSchema,
+    invalid: { firstIssue: "Invalid drill parameters." },
+    fallback: "Unable to remove this drill from your training week.",
+  }, async (data) => {
+    const result = await getTrainingService().removeDrillFromPersonalPlan(await getActivePlayerAccountId(), data.challengeId, data.weekOverride);
     if (result.removed) revalidatePath("/training");
     return { ok: true, data: result };
   });
@@ -189,9 +202,13 @@ export async function updatePersonalPlanItemBenchmarkAction(input: {
   readonly year?: number;
   readonly weekNumber?: number;
 }): Promise<ActionResult<{ planId: string }>> {
-  return guardAction({ fallback: "Unable to update this drill target." }, async () => {
+  return runAction(input, {
+    schema: updatePersonalPlanItemBenchmarkSchema,
+    invalid: { firstIssue: "Invalid drill target." },
+    fallback: "Unable to update this drill target.",
+  }, async (data) => {
     const accountId = await getActivePlayerAccountId();
-    const planId = await getTrainingService().setPersonalPlanBenchmark(accountId, input ?? { challengeId: "", targetBenchmark: null });
+    const planId = await getTrainingService().setPersonalPlanBenchmark(accountId, data);
     revalidatePath("/training");
     return { ok: true, data: { planId } };
   });
@@ -200,10 +217,14 @@ export async function updatePersonalPlanItemBenchmarkAction(input: {
 export async function copyPreviousPersonalWeekAction(
   weekOverride?: WeekOverride,
 ): Promise<ActionResult<{ planId: string; copiedCount: number }>> {
-  return guardAction({ fallback: "Unable to copy your previous training week." }, async () => {
+  return runAction(weekOverride, {
+    schema: weekOverrideSchema,
+    invalid: { firstIssue: "Invalid training week." },
+    fallback: "Unable to copy your previous training week.",
+  }, async (data) => {
     const result = await getTrainingService().copyPreviousPersonalWeek(
       await getActivePlayerAccountId(),
-      weekOverride,
+      data,
     );
     if (result.copiedCount > 0) revalidatePath("/training");
     return { ok: true, data: result };
@@ -214,12 +235,16 @@ export async function addDrillToGroupPlanAction(
   groupId: string,
   challengeId: string,
 ): Promise<ActionResult<{ planId: string; alreadyPresent: boolean }>> {
-  return guardAction({ fallback: "Unable to add this drill to the group plan." }, async () => {
-    if (!(await organizes(groupId))) {
+  return runAction({ groupId, challengeId }, {
+    schema: addDrillToGroupPlanSchema,
+    invalid: { firstIssue: "Invalid group plan parameters." },
+    fallback: "Unable to add this drill to the group plan.",
+  }, async (data) => {
+    if (!(await organizes(data.groupId))) {
       return { ok: false, error: "You must be an organizer of this group to edit training plans." };
     }
-    const result = await getTrainingService().addDrillToGroupPlan(await getActivePlayerAccountId(), groupId, challengeId);
-    if (!result.alreadyPresent) revalidateGroupPlan(groupId);
+    const result = await getTrainingService().addDrillToGroupPlan(await getActivePlayerAccountId(), data.groupId, data.challengeId);
+    if (!result.alreadyPresent) revalidateGroupPlan(data.groupId);
     return { ok: true, data: result };
   });
 }

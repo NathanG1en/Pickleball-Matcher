@@ -312,6 +312,7 @@ export function TrainingCalendar({
             {...inspectorSharedProps}
             selectId="full-calendar-log-drill-select"
             testId="full-calendar-day-inspector"
+            inlineLogger={true}
           />
         }
       />

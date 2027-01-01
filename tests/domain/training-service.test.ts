@@ -191,4 +191,58 @@ describe("TrainingService", () => {
       "You must be signed in to copy a training week.",
     );
   });
+
+  it("refuses non-members from recording group results or spamming partners in another group", async () => {
+    const outsider = { accountId: "acc-outsider", guestPlayerId: null };
+    await expect(
+      service.recordResult(outsider, recordInput("pair", { groupId: "g1", participantPlayerIds: ["p2"] })),
+    ).rejects.toMatchObject({
+      code: "NOT_ALLOWED",
+      message: "You must be a member of this group to record group training results.",
+    });
+    expect(repository.state.trainingResults).toHaveLength(0);
+    expect(repository.state.trainingParticipants).toHaveLength(0);
+  });
+
+  it("refuses group-scoped drills for non-members and ignores invalid planItemId", async () => {
+    repository.state.challengeTemplates.push(
+      challenge("group-only", "group", { scope: "group", groupId: "g1" }),
+    );
+    const outsider = { accountId: "acc-outsider", guestPlayerId: null };
+    await expect(service.recordResult(outsider, recordInput("group-only"))).rejects.toMatchObject({
+      code: "NOT_ALLOWED",
+    });
+
+    await service.recordResult(signedIn, recordInput("pair", { groupId: "g1", planItemId: "forged-item" }));
+    expect(repository.state.trainingResults[0]?.planItemId).toBeNull();
+  });
+
+  it("refuses updateResult when challengeId does not match the stored attempt", async () => {
+    const recorded = await service.recordResult(signedIn, recordInput("solo", { scorePrimary: 20 }));
+    await expect(
+      service.updateResult(signedIn, {
+        resultId: recorded.resultId,
+        challengeId: "pair",
+        scorePrimary: 99,
+      }),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message: "Couldn't update this attempt. It may have been removed.",
+    });
+    expect(repository.state.trainingResults[0]?.scorePrimary).toBe(20);
+  });
+
+  it("only allows responding to pending partner training requests once", async () => {
+    await service.recordResult(signedIn, recordInput("pair", { groupId: "g1", participantPlayerIds: ["p2"] }));
+    const partnerRow = repository.state.trainingParticipants.find((p) => p.role === "partner");
+    expect(partnerRow).toBeDefined();
+
+    await service.respondToPartnerRequest("acc-2", partnerRow!.id, "accepted");
+    await expect(
+      service.respondToPartnerRequest("acc-2", partnerRow!.id, "rejected"),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message: "Training request not found or already handled.",
+    });
+  });
 });

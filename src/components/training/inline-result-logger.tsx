@@ -457,6 +457,7 @@ export function InlineResultLogger({
                     <div className="flex items-center">
                       <button
                         type="button"
+                        aria-label="Decrease shots in"
                         onClick={() => setScorePrimary((p) => Math.max(0, p - 1))}
                         className="w-10 sm:w-11 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
                       >
@@ -475,6 +476,7 @@ export function InlineResultLogger({
                       />
                       <button
                         type="button"
+                        aria-label="Increase shots in"
                         onClick={() => setScorePrimary((p) => Math.min(scoreSecondary, p + 1))}
                         className="w-10 sm:w-11 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
                       >
@@ -490,6 +492,7 @@ export function InlineResultLogger({
                     <div className="flex items-center">
                       <button
                         type="button"
+                        aria-label="Decrease total attempts"
                         onClick={() => setScoreSecondary((s) => Math.max(1, s - 5))}
                         className="w-10 sm:w-11 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
                       >
@@ -507,6 +510,7 @@ export function InlineResultLogger({
                       />
                       <button
                         type="button"
+                        aria-label="Increase total attempts"
                         onClick={() => setScoreSecondary((s) => s + 5)}
                         className="w-10 sm:w-11 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-base border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
                       >
@@ -627,6 +631,7 @@ export function InlineResultLogger({
                       <div className="flex items-center">
                         <button
                           type="button"
+                          aria-label={`Decrease ${formatMetricInputLabel(challenge)}`}
                           onClick={() => setScorePrimary((p) => Math.max(isTimed ? 1 : 0, p - 1))}
                           className="w-12 sm:w-14 h-11 rounded-l-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-r-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
                         >
@@ -645,6 +650,7 @@ export function InlineResultLogger({
                         />
                         <button
                           type="button"
+                          aria-label={`Increase ${formatMetricInputLabel(challenge)}`}
                           onClick={() => setScorePrimary((p) => p + 1)}
                           className="w-12 sm:w-14 h-11 rounded-r-xl bg-neutral-200 active:bg-neutral-300 font-black text-lg border-2 border-l-0 border-black flex items-center justify-center cursor-pointer touch-manipulation select-none shrink-0"
                         >
@@ -774,11 +780,12 @@ export function InlineResultLogger({
               <div>
                 <input
                   type="text"
+                  aria-label="Optional notes"
                   placeholder="Optional notes (e.g. crosscourt wind)"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   maxLength={200}
-                  className="w-full h-11 px-3 text-base sm:text-xs rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
+                  className="w-full h-11 px-3 text-base rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
                 />
               </div>
             </>

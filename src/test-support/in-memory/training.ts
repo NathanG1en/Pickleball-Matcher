@@ -99,6 +99,11 @@ export class InMemoryTrainingRepository extends InMemoryArea implements Training
     this.repository.writeCount += 1;
   }
 
+  async getTrainingResult(resultId: string): Promise<TrainingResultRecord | null> {
+    const found = this.state.trainingResults.find((r) => r.id === resultId);
+    return found ? structuredClone(found) : null;
+  }
+
   async listTrainingResultsForChallenge(
     challengeId: string,
     options?: { accountId?: string; playerId?: string; groupId?: string; limit?: number },
@@ -443,7 +448,11 @@ export class InMemoryTrainingRepository extends InMemoryArea implements Training
     decision: "accepted" | "rejected",
   ): Promise<boolean> {
     const idx = this.state.trainingParticipants.findIndex(
-      (p) => p.id === participantId && p.accountId === accountId && p.role === "partner",
+      (p) =>
+        p.id === participantId &&
+        p.accountId === accountId &&
+        p.role === "partner" &&
+        (p.status ?? "accepted") === "pending",
     );
     if (idx === -1) return false;
     this.state.trainingParticipants[idx] = {

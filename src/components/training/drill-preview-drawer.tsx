@@ -45,6 +45,8 @@ export interface DrillPreviewDrawerProps {
   readonly targetBenchmark?: number | null;
   readonly customGoalDescription?: string | null;
   readonly groupId?: string | null;
+  readonly year?: number;
+  readonly weekNumber?: number;
   readonly initialTab?: "log" | "history";
   readonly onResultSaved?: (
     challengeId: string,
@@ -85,6 +87,8 @@ export function DrillPreviewDrawer({
   targetBenchmark: singleTargetBenchmark = null,
   customGoalDescription: singleCustomGoalDescription = null,
   groupId = null,
+  year,
+  weekNumber,
   initialTab = "log",
   onResultSaved,
   onResultUndone,
@@ -245,11 +249,11 @@ export function DrillPreviewDrawer({
             <Button
               type="button"
               variant="icon"
-              size="sm"
+              size="icon"
               onClick={() => scrollToDrill(safeIndex - 1)}
               disabled={safeIndex <= 0}
               aria-label="Previous drill"
-              className="min-w-[36px] px-2 touch-manipulation"
+              className="touch-manipulation"
             >
               <ChevronLeftIcon className="h-4 w-4" />
             </Button>
@@ -263,11 +267,11 @@ export function DrillPreviewDrawer({
             <Button
               type="button"
               variant="icon"
-              size="sm"
+              size="icon"
               onClick={() => scrollToDrill(safeIndex + 1)}
               disabled={safeIndex >= normalizedDrills.length - 1}
               aria-label="Next drill"
-              className="min-w-[36px] px-2 touch-manipulation"
+              className="touch-manipulation"
             >
               <ChevronRightIcon className="h-4 w-4" />
             </Button>
@@ -286,7 +290,8 @@ export function DrillPreviewDrawer({
               : ""
           }`}
         >
-          {normalizedDrills.map((entry) => {
+          {normalizedDrills.map((entry, slideIdx) => {
+            const isActiveSlide = slideIdx === safeIndex;
             const challenge = entry.challenge;
             const personalBest =
               drills && drills.length > 0
@@ -332,6 +337,8 @@ export function DrillPreviewDrawer({
             return (
               <div
                 key={challenge.id}
+                aria-hidden={!isActiveSlide || undefined}
+                inert={!isActiveSlide ? true : undefined}
                 className="w-full shrink-0 snap-start snap-always space-y-4 pb-1 pr-1"
               >
                 {/* Header */}
@@ -353,6 +360,8 @@ export function DrillPreviewDrawer({
                         targetBenchmark={entry.targetBenchmark}
                         defaultTargetGoal={challenge.defaultTargetGoal}
                         canEdit={true}
+                        year={year}
+                        weekNumber={weekNumber}
                       />
                     ) : targetText ? (
                       <p className="text-xs sm:text-sm font-bold text-neutral-600">{targetText}</p>
@@ -549,7 +558,7 @@ export function DrillPreviewDrawer({
                         <Link
                           href={historyHref}
                           onClick={onClose}
-                          className="inline-flex items-center justify-center w-full min-h-[50px] py-3 px-4 rounded-2xl bg-accent hover:bg-accent-hover text-black border-2 border-black text-sm sm:text-base font-black shadow-[3px_3px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] touch-manipulation select-none"
+                          className="inline-flex items-center justify-center w-full min-h-11 py-3 px-4 rounded-2xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-sm sm:text-base font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_#000] transition-[transform,background-color,box-shadow] touch-manipulation select-none"
                         >
                           View Full History →
                         </Link>

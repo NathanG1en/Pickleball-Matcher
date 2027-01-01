@@ -35,7 +35,7 @@ import type {
 
 /** The repository steps training needs: its own tables plus roster and group lookups. */
 export type TrainingServiceRepository = Transactional<
-  TrainingRepository & Pick<GroupRepository, "listPlayers" | "listAccountGroups">
+  TrainingRepository & Pick<GroupRepository, "listPlayers" | "listAccountGroups" | "getGroup" | "isGroupOrganizer">
 >;
 
 export interface TrainingServiceDependencies {
@@ -93,13 +93,39 @@ export class TrainingService {
     const challenge = await repo.getChallengeTemplate(input.challengeId);
     if (!challenge) notFound("Challenge not found.");
 
+    if (challenge.scope === "group" && challenge.groupId) {
+      if (groupId && challenge.groupId !== groupId) {
+        notAllowed("This drill belongs to another group.");
+      }
+      if (!groupId) {
+        const challengeGroupPlayers = await repo.listPlayers(challenge.groupId, { includeInactive: false });
+        const inChallengeGroup = accountId
+          ? challengeGroupPlayers.some((p) => p.accountId === accountId) ||
+            (await repo.isGroupOrganizer(challenge.groupId, accountId))
+          : challengeGroupPlayers.some((p) => p.id === guestPlayerId);
+        if (!inChallengeGroup) {
+          notAllowed("You must be a member of this group to record this drill.");
+        }
+      }
+    }
+
     let loggedByPlayerId: string | null = null;
+    let groupPlayers: Awaited<ReturnType<TrainingServiceRepository["listPlayers"]>> | null = null;
     if (groupId) {
-      const players = await repo.listPlayers(groupId, { includeInactive: false });
+      const [group, players] = await Promise.all([
+        repo.getGroup(groupId),
+        repo.listPlayers(groupId, { includeInactive: false }),
+      ]);
+      if (!group) notFound("Group not found.");
       const matching = accountId
         ? players.find((p) => p.accountId === accountId)
         : players.find((p) => p.id === guestPlayerId);
-      if (matching) loggedByPlayerId = matching.id;
+      const isOrg = accountId ? await repo.isGroupOrganizer(groupId, accountId) : false;
+      if (!matching && !isOrg) {
+        notAllowed("You must be a member of this group to record group training results.");
+      }
+      loggedByPlayerId = matching?.id ?? null;
+      groupPlayers = players;
     }
 
     const recordedAt = this.recordedAt(input.practiceDate);
@@ -111,12 +137,20 @@ export class TrainingService {
 
     const { year, weekNumber } = getWeekNumberFromDate(recordedAt);
     let targetBenchmark = challenge.defaultTargetGoal ?? null;
+    const weeklyGroupPlan = groupId ? await repo.getWeeklyTrainingPlan(groupId, year, weekNumber) : null;
     const planItem = groupId
-      ? (await repo.getWeeklyTrainingPlan(groupId, year, weekNumber))?.items.find((i) => i.challengeId === challenge.id)
+      ? weeklyGroupPlan?.items.find((i) => i.challengeId === challenge.id)
       : accountId
       ? (await repo.getPersonalWeeklyTrainingPlan(accountId, year, weekNumber))?.items.find((i) => i.challengeId === challenge.id)
       : undefined;
     if (planItem?.targetBenchmark != null) targetBenchmark = planItem.targetBenchmark;
+
+    const validPlanItemId =
+      groupId &&
+      input.planItemId &&
+      weeklyGroupPlan?.items.some((i) => i.id === input.planItemId && i.challengeId === challenge.id)
+        ? input.planItemId
+        : null;
 
     const metTargetBenchmark = Boolean(
       targetBenchmark != null &&
@@ -130,7 +164,7 @@ export class TrainingService {
       id: resultId,
       accountId: accountId ?? null,
       groupId: groupId ?? null,
-      planItemId: groupId && input.planItemId ? input.planItemId : null,
+      planItemId: validPlanItemId,
       challengeId: challenge.id,
       loggedByPlayerId,
       scorePrimary,
@@ -153,7 +187,7 @@ export class TrainingService {
 
     if (participantPlayerIds && participantPlayerIds.length > 0) {
       const candidatePlayers = groupId
-        ? await repo.listPlayers(groupId, { includeInactive: false })
+        ? (groupPlayers ?? [])
         : accountId
         ? (
             await Promise.all(
@@ -220,17 +254,22 @@ export class TrainingService {
     actor: TrainingActor,
     input: UpdateTrainingResultInput,
   ): Promise<{ result: TrainingResultRecord; personalBest: number | null }> {
-    const { resultId, challengeId, groupId, scorePrimary, scoreSecondary, notes, practiceDate } = input;
+    const { resultId, challengeId, scorePrimary, scoreSecondary, notes, practiceDate } = input;
     const actorId = actor.accountId ?? actor.guestPlayerId;
     if (!actorId) notAllowed("You must be signed in to edit a result.");
 
-    const challenge = await this.repository.getChallengeTemplate(challengeId);
-    if (!challenge) notFound("Drill not found.");
-
-    const metricValue = calculateMetricValue(challenge.trackingFormat, scorePrimary, scoreSecondary);
     const recordedAt = this.recordedAt(practiceDate);
 
-    const updated = await this.repository.transaction(async (transaction) => {
+    const { updated, actualChallengeId } = await this.repository.transaction(async (transaction) => {
+      const existing = await transaction.getTrainingResult(resultId);
+      if (!existing || existing.challengeId !== challengeId) {
+        notFound("Couldn't update this attempt. It may have been removed.");
+      }
+
+      const challenge = await transaction.getChallengeTemplate(existing.challengeId);
+      if (!challenge) notFound("Drill not found.");
+
+      const metricValue = calculateMetricValue(challenge.trackingFormat, scorePrimary, scoreSecondary);
       const result = await transaction.updateTrainingResult(resultId, actorId, {
         scorePrimary,
         scoreSecondary: scoreSecondary ?? null,
@@ -240,13 +279,13 @@ export class TrainingService {
       });
       if (!result) notFound("Couldn't update this attempt. It may have been removed.");
 
-      if (!groupId && actor.accountId) {
+      if (!existing.groupId && actor.accountId) {
         await this.ensureDrillInPersonalWeek(transaction, actor.accountId, challenge, recordedAt);
       }
-      return result;
+      return { updated: result, actualChallengeId: existing.challengeId };
     });
 
-    return { result: updated, personalBest: await this.personalBest(actor, challengeId) };
+    return { result: updated, personalBest: await this.personalBest(actor, actualChallengeId) };
   }
 
   /** A partner accepts or rejects being linked to someone else's attempt. */

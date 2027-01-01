@@ -1,13 +1,15 @@
 import React from "react";
 import Link from "next/link";
 import { BackButton } from "@/components/ui/back-button";
+import { buttonVariants } from "@/components/ui/button";
 import { MobileScrollHeader } from "@/components/ui/mobile-scroll-header";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   getActionRepository,
   getActivePlayerAccountId,
   getActiveGuestPlayerId,
 } from "@/app/actions/action-context";
+import { can, getGroupAccess } from "@/app/actions/group-access";
 import { DrillTrendChart } from "@/components/training/drill-trend-chart";
 import { DrillHistoryLogger } from "@/components/training/drill-history-client";
 import { AttemptList } from "@/components/training/attempt-list";
@@ -48,6 +50,36 @@ export default async function DrillHistoryPage({
 
   const accountId = await getActivePlayerAccountId();
   const guestPlayerId = !accountId && groupId ? await getActiveGuestPlayerId(groupId) : null;
+
+  if (challenge.scope === "group" && challenge.groupId) {
+    const challengeGroup = await repo.getGroup(challenge.groupId);
+    if (!challengeGroup) notFound();
+    const challengeAccess = await getGroupAccess(challenge.groupId, { group: challengeGroup, accountId });
+    const canSeeChallengeGroup =
+      challengeGroup.isPublic ||
+      (await can(challengeAccess, "organize")).allowed ||
+      (await challengeAccess.isMember());
+    if (!canSeeChallengeGroup) notFound();
+  }
+
+  let canAccessRequestedGroup = false;
+  if (groupId) {
+    const requestedGroup = await repo.getGroup(groupId);
+    if (!requestedGroup) {
+      redirect(`/training/drills/${challenge.id}`);
+    }
+    const requestedAccess = await getGroupAccess(groupId, { group: requestedGroup, accountId });
+    canAccessRequestedGroup =
+      (await can(requestedAccess, "organize")).allowed || (await requestedAccess.isMember());
+    if (!canAccessRequestedGroup && !requestedGroup.isPublic) {
+      if (!accountId) {
+        redirect(
+          `/player-login?next=${encodeURIComponent(`/training/drills/${challenge.id}?group=${groupId}`)}`,
+        );
+      }
+      redirect(`/training/drills/${challenge.id}`);
+    }
+  }
   const showAllTime = range === "all";
   const now = new Date();
 
@@ -89,7 +121,11 @@ export default async function DrillHistoryPage({
           <p className="text-sm font-medium text-neutral-700">Sign in to see your results for this drill.</p>
           <Link
             href={`/player-login?returnTo=${encodeURIComponent(rangeHref(showAllTime))}`}
-            className="inline-flex items-center justify-center w-full min-h-[44px] px-4 rounded-xl bg-accent text-black border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000]"
+            className={buttonVariants({
+              variant: "primary",
+              size: "md",
+              className: "w-full font-bold",
+            })}
           >
             Sign In →
           </Link>
@@ -103,7 +139,7 @@ export default async function DrillHistoryPage({
       challenge.id,
       accountId ? { accountId, limit: 500 } : { playerId: guestPlayerId!, limit: 500 },
     ),
-    groupId
+    groupId && canAccessRequestedGroup
       ? repo.listPlayers(groupId, { includeInactive: false })
       : accountId
       ? repo
@@ -223,31 +259,29 @@ export default async function DrillHistoryPage({
             </div>
 
             <div className="border-t border-black/10 pt-4 space-y-3">
-              {series.length >= 2 ? (
-                <>
-                  {/* Range toggle pills */}
-                  <div className="flex items-center gap-2" role="group" aria-label="Date range">
-                    {[false, true].map((all) => {
-                      const active = all === showAllTime;
-                      return (
-                        <Link
-                          key={String(all)}
-                          href={rangeHref(all)}
-                          aria-current={active ? "page" : undefined}
-                          className={`min-h-[36px] px-4 inline-flex items-center rounded-full border-2 border-black text-xs sm:text-sm font-extrabold transition-colors ${
-                            active
-                              ? "bg-black text-accent"
-                              : "bg-white text-black hover:bg-neutral-100"
-                          }`}
-                        >
-                          {all ? "All time" : `Last ${RANGE_DAYS} days`}
-                        </Link>
-                      );
-                    })}
-                  </div>
+              {/* Always show range toggle when the player has any logged attempts so older history stays reachable */}
+              <div className="flex items-center gap-2" role="group" aria-label="Date range">
+                {[false, true].map((all) => {
+                  const active = all === showAllTime;
+                  return (
+                    <Link
+                      key={String(all)}
+                      href={rangeHref(all)}
+                      aria-current={active ? "page" : undefined}
+                      className={`min-h-11 px-4 inline-flex items-center rounded-full border-2 border-black text-xs sm:text-sm font-extrabold transition-colors ${
+                        active
+                          ? "bg-black text-accent"
+                          : "bg-white text-black hover:bg-neutral-100"
+                      }`}
+                    >
+                      {all ? "All time" : `Last ${RANGE_DAYS} days`}
+                    </Link>
+                  );
+                })}
+              </div>
 
-                  <DrillTrendChart challenge={challenge} points={series} now={now} />
-                </>
+              {series.length >= 2 ? (
+                <DrillTrendChart challenge={challenge} points={series} now={now} />
               ) : (
                 <div className="rounded-2xl border-2 border-dashed border-black/20 bg-canvas/60 px-4 py-6 text-center">
                   <p className="text-xs sm:text-sm font-bold text-neutral-600">

@@ -32,7 +32,7 @@ Signed-in players see a zoomed-in **This Week** calendar card directly on `/trai
   - **Monthly Consistency Highlights:** A 4-metric summary (`Active Days`, `Drills Logged`, `Personal Bests`, and `Current Streak` with `FlameIcon`).
   - **Month Stepper Controls:** Browse historical months with `←` / `→` buttons and a **Today** quick-jump button.
   - **7-Column Calendar Matrix:** Full Sunday-through-Saturday month grid with mobile intensity bars, desktop attempt count bubbles, and golden personal best dots.
-  - **Day Activity Inspector:** Shared day feed below both the weekly strip and the full calendar showing the short selected date heading (e.g. `THU, DEC 31`), a **+ Log Drill** button (for today or past dates) that opens a `BottomSheet` with a drill selector and the compact drawer logger pre-filled with the selected date, and editable attempt rows with podium medals.
+  - **Day Activity Inspector:** Shared day feed below both the weekly strip and the full calendar showing the short selected date heading (e.g. `THU, DEC 31`), a **+ Log Drill** button (for today or past dates) that opens a `BottomSheet` from the card (or expands inline inside the full calendar modal to avoid nested sheets) with a drill selector and the compact drawer logger pre-filled with the selected date, and editable attempt rows (including accepted partner attempts) with podium medals.
 - **Signed-Out State:** Signed-out visitors see a preview card describing daily consistency tracking, personal bests, and streak logging with a direct link to sign in.
 
 ## Training Plan & Past Weeks — `/training`
@@ -64,6 +64,7 @@ When a viewer belongs to one or more groups that have an active weekly training 
 ## Group Weekly Drills View — `/training?group=[groupId]`
 
 When navigating to a group's plan (via "Practice Weekly Drills →" on the group dashboard or "Open Group Drills →" on a group plan card):
+- **Access Control:** Private groups restrict `/training?group=[groupId]` and group-scoped drills to group members and organizers (redirecting signed-out visitors to sign in and signed-in outsiders to `/training`). Recording a group training result also requires membership or organizer status in that group.
 - **Dedicated Drill Spot & Group Progress:** The page focuses on that specific week's drills assigned to the group, showing group progress %, coach focus notes, and completions across group members.
 - **Participant Format Restrictions:** Individual drills (`participantFormat === "individual"`) cannot be added to a group plan. Group plans support group and partner drills.
 - **Header:** **Weekly Training** with the group name beneath it.
@@ -116,7 +117,7 @@ Opened from **View Full History →** in the Drill Drawer, **All (N) ↗** on a 
 - **Header:** Back button (**Training**), bold uppercase drill title, and the **Category · Level** subtitle directly underneath (no `History` label).
 - **Summary & Trend Card:**
   - **0 attempts:** Centered empty state (**No attempts logged yet.**, **Your first result becomes your starting point.**) with a full-width lime **+ Record Attempt** button.
-  - **1+ attempts:** 3-column stat bar (**Latest** | **PB** with medal beside the label | **Attempts**), followed by **Last 90 days** / **All time** pill toggles and the **Trend chart** once 2+ practice days exist (soft lime area fill, latest dark callout pill, dashed target line with `Target: N` tag). With only 1 practice day, a dashed callout reads **Log on another day to unlock your trend chart.** A full-width lime **+ Record Attempt** button at the bottom of the card expands the same compact logger layout used in the drill bottom sheet (chunky stepper, `Today` date toggle, `+ Add note` toggle, and full-width lime **Save Attempt**).
+  - **1+ attempts:** 3-column stat bar (**Latest** | **PB** with medal beside the label | **Attempts**), followed by always-accessible **Last 90 days** / **All time** pill toggles (so older attempts remain reachable even when none were logged in the last 90 days) and the **Trend chart** once 2+ practice days exist (soft lime area fill, latest dark callout pill, dashed target line with `Target: N` tag). With only 1 practice day, a dashed callout reads **Log on another day to unlock your trend chart.** A full-width lime **+ Record Attempt** button at the bottom of the card expands the same compact logger layout used in the drill bottom sheet (chunky stepper, `Today` date toggle, `+ Add note` toggle, and full-width lime **Save Attempt**).
 - **Attempts List (`AttemptList` / `DividedList`):** Heading **Attempts** with `{shown} of {total} total` (or `{total} total`) on the right, showing up to 5 attempts initially with a `ShowMoreToggle` button when more exist. Each row displays the large display value, podium medal (**PB**, **2**, **3**), a circular lime `TargetIcon` stamp and soft green row highlight when the attempt met or exceeded the target, date, partner name(s), quoted notes, and inline **Edit** / two-step **Delete** controls.
 - **Signed out:** Shows a sign-in prompt that returns to the same history page.
 

@@ -48,6 +48,7 @@ export function PartnerScoreCard({
 
   const [isSearching, setIsSearching] = useState(!selectedPartnerId);
   const [query, setQuery] = useState("");
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -124,9 +125,26 @@ export function PartnerScoreCard({
               aria-label="Search partner"
               placeholder="Search partner..."
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setHighlightedIndex(0);
+              }}
               onKeyDown={(e) => {
-                if (e.key === "Escape") {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  if (filteredPlayers.length > 0) {
+                    setHighlightedIndex((prev) => (prev + 1) % filteredPlayers.length);
+                  }
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  if (filteredPlayers.length > 0) {
+                    setHighlightedIndex((prev) => (prev - 1 + filteredPlayers.length) % filteredPlayers.length);
+                  }
+                } else if (e.key === "Enter" && filteredPlayers.length > 0) {
+                  e.preventDefault();
+                  const target = filteredPlayers[Math.min(highlightedIndex, filteredPlayers.length - 1)];
+                  if (target) handlePickPlayer(target.id);
+                } else if (e.key === "Escape") {
                   if (selectedPartner) {
                     setQuery("");
                     setIsSearching(false);
@@ -181,16 +199,22 @@ export function PartnerScoreCard({
               No matching players
             </li>
           ) : (
-            filteredPlayers.map((player) => {
+            filteredPlayers.map((player, idx) => {
               const isSelected = player.id === selectedPartnerId;
+              const isHighlighted = idx === Math.min(highlightedIndex, filteredPlayers.length - 1);
               return (
-                <li key={player.id} role="option" aria-selected={isSelected}>
+                <li key={player.id} role="presentation">
                   <button
                     type="button"
+                    role="option"
+                    aria-selected={isSelected}
                     onClick={() => handlePickPlayer(player.id)}
-                    className={`w-full px-3.5 py-2 text-left text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer touch-manipulation select-none ${
+                    onMouseEnter={() => setHighlightedIndex(idx)}
+                    className={`w-full min-h-11 px-3.5 py-2 text-left text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer touch-manipulation select-none ${
                       isSelected
                         ? "bg-accent/30 font-extrabold text-black"
+                        : isHighlighted
+                        ? "bg-canvas font-bold text-black"
                         : "hover:bg-canvas font-bold text-black"
                     }`}
                   >

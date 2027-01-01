@@ -63,10 +63,20 @@ export function TrainingHubTabs({
       />
 
       {/* Tab Panels */}
-      <div role="tabpanel" hidden={activeTab !== "training"} className="space-y-4 sm:space-y-5">
+      <div
+        role="tabpanel"
+        aria-label="Your Training"
+        hidden={activeTab !== "training"}
+        className="space-y-4 sm:space-y-5"
+      >
         {activeTab === "training" && trainingContent}
       </div>
-      <div role="tabpanel" hidden={activeTab !== "library"} className="space-y-4 sm:space-y-5">
+      <div
+        role="tabpanel"
+        aria-label="Drill Library"
+        hidden={activeTab !== "library"}
+        className="space-y-4 sm:space-y-5"
+      >
         {activeTab === "library" && libraryContent}
       </div>
     </div>
