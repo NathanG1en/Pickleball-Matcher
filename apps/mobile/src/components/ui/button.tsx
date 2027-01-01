@@ -83,7 +83,7 @@ export function Button({
           transform:
             !isDisabled && !isGhost && pressed
               ? [{ translateX: 1.5 }, { translateY: 1.5 }]
-              : undefined,
+              : [{ translateX: 0 }, { translateY: 0 }],
         },
         style,
       ]}

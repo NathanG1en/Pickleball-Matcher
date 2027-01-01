@@ -29,7 +29,9 @@ export function BackButton({ label = "Back", onPress }: BackButtonProps) {
         styles.pill,
         {
           boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
-          transform: pressed ? [{ translateX: 1 }, { translateY: 1 }] : undefined,
+          transform: pressed
+            ? [{ translateX: 1 }, { translateY: 1 }]
+            : [{ translateX: 0 }, { translateY: 0 }],
         },
       ]}
     >

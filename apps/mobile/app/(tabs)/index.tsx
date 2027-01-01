@@ -87,7 +87,9 @@ export default function GroupsHomeScreen() {
               styles.groupPressable,
               {
                 boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
-                transform: pressed ? [{ translateX: 1.5 }, { translateY: 1.5 }] : undefined,
+                transform: pressed
+                  ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                  : [{ translateX: 0 }, { translateY: 0 }],
               },
             ]}
           >
