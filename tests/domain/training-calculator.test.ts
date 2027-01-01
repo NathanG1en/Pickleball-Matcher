@@ -4,6 +4,9 @@ import {
   isBetterMetric,
   formatMetricDisplay,
   formatTargetDisplay,
+  splitMetricParts,
+  formatCompactAttemptValue,
+  didHitTarget,
   calculateAttemptPoints,
   calculateTotalPracticePoints,
   calculateWeeklyStreak,
@@ -121,6 +124,42 @@ describe("Training Calculator", () => {
       expect(formatTargetDisplay({ trackingFormat: "wins", target: 7, scoreUnit: "points" })).toBe("7 points");
       expect(formatTargetDisplay({ trackingFormat: "wins", target: 1, scoreUnit: "games" })).toBe("1 game");
       expect(formatTargetDisplay({ trackingFormat: "highest_score", target: 40, scoreUnit: "dinks" })).toBe("40 dinks");
+    });
+  });
+
+  describe("splitMetricParts, formatCompactAttemptValue, and didHitTarget", () => {
+    it("splits metrics into display value and unit parts", () => {
+      expect(splitMetricParts({ trackingFormat: "highest_score", metricValue: 20, scoreUnit: "rallies" })).toEqual({
+        value: "20",
+        unit: "rallies",
+      });
+      expect(splitMetricParts({ trackingFormat: "highest_score", metricValue: 1, scoreUnit: "returns" })).toEqual({
+        value: "1",
+        unit: "return",
+      });
+      expect(splitMetricParts({ trackingFormat: "accuracy", metricValue: 80, scoreUnit: "drops" })).toEqual({
+        value: "80%",
+        unit: "",
+      });
+      expect(splitMetricParts({ trackingFormat: "timed", metricValue: 27.5, scoreUnit: "seconds" })).toEqual({
+        value: "27.5s",
+        unit: "",
+      });
+    });
+
+    it("formats compact attempt values without trailing units", () => {
+      expect(formatCompactAttemptValue({ trackingFormat: "highest_score", metricValue: 24, scorePrimary: 24 })).toBe("24");
+      expect(formatCompactAttemptValue({ trackingFormat: "accuracy", metricValue: 80, scorePrimary: 16 })).toBe("80%");
+      expect(formatCompactAttemptValue({ trackingFormat: "timed", metricValue: 27.8, scorePrimary: 27.8 })).toBe("27.8s");
+    });
+
+    it("checks target completion for both higher-is-better and lower-is-better drills", () => {
+      expect(didHitTarget(24, 20, true)).toBe(true);
+      expect(didHitTarget(20, 20, true)).toBe(true);
+      expect(didHitTarget(18, 20, true)).toBe(false);
+      expect(didHitTarget(27.8, 30, false)).toBe(true);
+      expect(didHitTarget(32, 30, false)).toBe(false);
+      expect(didHitTarget(24, null, true)).toBe(false);
     });
   });
 

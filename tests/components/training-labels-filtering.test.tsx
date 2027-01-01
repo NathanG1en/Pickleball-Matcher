@@ -696,22 +696,29 @@ describe("Training Labels and Filtering", () => {
     expect(isGeneratedPlanTitle(null)).toBe(true);
   });
 
-  describe("Personal best row on drill cards", () => {
-    it("uses a greyed-out PB pickleball before any attempts", () => {
-      const html = renderToStaticMarkup(<ChallengeCard challenge={mockChallenges[0]} />);
-      expect(html).toContain("No attempts yet");
+  describe("Target, Best, and Recent stats on drill cards", () => {
+    it("omits drill description and Practiced checkmark badge, and uses a greyed-out PB medal before any attempts", () => {
+      const html = renderToStaticMarkup(
+        <ChallengeCard challenge={mockChallenges[0]} isCompletedThisWeek={true} />
+      );
+      expect(html).not.toContain(mockChallenges[0].description);
+      expect(html).not.toContain("Practiced ✓");
+      expect(html).toContain('aria-label="No attempts yet"');
+      expect(html).toContain(">—<");
       expect(html).toMatch(/<svg[^>]*class="shrink-0 grayscale opacity-40"[^>]*aria-hidden="true"/);
       expect(html).toContain(">PB</text>");
+      expect(html).not.toContain(">Recent<");
     });
 
-    it("shows the full-colour PB pickleball once there is a personal best", () => {
+    it("shows the full-colour PB pickleball and split Best value once there is a personal best", () => {
       const html = renderToStaticMarkup(<ChallengeCard challenge={mockChallenges[0]} personalBest={42} />);
-      expect(html).toContain("42 dinks");
+      expect(html).toContain(">42<");
+      expect(html).toContain(">dinks<");
       expect(html).toMatch(/<svg[^>]*class="shrink-0 "[^>]*aria-hidden="true"/);
       expect(html).not.toContain("grayscale");
     });
 
-    it("displays custom targetBenchmark in challenge instructions when specified", () => {
+    it("displays custom targetBenchmark in the Target cell when specified", () => {
       const html = renderToStaticMarkup(
         <ChallengeCard
           challenge={mockChallenges[0]}
@@ -719,7 +726,57 @@ describe("Training Labels and Filtering", () => {
         />
       );
       // Mock challenge default is 50 dinks; custom targetBenchmark should display 65 dinks
-      expect(html).toContain("65 dinks");
+      expect(html).toContain(">Target<");
+      expect(html).toContain(">65<");
+      expect(html).toContain(">dinks<");
+    });
+
+    it("highlights recent attempts that hit the target without checkmarks and shows All (N) link", () => {
+      const html = renderToStaticMarkup(
+        <ChallengeCard
+          challenge={mockChallenges[0]}
+          targetBenchmark={50}
+          personalBest={55}
+          totalAttemptCount={5}
+          recentResults={[
+            {
+              id: "r1",
+              challengeId: mockChallenges[0].id,
+              scorePrimary: 55,
+              metricValue: 55,
+              completed: true,
+              recordedAt: new Date("2026-11-24"),
+              version: 1,
+            },
+            {
+              id: "r2",
+              challengeId: mockChallenges[0].id,
+              scorePrimary: 42,
+              metricValue: 42,
+              completed: true,
+              recordedAt: new Date("2026-11-23"),
+              version: 1,
+            },
+            {
+              id: "r3",
+              challengeId: mockChallenges[0].id,
+              scorePrimary: 50,
+              metricValue: 50,
+              completed: true,
+              recordedAt: new Date("2026-11-22"),
+              version: 1,
+            },
+          ]}
+        />
+      );
+      expect(html).toContain(">Recent<");
+      expect(html).toMatch(/data-target-hit="true"[^>]*class="[^"]*bg-accent[^"]*"[^>]*>55<\/span>/);
+      expect(html).toMatch(/data-target-hit="false"[^>]*class="[^"]*bg-white[^"]*"[^>]*>42<\/span>/);
+      expect(html).toMatch(/data-target-hit="true"[^>]*class="[^"]*bg-accent[^"]*"[^>]*>50<\/span>/);
+      expect(html).not.toContain("55 ✓");
+      expect(html).not.toContain("50 ✓");
+      expect(html).toContain("All (5)");
+      expect(html).toContain('aria-label="Open Kitchen Dink 50 drill page"');
     });
   });
 });

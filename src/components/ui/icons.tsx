@@ -547,6 +547,15 @@ export function ExternalLinkIcon({ className = "h-4 w-4", ...props }: IconProps)
   );
 }
 
+export function ArrowUpRightIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <path d="M7 17 17 7" />
+      <path d="M7 7h10v10" />
+    </svg>
+  );
+}
+
 export function PauseIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg {...defaultProps} className={className} {...props}>

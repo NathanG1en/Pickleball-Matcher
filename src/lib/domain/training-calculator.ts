@@ -103,6 +103,68 @@ export function formatTargetDisplay({
 }
 
 /**
+ * Splits a numeric metric or target into its primary display value and optional unit label
+ * for large-numeral stat tiles (e.g. "20" + "rallies", "80%" + "", "27.8s" + "").
+ */
+export function splitMetricParts({
+  trackingFormat,
+  metricValue,
+  scoreUnit,
+  scorePrimary,
+}: {
+  trackingFormat: ChallengeTrackingFormat;
+  metricValue: number;
+  scoreUnit: string;
+  scorePrimary?: number | null;
+}): { value: string; unit: string } {
+  if (trackingFormat === "accuracy") {
+    return { value: `${metricValue}%`, unit: "" };
+  }
+  if (trackingFormat === "timed") {
+    return { value: `${metricValue}s`, unit: "" };
+  }
+  if (trackingFormat === "wins") {
+    const val = scorePrimary ?? metricValue;
+    return { value: String(val), unit: formatUnitForValue(val, scoreUnit || "wins") };
+  }
+  const val = scorePrimary ?? metricValue;
+  return { value: String(val), unit: formatUnitForValue(val, scoreUnit) };
+}
+
+/**
+ * Formats a compact attempt chip value without trailing unit words (e.g. "24", "80%", "27.8s").
+ */
+export function formatCompactAttemptValue({
+  trackingFormat,
+  metricValue,
+  scorePrimary,
+}: {
+  trackingFormat: ChallengeTrackingFormat;
+  metricValue: number;
+  scorePrimary?: number | null;
+}): string {
+  if (trackingFormat === "accuracy") {
+    return `${metricValue}%`;
+  }
+  if (trackingFormat === "timed") {
+    return `${metricValue}s`;
+  }
+  return String(scorePrimary ?? metricValue);
+}
+
+/**
+ * Returns true when an attempt's metric meets or exceeds the drill's target benchmark.
+ */
+export function didHitTarget(
+  metricValue: number,
+  target: number | null | undefined,
+  higherIsBetter: boolean = true,
+): boolean {
+  if (target == null) return false;
+  return higherIsBetter ? metricValue >= target : metricValue <= target;
+}
+
+/**
  * Calculates improvement and participation points for gamified progress.
  * Focuses on consistency and personal improvement rather than raw skill ratings.
  */

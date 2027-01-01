@@ -207,7 +207,9 @@ export default async function TrainingHubPage({
 
   const personalBestsRecord: Record<string, number> = Object.fromEntries(personalBests);
   const recentResultsByChallenge: Record<string, typeof allAccountResults[number][]> = {};
+  const totalAttemptsByChallenge: Record<string, number> = {};
   for (const r of allAccountResults) {
+    totalAttemptsByChallenge[r.challengeId] = (totalAttemptsByChallenge[r.challengeId] ?? 0) + 1;
     const list = recentResultsByChallenge[r.challengeId];
     if (!list) {
       recentResultsByChallenge[r.challengeId] = [r];
@@ -225,6 +227,7 @@ export default async function TrainingHubPage({
       personalBest: personalBests.get(challenge.id),
       lastResult: lastResults[challenge.id] ?? null,
       recentResults: recentResultsByChallenge[challenge.id] ?? [],
+      totalAttemptCount: totalAttemptsByChallenge[challenge.id] ?? 0,
       groupId: selectedGroupId,
       planItemId: planItem?.id,
       targetBenchmark: planItem?.targetBenchmark,
