@@ -34,9 +34,12 @@ export function ForgotPasswordForm() {
   if (submitted) {
     return (
       <div className="space-y-4">
-        <div role="status" className="space-y-1 text-center">
-          <p className="text-sm font-bold text-black">{message}</p>
-          <p className="text-sm font-medium text-neutral-700">
+        <div
+          role="status"
+          className="rounded-xl border-2 border-black bg-accent-soft p-4 space-y-1 text-center text-black"
+        >
+          <p className="text-sm font-bold">{message}</p>
+          <p className="text-xs font-semibold text-neutral-800">
             Check your spam folder if it doesn&apos;t arrive soon.
           </p>
         </div>
@@ -63,6 +66,10 @@ export function ForgotPasswordForm() {
 
   return (
     <div className="space-y-4">
+      <p className="-mt-4 text-center text-sm font-bold text-neutral-700">
+        We&apos;ll email you a 6-digit reset code.
+      </p>
+
       {error && (
         <Alert variant="danger" size="md" className="text-center">
           {error}
