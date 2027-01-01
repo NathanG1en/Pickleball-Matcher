@@ -5,7 +5,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
-import { Button, Card, TextField } from "@/components/ui";
+import { Button, Card, RellyMascot, RellyText, Screen, TextField } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
 export default function GroupsHomeScreen() {
@@ -43,7 +43,12 @@ export default function GroupsHomeScreen() {
         }
       >
         <View style={styles.headerRow}>
-          <Text style={styles.wordmark}>relly</Text>
+          <View style={styles.brandRow}>
+            <RellyMascot pose="wave" size="xs" />
+            <RellyText variant="wordmark" style={styles.wordmark}>
+              relly
+            </RellyText>
+          </View>
           <Button
             label={showCreate ? "Cancel" : "New Group"}
             variant={showCreate ? "secondary" : "primary"}
@@ -126,10 +131,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
   wordmark: {
     fontSize: 32,
-    fontWeight: "800",
-    letterSpacing: -1.3,
     color: colors.ink,
   },
   createCard: {

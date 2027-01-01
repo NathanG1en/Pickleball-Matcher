@@ -1,6 +1,9 @@
 export { BackButton, type BackButtonProps } from "./back-button";
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./button";
 export { Card, type CardProps } from "./card";
+export * from "./icons";
+export { RellyMascot, type RellyPose, type RellySize } from "./relly-mascot";
+export { RellyText, type RellyTextProps, type RellyTextVariant } from "./relly-text";
 export { Screen, type ScreenProps } from "./screen";
 export {
   SegmentedTabs,
