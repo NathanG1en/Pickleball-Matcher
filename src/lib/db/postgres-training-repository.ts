@@ -2,7 +2,7 @@ import type { PostgresRepositories } from "@/lib/db/postgres-repositories";
 import { PostgresArea } from "@/lib/db/postgres-area";
 import type { DomainRepository, TrainingRepository } from "@/lib/domain/repositories";
 import type { ChallengeTemplateRecord, ChallengeTrackingFormat, GroupTrainingPlanRecord, GroupTrainingPlanItemRecord, PersonalTrainingPlanRecord, PersonalTrainingPlanItemRecord, TrainingResultRecord, TrainingResultParticipantRecord, PartnerTrainingRequest, TrainingProgressSummary } from "@/lib/domain/types";
-import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
+import { calculateTotalPracticePoints, calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
 import { type ChallengeTemplateRow, mapChallengeTemplate, type GroupTrainingPlanRow, mapGroupTrainingPlan, type GroupTrainingPlanItemRow, mapGroupTrainingPlanItem, type PersonalTrainingPlanRow, mapPersonalTrainingPlan, type PersonalTrainingPlanItemRow, mapPersonalTrainingPlanItem, type TrainingResultRow, mapTrainingResult } from "@/lib/db/postgres-rows";
 
 /** Drills, training plans and results in Postgres (#224). */
@@ -10,12 +10,22 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
   async listChallengeTemplates(groupId?: string): Promise<readonly ChallengeTemplateRecord[]> {
     const rows = groupId
       ? await this.query<ChallengeTemplateRow[]>`
-          select * from challenge_templates
+          select
+            id, scope, group_id, title, slug, description, instructions,
+            skill_category, skill_levels, participant_format, tracking_format,
+            score_unit, higher_is_better, default_target_goal,
+            recommended_duration_minutes, video_url, is_active, created_at, updated_at
+          from challenge_templates
           where is_active = true and (scope = 'system' or group_id = ${groupId})
           order by title asc
         `
       : await this.query<ChallengeTemplateRow[]>`
-          select * from challenge_templates
+          select
+            id, scope, group_id, title, slug, description, instructions,
+            skill_category, skill_levels, participant_format, tracking_format,
+            score_unit, higher_is_better, default_target_goal,
+            recommended_duration_minutes, video_url, is_active, created_at, updated_at
+          from challenge_templates
           where is_active = true and scope = 'system'
           order by title asc
         `;
@@ -24,7 +34,12 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
 
   async getChallengeTemplate(id: string): Promise<ChallengeTemplateRecord | null> {
     const rows = await this.query<ChallengeTemplateRow[]>`
-      select * from challenge_templates
+      select
+        id, scope, group_id, title, slug, description, instructions,
+        skill_category, skill_levels, participant_format, tracking_format,
+        score_unit, higher_is_better, default_target_goal,
+        recommended_duration_minutes, video_url, is_active, created_at, updated_at
+      from challenge_templates
       where id = ${id}
     `;
     return rows[0] ? mapChallengeTemplate(rows[0]) : null;
@@ -51,6 +66,7 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,
+        c.video_url as challenge_video_url,
         c.is_active as challenge_is_active, c.created_at as challenge_created_at, c.updated_at as challenge_updated_at
       from group_training_plan_items i
       left join challenge_templates c on c.id = i.challenge_id
@@ -432,9 +448,13 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
     const totalCompleted = Number(rows[0]?.count ?? 0);
     const pbs = await this.getPlayerPersonalBests(accountId, playerId);
     const personalBestsCount = pbs.size;
-    const totalImprovementPoints = totalCompleted * 10 + personalBestsCount * 25;
 
     const totalDaysPracticed = (rows[0]?.distinct_dates ?? []).filter(Boolean).length;
+    const totalImprovementPoints = calculateTotalPracticePoints({
+      totalCompleted,
+      totalDaysPracticed,
+      personalBestsCount,
+    });
     const recordedDates = (rows[0]?.recorded_dates ?? [])
       .filter(Boolean)
       .map((d) => new Date(d));
@@ -654,6 +674,7 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,
+        c.video_url as challenge_video_url,
         c.is_active as challenge_is_active, c.created_at as challenge_created_at, c.updated_at as challenge_updated_at
       from personal_training_plan_items i
       left join challenge_templates c on c.id = i.challenge_id
@@ -744,6 +765,7 @@ export class PostgresTrainingRepository extends PostgresArea implements Training
         c.tracking_format as challenge_tracking_format, c.score_unit as challenge_score_unit,
         c.higher_is_better as challenge_higher_is_better, c.default_target_goal as challenge_default_target_goal,
         c.recommended_duration_minutes as challenge_recommended_duration_minutes,
+        c.video_url as challenge_video_url,
         c.is_active as challenge_is_active, c.created_at as challenge_created_at, c.updated_at as challenge_updated_at
       from personal_training_plan_items i
       left join challenge_templates c on c.id = i.challenge_id

@@ -9,19 +9,16 @@ import {
   getActiveGuestPlayerId,
 } from "@/app/actions/action-context";
 import { DrillTrendChart } from "@/components/training/drill-trend-chart";
-import { DrillHistoryLogger, EditableAttemptRow } from "@/components/training/drill-history-client";
+import { DrillHistoryLogger } from "@/components/training/drill-history-client";
+import { AttemptList } from "@/components/training/attempt-list";
+import { PickleballMedal } from "@/components/training/pickleball-medal";
+import { splitMetricParts } from "@/lib/domain/training-calculator";
 import {
   buildDailyBestSeries,
-  formatDaysAgo,
-  formatLastResultValue,
-  formatMetricValue,
-  formatShortDate,
   summarizeDrillTrend,
   rankPersonalBests,
   toLastResultSummary,
 } from "@/lib/domain/training-history";
-import { PersonalBests } from "@/components/training/personal-bests";
-import { PickleballMedal } from "@/components/training/pickleball-medal";
 import { formatDrillSkillLevelLabel } from "@/lib/domain/drill-skill-levels";
 
 const RANGE_DAYS = 90;
@@ -61,21 +58,24 @@ export default async function DrillHistoryPage({
     return `/training/drills/${challenge.id}${query ? `?${query}` : ""}`;
   };
 
+  const categoryLabel = categoryLabels[challenge.skillCategory] ?? challenge.skillCategory;
+  const levelLabel = formatDrillSkillLevelLabel(challenge.skillLevels);
+
   const header = (
     <MobileScrollHeader
       backHref={backHref}
       backLabel="Back to training"
       title={challenge.title}
     >
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <BackButton href={backHref} label="Training" ariaLabel="Back to training" />
-        <div>
-          <span className="text-xs font-bold text-neutral-600 block">
-            {categoryLabels[challenge.skillCategory] ?? challenge.skillCategory} · {formatDrillSkillLevelLabel(challenge.skillLevels)} · History
-          </span>
-          <h1 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-tight text-black leading-tight">
+        <div className="space-y-1">
+          <h1 className="font-display text-3xl sm:text-4xl font-black uppercase tracking-tight text-black leading-[1.02]">
             {challenge.title}
           </h1>
+          <p className="text-xs sm:text-sm font-bold text-neutral-600">
+            {`${categoryLabel} · ${levelLabel}`}
+          </p>
         </div>
       </div>
     </MobileScrollHeader>
@@ -130,168 +130,174 @@ export default async function DrillHistoryPage({
   rangeStart.setDate(rangeStart.getDate() - (RANGE_DAYS - 1));
   const results = showAllTime ? allResults : allResults.filter((r) => r.recordedAt >= rangeStart);
 
-  const summary = summarizeDrillTrend(results, challenge, now);
   const series = buildDailyBestSeries(results, challenge.higherIsBetter);
-  const allTimeSummary = showAllTime ? summary : summarizeDrillTrend(allResults, challenge, now);
+  const allTimeSummary = summarizeDrillTrend(allResults, challenge, now);
   const latestOverall = allTimeSummary.latest;
   const lastResult = latestOverall ? toLastResultSummary(latestOverall, now) : null;
 
-  // All-time podium; ties go to whoever reached the result first.
   const bestValue = allTimeSummary.best;
   const podium = rankPersonalBests(allResults, challenge.higherIsBetter, 3);
-  const podiumRank = new Map(podium.map((r, i) => [r.id, (i + 1) as 1 | 2 | 3]));
+  const podiumRankById: Record<string, 1 | 2 | 3> = Object.fromEntries(
+    podium.map((r, i) => [r.id, (i + 1) as 1 | 2 | 3]),
+  );
 
-  const isOwnResult = (r: (typeof allResults)[number]) =>
-    (accountId !== null && r.accountId === accountId) ||
-    (guestPlayerId !== null && r.loggedByPlayerId === guestPlayerId);
-
-  const isAcceptedPartnerResult = (r: (typeof allResults)[number]) =>
-    !isOwnResult(r) &&
-    (r.participants ?? []).some(
-      (p) =>
-        p.status === "accepted" &&
-        ((accountId !== null && p.accountId === accountId) ||
-          (guestPlayerId !== null && p.playerId === guestPlayerId)),
-    );
+  const latestParts = latestOverall
+    ? splitMetricParts({
+        trackingFormat: challenge.trackingFormat,
+        metricValue: latestOverall.metricValue,
+        scoreUnit: challenge.scoreUnit,
+        scorePrimary: latestOverall.scorePrimary,
+      })
+    : null;
+  const pbParts =
+    bestValue !== null
+      ? splitMetricParts({
+          trackingFormat: challenge.trackingFormat,
+          metricValue: bestValue,
+          scoreUnit: challenge.scoreUnit,
+        })
+      : null;
 
   return (
     <main className="min-h-dvh p-4 sm:p-6 w-full max-w-2xl mx-auto space-y-6 text-black pb-28 sm:pb-24 md:pb-12">
       {header}
 
-      {/* Headline metric */}
+      {/* Summary + Trend Card */}
       <section
         data-testid="drill-history-summary"
         className="bg-surface border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4"
       >
-        {latestOverall ? (
+        {latestOverall && latestParts ? (
           <>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <span className="text-xs font-bold text-neutral-600 block">Latest</span>
-                <span className="font-display text-3xl font-black text-black">
-                  {formatLastResultValue(challenge, lastResult!)}
+            {/* 3-Column Stats Bar: Latest | PB | Attempts */}
+            <div className="grid grid-cols-3 divide-x divide-black/15">
+              <div className="pr-3 min-w-0">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600 leading-4 block">
+                  Latest
+                </span>
+                <div className="mt-1 flex items-baseline gap-1 flex-wrap leading-none">
+                  <span className="font-display text-2xl sm:text-3xl font-black text-black tabular-nums">
+                    {latestParts.value}
+                  </span>
+                  {latestParts.unit && (
+                    <span className="text-xs sm:text-sm font-bold text-neutral-600 truncate">
+                      {latestParts.unit}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div data-testid="personal-best-1" className="px-3 min-w-0">
+                <div className="flex items-center gap-1 leading-4">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600">
+                    PB
+                  </span>
+                  {pbParts && <PickleballMedal rank={1} size={16} className="shrink-0" />}
+                </div>
+                {pbParts ? (
+                  <div className="mt-1 flex items-baseline gap-1 flex-wrap leading-none">
+                    <span className="font-display text-2xl sm:text-3xl font-black text-black tabular-nums">
+                      {pbParts.value}
+                    </span>
+                    {pbParts.unit && (
+                      <span className="text-xs sm:text-sm font-bold text-neutral-600 truncate">
+                        {pbParts.unit}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <span className="mt-1 font-display text-2xl font-black text-neutral-500 block">
+                    —
+                  </span>
+                )}
+              </div>
+
+              <div className="pl-3 min-w-0">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600 leading-4 block">
+                  Attempts
+                </span>
+                <span className="mt-1 font-display text-2xl sm:text-3xl font-black text-black leading-none block tabular-nums">
+                  {allResults.length}
                 </span>
               </div>
-              {bestValue !== null && (
-                <div className="text-right">
-                  <span className="text-xs font-bold text-neutral-600 block">Personal best</span>
-                  <span className="font-display text-lg font-black text-black">{formatMetricValue(challenge, bestValue)}</span>
+            </div>
+
+            <div className="border-t border-black/10 pt-4 space-y-3">
+              {series.length >= 2 ? (
+                <>
+                  {/* Range toggle pills */}
+                  <div className="flex items-center gap-2" role="group" aria-label="Date range">
+                    {[false, true].map((all) => {
+                      const active = all === showAllTime;
+                      return (
+                        <Link
+                          key={String(all)}
+                          href={rangeHref(all)}
+                          aria-current={active ? "page" : undefined}
+                          className={`min-h-[36px] px-4 inline-flex items-center rounded-full border-2 border-black text-xs sm:text-sm font-extrabold transition-colors ${
+                            active
+                              ? "bg-black text-accent"
+                              : "bg-white text-black hover:bg-neutral-100"
+                          }`}
+                        >
+                          {all ? "All time" : `Last ${RANGE_DAYS} days`}
+                        </Link>
+                      );
+                    })}
+                  </div>
+
+                  <DrillTrendChart challenge={challenge} points={series} now={now} />
+                </>
+              ) : (
+                <div className="rounded-2xl border-2 border-dashed border-black/20 bg-canvas/60 px-4 py-6 text-center">
+                  <p className="text-xs sm:text-sm font-bold text-neutral-600">
+                    {results.length === 0
+                      ? `No attempts in the last ${RANGE_DAYS} days.`
+                      : "Log on another day to unlock your trend chart."}
+                  </p>
                 </div>
               )}
             </div>
-
-            <p className="text-sm font-bold text-black" data-testid="drill-trend-headline">
-              {results.length > 0
-                ? summary.headline
-                : `No attempts in the last ${RANGE_DAYS} days.`}
-            </p>
-            <p className="text-xs font-medium text-neutral-600">
-              Last logged {formatDaysAgo(allTimeSummary.daysSinceLast ?? 0)}
-              {results.length > 0 && (
-                <>
-                  {" · "}
-                  {summary.attemptCount} {summary.attemptCount === 1 ? "attempt" : "attempts"} on {summary.dayCount}{" "}
-                  {summary.dayCount === 1 ? "day" : "days"}
-                  {showAllTime ? "" : ` in the last ${RANGE_DAYS} days`}
-                </>
-              )}
-            </p>
-
-            {/* Range toggle */}
-            <div className="flex gap-2" role="group" aria-label="Date range">
-              {[false, true].map((all) => {
-                const active = all === showAllTime;
-                return (
-                  <Link
-                    key={String(all)}
-                    href={rangeHref(all)}
-                    aria-current={active ? "page" : undefined}
-                    className={`min-h-[36px] px-3 inline-flex items-center rounded-xl border-2 border-black text-xs font-bold ${
-                      active ? "bg-black text-accent" : "bg-white text-black hover:bg-neutral-100"
-                    }`}
-                  >
-                    {all ? "All time" : `Last ${RANGE_DAYS} days`}
-                  </Link>
-                );
-              })}
-            </div>
-
-            {series.length >= 2 ? (
-              <DrillTrendChart challenge={challenge} points={series} now={now} />
-            ) : results.length > 0 ? (
-              <p className="text-xs font-medium text-neutral-600">
-                Log this drill on another day to start seeing a trend.
-              </p>
-            ) : null}
           </>
         ) : (
-          <div className="space-y-1">
-            <p className="text-sm font-bold text-black">No attempts logged yet.</p>
-            <p className="text-xs font-medium text-neutral-600">Your first result becomes your starting point.</p>
+          <div className="py-2 text-center space-y-1.5">
+            <p className="text-base sm:text-lg font-extrabold text-black">
+              No attempts logged yet.
+            </p>
+            <p className="text-xs sm:text-sm font-medium text-neutral-600">
+              Your first result becomes your starting point.
+            </p>
           </div>
         )}
 
         <DrillHistoryLogger
           challenge={challenge}
           groupId={groupId ?? null}
-          rosterPlayers={rosterPlayers.map((p) => ({ id: p.id, name: p.name, username: p.username }))}
+          rosterPlayers={rosterPlayers.map((p) => ({
+            id: p.id,
+            name: p.name,
+            username: p.username,
+          }))}
           lastResult={lastResult}
+          personalBest={bestValue}
         />
       </section>
 
-      <PersonalBests
-        challenge={challenge}
-        ranked={podium}
-        ownResultIds={podium.filter((r) => isOwnResult(r)).map((r) => r.id)}
-        groupId={groupId ?? null}
-      />
-
-      {/* Attempt log */}
+      {/* Attempt Log using shared DividedList-based AttemptList */}
       {results.length > 0 && (
-        <section className="space-y-2.5" aria-labelledby="attempts-heading">
-          <h2 id="attempts-heading" className="font-display text-lg font-black uppercase text-black">
-            Attempts
-          </h2>
-          <ul className="bg-surface border-2 border-black rounded-2xl divide-y divide-black/10 overflow-hidden">
-            {results.map((r) => {
-              const value = formatLastResultValue(challenge, {
-                scorePrimary: r.scorePrimary,
-                scoreSecondary: r.scoreSecondary ?? null,
-                metricValue: r.metricValue,
-              });
-              const dateLabel = formatShortDate(r.recordedAt, now);
-              const partners = (r.participants ?? [])
-                .filter((p) => p.role === "partner" && p.playerName)
-                .map((p) => p.playerName!);
-              return (
-                <li key={r.id} data-testid={`attempt-row-${r.id}`} className="px-3.5 py-2.5">
-                  <EditableAttemptRow
-                    resultId={r.id}
-                    challenge={challenge}
-                    groupId={groupId ?? null}
-                    initialScorePrimary={r.scorePrimary}
-                    initialScoreSecondary={r.scoreSecondary}
-                    initialNotes={r.notes}
-                    initialRecordedAt={r.recordedAt}
-                    attemptLabel={`${value} on ${dateLabel}`}
-                    canEdit={isOwnResult(r) || isAcceptedPartnerResult(r)}
-                    canDelete={isOwnResult(r) || isAcceptedPartnerResult(r)}
-                    isPartnerAttempt={isAcceptedPartnerResult(r)}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="font-display text-sm font-black text-black">{value}</span>
-                      {podiumRank.has(r.id) && <PickleballMedal rank={podiumRank.get(r.id)!} size={22} />}
-                    </div>
-                    <span className="text-xs font-medium text-neutral-600 block">
-                      {r.recordedAt.toLocaleDateString("en-US", { weekday: "short" })}, {dateLabel}
-                      {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
-                      {r.notes ? ` · ${r.notes}` : ""}
-                    </span>
-                  </EditableAttemptRow>
-                </li>
-              );
-            })}
-          </ul>
+        <section aria-labelledby="attempts-heading">
+          <AttemptList
+            challenge={challenge}
+            results={results}
+            personalBest={bestValue}
+            podiumRankById={podiumRankById}
+            groupId={groupId ?? null}
+            currentUserId={accountId}
+            currentGuestPlayerId={guestPlayerId}
+            initialVisibleCount={5}
+            paddedRows={true}
+            sectionHeading="Attempts"
+          />
         </section>
       )}
     </main>

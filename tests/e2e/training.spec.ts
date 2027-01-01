@@ -10,8 +10,11 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(page).toHaveURL(/\/training/);
   await expect(page.getByRole("heading", { name: "Training & Challenges", exact: true })).toBeVisible();
 
-  // Switch to the Drill Library tab
-  await page.getByTestId("tab-drill-library").click();
+  // Before any drills are logged, Practice Profile is open at the top and links straight to the Drill Library
+  const initialPractice = page.getByTestId("practice-profile");
+  await expect(initialPractice).toBeVisible();
+  await initialPractice.getByRole("link", { name: "View Drills" }).click();
+  await expect(page).toHaveURL(/\/training\?tab=library$/);
 
   // Find the Cross-Court Dinking card (active in both default templates and 202611300002 migration)
   const wallCard = page.getByTestId("challenge-card-ch_crosscourt_dink_streak");
@@ -30,7 +33,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await page.getByRole("button", { name: "Save Attempt" }).click();
 
   // Verify personal best updates on drill page
-  await expect(page.getByTestId("drill-trend-headline")).toContainText("Starting point: 42 dinks");
+  await expect(page.getByTestId("drill-history-summary")).toContainText("42");
   await expect(page.getByTestId("personal-best-1")).toContainText("42");
 
   // Undo the attempt
@@ -39,7 +42,6 @@ test("records solo and group challenge attempts and displays personal bests", as
 
   // Save it again
   await page.getByRole("button", { name: "Save Attempt" }).click();
-  await expect(page.getByTestId("drill-trend-headline")).toContainText("Starting point: 42 dinks");
   await expect(page.getByTestId("personal-best-1")).toContainText("42");
   await expect(page.getByTestId("personal-best-1").getByRole("img", { name: "Personal best" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Attempts" })).toBeVisible();
@@ -68,25 +70,13 @@ test("records solo and group challenge attempts and displays personal bests", as
   await levelFilters.getByRole("button", { name: "All Levels", exact: true }).click();
   await expect(page).not.toHaveURL(/level=/);
 
-  // The owner's Practice Profile under Your Training scores the logged skill and links into filtered training
+  // The owner's Practice Profile under Your Training is open at the top, scores the logged skill, and links into filtered training
   await page.goto("/training");
   const practice = page.getByTestId("practice-profile");
   await expect(practice).toBeVisible();
-  // Collapsed by default: the summary shows, the skill list is hidden until opened
-  await expect(practice.getByTestId("practice-profile-summary")).toContainText("1 of 6 skills practiced");
-  await expect(practice.getByTestId("practice-skill-dinking")).toBeHidden();
-  await practice.getByTestId("practice-profile-toggle").click();
-  // Opening plays the reveal animation, and it replays on every reopen
-  const runningReveal = () =>
-    practice.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation && a.playState === "running").length);
-  await expect.poll(runningReveal, { timeout: 1000 }).toBeGreaterThan(0);
-  await expect.poll(runningReveal, { timeout: 4000 }).toBe(0);
-  await practice.getByTestId("practice-profile-toggle").click();
-  await page.waitForTimeout(100);
-  await practice.getByTestId("practice-profile-toggle").click();
-  await expect.poll(runningReveal, { timeout: 1000 }).toBeGreaterThan(0);
-  await expect(practice.getByTestId("practice-skill-dinking")).toContainText("log");
-  await expect(practice.getByTestId("practice-skill-serving")).toContainText("Not practiced in 30 days");
+  await expect(practice.getByTestId("practice-profile-summary")).toContainText("1/6 skills practiced");
+  await expect(practice.getByTestId("practice-skill-dinking")).toBeVisible();
+  await expect(practice.getByTestId("practice-skill-serving")).toBeVisible();
   await practice.getByTestId("practice-skill-dinking").click();
   await expect(page).toHaveURL(/\/training\?category=dinking$/);
   await expect(page.getByTestId("drill-filters").getByRole("button", { name: "Dinking", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -119,7 +109,7 @@ test("records solo and group challenge attempts and displays personal bests", as
   await expect(pickerSheet).toBeVisible();
   await pickerSheet.getByRole("button", { name: /^Add .+ to week$/ }).first().click();
   await pickerSheet.getByRole("button", { name: "Close" }).click();
-  await expect(personalCard.getByText(/^Week of .+/)).toBeVisible();
-  await expect(personalCard.getByRole("heading", { name: "My Training Week" })).toBeVisible();
+  await expect(personalCard.getByTestId("training-week-range")).toBeVisible();
+  await expect(personalCard.getByRole("heading", { name: "Training Plan" })).toBeVisible();
 });
 

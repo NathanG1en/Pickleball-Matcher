@@ -166,8 +166,10 @@ describe("HomePage authentication states", () => {
     expect(html).toContain("@player1");
     expect(html).not.toContain("Log Out");
 
-    // Signed-in hero shows a personalized encouraging prompt instead of the signed-out tagline
+    // Signed-in hero shows a personalized encouraging prompt and waving Relly for non-milestone prompts
     expect(html).toContain('data-testid="home-hero-prompt"');
+    expect(html).toContain('data-relly-pose="wave"');
+    expect(html).not.toContain('data-relly-pose="hyped"');
     expect(html).not.toContain("Fair rounds. Fresh partners.");
 
     // Standalone greeting between hero and your groups is removed
@@ -358,6 +360,7 @@ describe("HomePage authentication states", () => {
     const html = await renderStreamed(HomePage());
 
     expect(html).toContain('data-testid="home-hero-prompt"');
+    expect(html).toContain('data-relly-pose="hyped"');
     expect(html).toContain("Milestone:");
     expect(html).toContain("1 match away from your 50th game!");
   });

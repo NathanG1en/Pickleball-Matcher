@@ -179,6 +179,29 @@ export function TargetIcon({ className = "h-4 w-4", ...props }: IconProps) {
   );
 }
 
+export function BullseyeIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="var(--color-ink)"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <circle cx="11" cy="13" r="8.5" fill="white" />
+      <circle cx="11" cy="13" r="4.8" fill="var(--color-accent)" strokeWidth={1.75} />
+      <circle cx="11" cy="13" r="1.75" fill="var(--color-ink)" stroke="none" />
+      <path d="M20.5 3.5 11.5 12.5" strokeWidth={2.25} />
+      <path d="M17.5 2.5V6H21" strokeWidth={2} />
+    </svg>
+  );
+}
+
 export function ShuffleIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg {...defaultProps} className={className} {...props}>
@@ -547,6 +570,15 @@ export function ExternalLinkIcon({ className = "h-4 w-4", ...props }: IconProps)
   );
 }
 
+export function ArrowUpRightIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg {...defaultProps} className={className} {...props}>
+      <path d="M7 17 17 7" />
+      <path d="M7 7h10v10" />
+    </svg>
+  );
+}
+
 export function PauseIcon({ className = "h-4 w-4", ...props }: IconProps) {
   return (
     <svg {...defaultProps} className={className} {...props}>
@@ -679,6 +711,33 @@ export function BellOffIcon({ className = "h-4 w-4", ...props }: IconProps) {
       <path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
       <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       <path d="m2 2 20 20" />
+    </svg>
+  );
+}
+
+export function FlameIcon({ className = "h-4 w-4", ...props }: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="var(--color-ink)"
+      strokeWidth={2.1}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path
+        fill="var(--color-danger)"
+        d="M12 2.5C15.5 6 19.5 9.8 19.5 14.5a7.5 7.5 0 0 1-15 0c0-2.8 1.5-5.6 3.5-7.5.2 1.7 1.1 2.7 2 3.1C10 7.2 10.7 4.7 12 2.5Z"
+      />
+      <path
+        fill="var(--color-warning)"
+        strokeWidth={1.6}
+        d="M12 11.5c1.8 1.6 3.2 3.4 3.2 5.4a3.2 3.2 0 1 1-6.4 0c0-2 1.4-3.8 3.2-5.4Z"
+      />
     </svg>
   );
 }

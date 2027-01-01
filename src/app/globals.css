@@ -756,63 +756,31 @@ body:has(nav[aria-label="Mobile bottom navigation"]) .app-main-container {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .practice-profile[open] .practice-profile-body {
-    animation: session-summary-expand 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    transform-origin: top center;
-  }
-
-  .practice-profile[open] .practice-profile-ring {
+  .practice-profile .practice-profile-ring {
     animation: practice-profile-draw 520ms cubic-bezier(0.33, 1, 0.68, 1) 80ms both;
   }
 
-  .practice-profile[open] .practice-profile-label {
+  .practice-profile .practice-profile-label {
     animation: practice-profile-fade 260ms ease-out both;
     animation-delay: calc(220ms + var(--practice-i, 0) * 60ms);
   }
 
-  .practice-profile[open] .practice-profile-shape {
+  .practice-profile .practice-profile-shape {
     animation: practice-profile-grow 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 360ms both;
   }
 
-  .practice-profile[open] .practice-profile-dot {
+  .practice-profile .practice-profile-dot {
     animation: practice-profile-dot-drop 620ms linear both;
     animation-delay: calc(420ms + var(--practice-i, 0) * 70ms);
   }
 
-  .practice-profile[open] .practice-profile-bar {
+  .practice-profile .practice-profile-bar {
     animation: practice-profile-fill 520ms cubic-bezier(0.33, 1, 0.68, 1) both;
     animation-delay: calc(480ms + var(--practice-i, 0) * 60ms);
   }
 
-  .practice-profile[open] .practice-profile-focus {
-    animation: practice-profile-focus-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 900ms both;
-  }
-
-  /* The home screen's pickleball drops from above once the focus card lands, bounces three
-   * times, and rolls to rest beside "Go to Training" (spin proportional to travel). */
-  .practice-profile[open] .practice-profile-ball-roll {
-    animation: practice-profile-ball-roll 1400ms cubic-bezier(0.33, 1, 0.68, 1) 1050ms both;
-  }
-
-  .practice-profile[open] .practice-profile-ball-spin {
-    animation: practice-profile-ball-spin 1400ms cubic-bezier(0.33, 1, 0.68, 1) 1050ms both;
-  }
-
-  .practice-profile[open] .practice-profile-ball-hop {
-    animation: practice-profile-ball-hop 1400ms linear 1050ms both;
-  }
-
-  /* Every skill at target: once the ball settles, two victory hops with a flip and a burst of sparks. */
-  .practice-profile[open] .practice-profile-ball-celebrate {
-    animation: practice-profile-ball-celebrate 900ms linear 2450ms both;
-  }
-
-  .practice-profile[open] .practice-profile-spark {
-    animation: practice-profile-spark 620ms cubic-bezier(0.22, 1, 0.36, 1) 2560ms both;
-  }
-
-  .practice-profile[open] .practice-profile-spark:nth-child(even) {
-    animation-delay: 2990ms;
+  .practice-profile .practice-profile-focus {
+    animation: practice-profile-focus-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 620ms both;
   }
 }
 
@@ -1104,11 +1072,33 @@ body:has(nav[aria-label="Mobile bottom navigation"]) .app-main-container {
     animation: filter-panel-pop 200ms var(--ease-out) both;
     transform-origin: top right;
   }
+
+  /* Inline disclosure / expandable panel entrance animation */
+  .disclosure-animate {
+    animation: disclosure-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: top center;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .filter-panel-pop {
     animation: filter-panel-fade 150ms ease-out both;
+  }
+
+  .disclosure-animate {
+    animation: filter-panel-fade 120ms ease-out both;
+  }
+}
+
+@keyframes disclosure-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.96);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
   }
 }
 

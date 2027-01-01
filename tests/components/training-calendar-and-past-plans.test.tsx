@@ -4,6 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { TrainingCalendar } from "@/components/training/training-calendar";
 import { PastPlansModal } from "@/components/training/past-plans-modal";
 import { PersonalTrainingPlanCard } from "@/components/training/personal-training-plan-card";
+import { HeaderRecordDrillButton } from "@/components/training/header-record-drill-button";
+import { InlineResultLogger } from "@/components/training/inline-result-logger";
+import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { getWeekNumberFromDate } from "@/lib/domain/training-calculator";
 import type {
@@ -146,7 +149,7 @@ describe("Training Calendar (Strava-inspired)", () => {
     expect(html).toContain("/player-login?returnTo=/training");
   });
 
-  it("renders the calendar grid with monthly stats and day cells when signed in", () => {
+  it("renders the zoomed-in weekly calendar strip with flame indicators and full calendar pop-out button", () => {
     const pbs = new Map([["ch_wall_streak", 42]]);
     const html = renderToStaticMarkup(
       <TrainingCalendar
@@ -159,24 +162,17 @@ describe("Training Calendar (Strava-inspired)", () => {
       />,
     );
 
-    expect(html).toContain("Training Activity");
-    expect(html).not.toContain("Your practice activity");
-    expect(html).toContain("Active Days");
-    expect(html).toContain("Drills Logged");
-    expect(html).toContain("Personal Bests");
-    expect(html).toContain("Current Streak");
-    expect(html).toContain("3");
-    expect(html).toContain("weeks");
-    expect(html).toContain("Sun");
-    expect(html).toContain("Sat");
-    // Verify mobile intensity bar and desktop activity bubble are rendered
-    expect(html).toContain('data-testid="training-calendar-bar-');
-    expect(html).toContain('data-intensity="medium"');
-    expect(html).toContain('data-testid="activity-bubble-');
+    expect(html).toContain("This Week");
+    expect(html).toContain('data-testid="open-full-calendar-btn"');
+    expect(html).toContain("Calendar");
+    expect(html).toContain('data-testid="weekly-calendar-strip"');
+    expect(html).toContain('data-testid="week-day-flame-');
     expect(html).toContain('data-testid="calendar-day-inspector"');
+    expect(html).not.toContain("Training Week (");
+    expect(html).not.toContain("🔥");
   });
 
-  it("displays personal best indicator on the attempt and in stats", () => {
+  it("displays logged drill attempts and personal best medal for the selected day", () => {
     const pbs = new Map([["ch_wall_streak", 42]]);
     const html = renderToStaticMarkup(
       <TrainingCalendar
@@ -188,9 +184,9 @@ describe("Training Calendar (Strava-inspired)", () => {
       />,
     );
 
-    // Personal bests count is calculated
-    expect(html).toContain("Personal Bests");
-    expect(html).toContain("week");
+    expect(html).toContain("Wall Dink Rally Streak");
+    expect(html).toContain("Third Shot Drop Target Test");
+    expect(html).toContain("+ Log Drill");
   });
 });
 
@@ -289,6 +285,205 @@ describe("PersonalTrainingPlanCard with Past Plans & Week Navigation", () => {
     expect(html).not.toContain("Viewing Past Plan: Week of");
     expect(html).toContain("Current Week →");
     expect(html).toContain("Third Shot Mastery");
+  });
+
+  it("offers Copy Last Week when current week is empty and a prior week has drills", () => {
+    const html = renderToStaticMarkup(
+      <PersonalTrainingPlanCard
+        currentPlan={null}
+        completedChallengeIds={[]}
+        isSignedIn={true}
+        availableChallenges={mockChallenges}
+        pastPlans={mockPastPlans}
+        currentYear={2026}
+        currentWeekNumber={47}
+      />,
+    );
+
+    expect(html).toContain('data-testid="copy-last-week-btn"');
+    expect(html).toContain("Copy Last Week");
+    expect(html).not.toContain('data-testid="suggested-skill-picker-btn"');
+  });
+
+  it("renders unlogged drills with +10 XP and +bonus, and logged drills with target bullseye icon, PB medal, and native XP readout without attempt counts or Week Complete pill", () => {
+    const plan = {
+      plan: {
+        id: "ptp_quest",
+        accountId: "acc_1",
+        year: 2026,
+        weekNumber: 47,
+        title: "Week of Nov 15, 2026 Training Plan",
+        status: "active" as const,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      items: [
+        {
+          id: "i1",
+          planId: "ptp_quest",
+          challengeId: mockChallenges[0].id,
+          customGoalDescription: null,
+          targetBenchmark: 40,
+          sortOrder: 0,
+          challenge: mockChallenges[0],
+        },
+        {
+          id: "i2",
+          planId: "ptp_quest",
+          challengeId: mockChallenges[1].id,
+          customGoalDescription: null,
+          targetBenchmark: 15,
+          sortOrder: 1,
+          challenge: mockChallenges[1],
+        },
+      ],
+    };
+
+    const partialHtml = renderToStaticMarkup(
+      <PersonalTrainingPlanCard
+        currentPlan={plan}
+        completedChallengeIds={[mockChallenges[0].id]}
+        weeklyAttemptCounts={{ [mockChallenges[0].id]: 3 }}
+        weeklyDrillXp={{ [mockChallenges[0].id]: 65 }}
+        weeklyDrillBonuses={{
+          [mockChallenges[0].id]: { hitTarget: true, hitPb: true },
+        }}
+        isSignedIn={true}
+        availableChallenges={mockChallenges}
+        currentYear={2026}
+        currentWeekNumber={47}
+      />,
+    );
+
+    // Header & progress row
+    expect(partialHtml).toContain("1/2");
+    expect(partialHtml).toContain("+65 XP");
+    expect(partialHtml).not.toContain('data-testid="week-complete-badge"');
+
+    // Unlogged drill shows "+10 XP" + "+bonus" (never "+10–55 XP")
+    expect(partialHtml).toContain("+10 XP");
+    expect(partialHtml).toContain("+bonus");
+    expect(partialHtml).not.toContain("+10–55 XP");
+    expect(partialHtml).not.toContain("+10–40 XP");
+
+    // Logged drill omits attempt count prefix, shows green bullseye target icon beside title, and native XP readout
+    expect(partialHtml).not.toContain("3×");
+    expect(partialHtml).toContain("Target: 40");
+    expect(partialHtml).toContain(`data-testid="drill-target-hit-${mockChallenges[0].id}"`);
+    expect(partialHtml).toContain('aria-label="Target hit"');
+
+    // Completing all drills does not render a "Week Complete!" pill
+    const completeHtml = renderToStaticMarkup(
+      <PersonalTrainingPlanCard
+        currentPlan={plan}
+        completedChallengeIds={[mockChallenges[0].id, mockChallenges[1].id]}
+        weeklyAttemptCounts={{ [mockChallenges[0].id]: 3, [mockChallenges[1].id]: 1 }}
+        weeklyDrillXp={{ [mockChallenges[0].id]: 65, [mockChallenges[1].id]: 15 }}
+        isSignedIn={true}
+        availableChallenges={mockChallenges}
+        currentYear={2026}
+        currentWeekNumber={47}
+      />,
+    );
+
+    expect(completeHtml).toContain("2/2");
+    expect(completeHtml).toContain("+80 XP");
+    expect(completeHtml).not.toContain('data-testid="week-complete-badge"');
+    expect(completeHtml).not.toContain("Week Complete!");
+  });
+
+  it("renders HeaderRecordDrillButton as a compact lime + button in the training mobile scroll header", () => {
+    const html = renderToStaticMarkup(
+      <HeaderRecordDrillButton
+        planDrills={[{ challenge: mockChallenges[0] }]}
+        fallbackChallenges={mockChallenges}
+        currentUserId="acc_1"
+      />,
+    );
+
+    expect(html).toContain('data-testid="header-record-drill-button"');
+    expect(html).toContain('aria-label="Log drill attempt"');
+    expect(html).toContain("bg-accent");
+  });
+});
+
+describe("Courtside InlineResultLogger & DrillPreviewDrawer", () => {
+  const timedChallenge: ChallengeTemplateRecord = {
+    id: "ch_timed_footwork",
+    scope: "system",
+    slug: "defensive-footwork",
+    title: "Defensive Footwork",
+    description: "Timed court movement drill",
+    instructions: "Touch each corner cone and return to the kitchen line.",
+    skillCategory: "resets",
+    participantFormat: "individual",
+    trackingFormat: "timed",
+    scoreUnit: "seconds",
+    higherIsBetter: false,
+    defaultTargetGoal: 25,
+    recommendedDurationMinutes: 8,
+    isActive: true,
+    createdAt: new Date("2026-01-01"),
+    updatedAt: new Date("2026-01-01"),
+  };
+
+  it("renders inline Last and PB context plus accuracy presets and live tally", () => {
+    const html = renderToStaticMarkup(
+      <InlineResultLogger
+        challenge={mockChallenges[1]}
+        initialOpen={true}
+        hideToggleButton={true}
+        lastResult={{
+          scorePrimary: 14,
+          scoreSecondary: 20,
+          metricValue: 70,
+          dateLabel: "Nov 10",
+        }}
+        personalBest={85}
+      />,
+    );
+
+    expect(html).toContain('data-testid="logger-context-ch_drop_accuracy"');
+    expect(html).toContain("Last:");
+    expect(html).toContain("14/20 (70%)");
+    expect(html).toContain("PB:");
+    expect(html).toContain("85%");
+    expect(html).toContain("Live tally");
+    expect(html).toContain('aria-label="Attempt presets"');
+  });
+
+  it("renders built-in stopwatch for timed drills", () => {
+    const html = renderToStaticMarkup(
+      <InlineResultLogger
+        challenge={timedChallenge}
+        initialOpen={true}
+        hideToggleButton={true}
+        personalBest={24.2}
+      />,
+    );
+
+    expect(html).toContain('data-testid="drill-stopwatch-ch_timed_footwork"');
+    expect(html).toContain("Start Timer");
+    expect(html).toContain("24.2s");
+  });
+
+  it("renders help toggle, compact Today date toggle, and Add note toggle inside DrillPreviewDrawer", () => {
+    const html = renderToStaticMarkup(
+      <DrillPreviewDrawer
+        isOpen={true}
+        onClose={vi.fn()}
+        challenge={timedChallenge}
+        personalBest={24.2}
+      />,
+    );
+
+    expect(html).toContain('data-testid="drawer-help-toggle"');
+    expect(html).toContain('aria-label="How to practice"');
+    expect(html).toContain('data-testid="toggle-date-btn"');
+    expect(html).toContain("Today");
+    expect(html).toContain('data-testid="toggle-note-btn"');
+    expect(html).toContain("+ Add note");
+    expect(html).not.toContain("📅");
   });
 });
 

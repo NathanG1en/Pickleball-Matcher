@@ -1,23 +1,14 @@
 import React from "react";
 
-/** Podium colours: lime is the app's "gold", then silver and bronze. */
+/** Podium colours: warm gold for 1st/PB, medium silver for 2nd, rich bronze for 3rd. */
 const RANK_FILL: Record<1 | 2 | 3, string> = {
-  1: "var(--neo-lime)",
+  // ui-audit-ignore-next-line: metallic gold medal fill
+  1: "#f5b727",
   // ui-audit-ignore-next-line: metallic silver medal fill
-  2: "#cfd4d8",
+  2: "#8e9299",
   // ui-audit-ignore-next-line: metallic bronze medal fill
-  3: "#d08a4e",
+  3: "#d97706",
 };
-
-// Holes sit around the rim (same size and style as PickleballIcon) so the label fits in the middle.
-const HOLES: readonly [number, number][] = [
-  [12, 4.4],
-  [18.6, 7.6],
-  [19.6, 15.2],
-  [12, 19.6],
-  [4.4, 15.2],
-  [5.4, 7.6],
-];
 
 export interface PickleballMedalProps {
   readonly rank: 1 | 2 | 3;
@@ -28,12 +19,12 @@ export interface PickleballMedalProps {
   readonly decorative?: boolean;
 }
 
-/** A pickleball medal: "PB" on the best result, "2" and "3" on the runners-up. */
+/** A podium medal with a ribbon silhouette: "PB" on the best result, "2" and "3" on the runners-up. */
 export function PickleballMedal({ rank, size = 48, className, decorative = false }: PickleballMedalProps) {
   const label = rank === 1 ? "PB" : String(rank);
   return (
     <svg
-      viewBox="0 0 24 24"
+      viewBox="0 0 24 26"
       width={size}
       height={size}
       className={className}
@@ -41,18 +32,36 @@ export function PickleballMedal({ rank, size = 48, className, decorative = false
         ? { "aria-hidden": true, focusable: "false" as const }
         : { role: "img", "aria-label": rank === 1 ? "Personal best" : `${rank === 2 ? "2nd" : "3rd"} best` })}
     >
-      <circle cx="12" cy="12" r="10.5" fill={RANK_FILL[rank]} stroke="var(--color-ink)" strokeWidth="1.6" />
-      <g fill="var(--color-ink)">
-        {HOLES.map(([cx, cy]) => (
-          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.15" />
-        ))}
-      </g>
+      {/* Tiny V-ribbon silhouette */}
+      <path
+        d="M6.5 1.5h4l1.5 6.5H8.5Z"
+        fill={RANK_FILL[rank]}
+        stroke="var(--color-ink)"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M17.5 1.5h-4L12 8h3.5Z"
+        fill={RANK_FILL[rank]}
+        stroke="var(--color-ink)"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      {/* Medal disc */}
+      <circle
+        cx="12"
+        cy="16"
+        r="8.8"
+        fill={RANK_FILL[rank]}
+        stroke="var(--color-ink)"
+        strokeWidth="1.75"
+      />
       <text
         x="12"
-        y="12.2"
+        y="16"
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize={rank === 1 ? 7.4 : 8.6}
+        fontSize={rank === 1 ? 9.2 : 10.8}
         fontWeight="900"
         className="font-display"
         fill="var(--color-ink)"

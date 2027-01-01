@@ -17,7 +17,7 @@ export default async function PublicGroupsPage({ searchParams }: { searchParams:
   const { q = "", filter } = await searchParams;
   const groups = await getActionRepository().listPublicGroups("", accountId);
   return (
-    <main className="min-h-dvh p-4 sm:p-6 lg:p-8">
+    <main className="min-h-dvh p-4 pt-8 sm:p-6 sm:pt-8 md:pt-6 lg:p-8">
       <section className="mx-auto max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl space-y-3.5 sm:space-y-4">
         {/* Unboxed Header */}
         <MobileScrollHeader

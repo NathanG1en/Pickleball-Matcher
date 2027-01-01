@@ -152,4 +152,43 @@ describe("TrainingService", () => {
       "Individual drills cannot be added to a group plan.",
     );
   });
+
+  it("awards the daily consistency bonus only on the first attempt of that day", async () => {
+    const first = await service.recordResult(signedIn, recordInput("solo", { scorePrimary: 15 }));
+    const second = await service.recordResult(signedIn, recordInput("solo", { scorePrimary: 10 }));
+
+    // First attempt: 10 base + 5 daily + 25 PB = 40
+    expect(first.pointsEarned).toBe(40);
+    // Second attempt same day, lower score, below target: 10 base only
+    expect(second.pointsEarned).toBe(10);
+  });
+
+  it("copies drills and targets from the most recent prior personal week", async () => {
+    const { year, weekNumber } = getWeekNumberFromDate(NOW);
+    const prevWeek = weekNumber - 1;
+    await service.addDrillToPersonalPlan("acc-1", "solo", { year, weekNumber: prevWeek });
+    await service.setPersonalPlanBenchmark("acc-1", {
+      challengeId: "solo",
+      targetBenchmark: 35,
+      year,
+      weekNumber: prevWeek,
+    });
+    await service.addDrillToPersonalPlan("acc-1", "pair", { year, weekNumber: prevWeek });
+
+    const copied = await service.copyPreviousPersonalWeek("acc-1");
+    expect(copied.copiedCount).toBe(2);
+
+    const current = await repository.getPersonalWeeklyTrainingPlan("acc-1", year, weekNumber);
+    expect(current?.items.map((i) => [i.challengeId, i.targetBenchmark])).toEqual([
+      ["solo", 35],
+      ["pair", null],
+    ]);
+
+    await expect(service.copyPreviousPersonalWeek("acc-2")).rejects.toThrow(
+      "No previous training week found to copy.",
+    );
+    await expect(service.copyPreviousPersonalWeek(null)).rejects.toThrow(
+      "You must be signed in to copy a training week.",
+    );
+  });
 });

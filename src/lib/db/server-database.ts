@@ -16,8 +16,9 @@ export function createDatabase(
 ): postgres.Sql {
   return postgres(connectionString, {
     // Neon supports protocol-level prepared statements through its pooler.
-    // Reusing them avoids describing the same parameterized SQL on every call.
-    prepare: options?.prepare ?? true,
+    // Reusing them avoids describing the same parameterized SQL on every call,
+    // while disabling them in local dev avoids stale plan errors after running migrations.
+    prepare: options?.prepare ?? process.env.NODE_ENV !== "development",
     max: options?.max ?? 10,
     idle_timeout: options?.idle_timeout ?? 20,
     connect_timeout: options?.connect_timeout ?? 15,

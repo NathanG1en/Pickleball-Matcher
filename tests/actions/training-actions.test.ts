@@ -252,10 +252,10 @@ describe("Training Server Actions", () => {
 
   it("allows players to construct and update their personal weekly training plan", async () => {
     const now = new Date();
-    const { weekNumber: currentWeekNumber } = getWeekNumberFromDate(now);
+    const { year: currentYear, weekNumber: currentWeekNumber } = getWeekNumberFromDate(now);
 
     const res = await savePersonalWeeklyPlanAction({
-      year: now.getFullYear(),
+      year: currentYear,
       weekNumber: currentWeekNumber,
       title: "My Personal Drop & Dink Goals",
       focusNotes: "Stay relaxed on resets",
@@ -265,7 +265,7 @@ describe("Training Server Actions", () => {
     });
 
     expect(res.ok).toBe(true);
-    const planData = await repository.getPersonalWeeklyTrainingPlan("acc-1", now.getFullYear(), currentWeekNumber);
+    const planData = await repository.getPersonalWeeklyTrainingPlan("acc-1", currentYear, currentWeekNumber);
     expect(planData).not.toBeNull();
     expect(planData?.plan.title).toBe("My Personal Drop & Dink Goals");
     expect(planData?.items).toHaveLength(2);
@@ -454,8 +454,8 @@ describe("Training Server Actions", () => {
     await addDrillToPersonalPlanAction("ch_drop_accuracy");
 
     const now = new Date();
-    const { weekNumber } = getWeekNumberFromDate(now);
-    const beforePlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", now.getFullYear(), weekNumber);
+    const { year, weekNumber } = getWeekNumberFromDate(now);
+    const beforePlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", year, weekNumber);
     expect(beforePlan?.items.length).toBe(2);
 
     // Remove first drill
@@ -465,7 +465,7 @@ describe("Training Server Actions", () => {
       expect(removeRes.data.removed).toBe(true);
     }
 
-    const afterPlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", now.getFullYear(), weekNumber);
+    const afterPlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", year, weekNumber);
     expect(afterPlan?.items.length).toBe(1);
     expect(afterPlan?.items[0].challengeId).toBe("ch_drop_accuracy");
     expect(afterPlan?.items[0].sortOrder).toBe(0);
@@ -490,8 +490,8 @@ describe("Training Server Actions", () => {
     expect(updateRes.ok).toBe(true);
 
     const now = new Date();
-    const { weekNumber } = getWeekNumberFromDate(now);
-    const planData = await repository.getPersonalWeeklyTrainingPlan("acc-1", now.getFullYear(), weekNumber);
+    const { year, weekNumber } = getWeekNumberFromDate(now);
+    const planData = await repository.getPersonalWeeklyTrainingPlan("acc-1", year, weekNumber);
     expect(planData?.items[0].targetBenchmark).toBe(25);
 
     // Clear target benchmark by setting to null
@@ -500,7 +500,7 @@ describe("Training Server Actions", () => {
       targetBenchmark: null,
     });
     expect(clearRes.ok).toBe(true);
-    const updatedPlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", now.getFullYear(), weekNumber);
+    const updatedPlan = await repository.getPersonalWeeklyTrainingPlan("acc-1", year, weekNumber);
     expect(updatedPlan?.items[0].targetBenchmark).toBeNull();
 
     // Reject negative target benchmark

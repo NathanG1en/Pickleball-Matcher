@@ -1,37 +1,28 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { ArrowUpRightIcon, CalendarIcon, FlameIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ui/button";
 import {
-  CalendarIcon,
-} from "@/components/ui/icons";
-import { calculateWeeklyStreak, formatMetricDisplay, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
+  calculateWeeklyStreak,
+  formatMetricDisplay,
+} from "@/lib/domain/training-calculator";
 import { rankPersonalBests } from "@/lib/domain/training-history";
-import { PickleballMedal } from "@/components/training/pickleball-medal";
-import {
-  CalendarDayNumber,
-  CalendarMonthStepper,
-  buildCalendarMonthCells,
-  chunkCalendarWeeks,
-  formatCalendarDateLabel,
-  getActivityIntensity,
-  getActivityIntensityBarClass,
-} from "@/components/ui/activity-calendar";
+import { formatShortCalendarDateLabel } from "@/components/ui/activity-calendar";
 import type {
-  TrainingResultRecord,
   ChallengeTemplateRecord,
-  PersonalTrainingPlanRecord,
-  PersonalTrainingPlanItemRecord,
+  TrainingResultRecord,
 } from "@/lib/domain/types";
+import type { RosterPlayerOption } from "@/components/training/inline-result-logger";
+import {
+  TrainingCalendarDayInspector,
+  type DayActivity,
+  type PastPlanSummary,
+} from "@/components/training/training-calendar-day-inspector";
+import { TrainingCalendarModal } from "@/components/training/training-calendar-modal";
 
-import { InlineResultLogger, type RosterPlayerOption } from "@/components/training/inline-result-logger";
-import { EditableAttemptRow } from "@/components/training/drill-history-client";
-
-export interface PastPlanSummary {
-  readonly plan: PersonalTrainingPlanRecord;
-  readonly items: readonly PersonalTrainingPlanItemRecord[];
-  readonly completedChallengeIds: readonly string[];
-}
+export type { PastPlanSummary };
 
 export interface TrainingCalendarProps {
   readonly trainingResults: readonly TrainingResultRecord[];
@@ -45,19 +36,14 @@ export interface TrainingCalendarProps {
   readonly currentAccountId?: string | null;
 }
 
-interface DayActivity {
-  readonly dateStr: string; // YYYY-MM-DD
-  readonly date: Date;
-  readonly attempts: readonly {
-    readonly result: TrainingResultRecord;
-    readonly challenge?: ChallengeTemplateRecord;
-    readonly isPersonalBest: boolean;
-    readonly podiumRank?: 1 | 2 | 3;
-    readonly scoreFormatted: string;
-  }[];
-}
+const WEEKDAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"] as const;
 
-const DAYS_OF_WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function toDateStr(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 
 export function TrainingCalendar({
   trainingResults,
@@ -65,7 +51,6 @@ export function TrainingCalendar({
   personalBests = new Map(),
   currentStreakWeeks,
   isSignedIn,
-  pastPlans = [],
   rosterPlayers = [],
   currentAccountId = null,
 }: TrainingCalendarProps) {
@@ -105,11 +90,7 @@ export function TrainingCalendar({
 
     for (const r of trainingResults) {
       const d = new Date(r.recordedAt);
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      const dateStr = `${year}-${month}-${day}`;
-
+      const dateStr = toDateStr(d);
       const challenge = challengeMap.get(r.challengeId);
       const pbMetric = personalBests.get(r.challengeId);
       const podiumRank = podiumRankByResultId.get(r.id);
@@ -154,86 +135,33 @@ export function TrainingCalendar({
   }, [trainingResults, challengeMap, personalBests, podiumRankByResultId]);
 
   const today = useMemo(() => new Date(), []);
-  const todayStr = useMemo(() => {
-    const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, "0");
-    const d = String(today.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  }, [today]);
+  const todayStr = useMemo(() => toDateStr(today), [today]);
 
-  // Current viewed month & year
-  const [viewDate, setViewDate] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  // 7-day strip for the current Sunday–Saturday week
+  const currentWeekDays = useMemo(() => {
+    const sunday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i);
+      const dateStr = toDateStr(date);
+      return {
+        date,
+        dateStr,
+        dayNumber: date.getDate(),
+        letter: WEEKDAY_LETTERS[i],
+        isToday: dateStr === todayStr,
+        activity: activityByDate.get(dateStr),
+      };
+    });
+  }, [today, todayStr, activityByDate]);
+
   const [selectedDateStr, setSelectedDateStr] = useState<string>(todayStr);
-  const [isLoggingForDate, setIsLoggingForDate] = useState(false);
-  const [logChallengeId, setLogChallengeId] = useState<string>(() => challenges[0]?.id ?? "");
-
-  const viewYear = viewDate.getFullYear();
-  const viewMonth = viewDate.getMonth(); // 0-indexed
-
-  const monthName = viewDate.toLocaleDateString("en-US", { month: "long" });
-
-  const prevMonth = () => {
-    setViewDate(new Date(viewYear, viewMonth - 1, 1));
-  };
-
-  const nextMonth = () => {
-    setViewDate(new Date(viewYear, viewMonth + 1, 1));
-  };
-
-  const goToToday = () => {
-    setViewDate(new Date(today.getFullYear(), today.getMonth(), 1));
-    setSelectedDateStr(todayStr);
-  };
-
-  // Calendar dates matrix for the viewMonth
-  const calendarCells = useMemo(
-    () =>
-      buildCalendarMonthCells(viewYear, viewMonth, todayStr).map((cell) => ({
-        ...cell,
-        activity: activityByDate.get(cell.dateStr),
-      })),
-    [viewYear, viewMonth, todayStr, activityByDate],
-  );
-
-  const calendarWeeks = useMemo(() => chunkCalendarWeeks(calendarCells), [calendarCells]);
-
-  // Monthly stats (Strava-inspired)
-  const monthStats = useMemo(() => {
-    let activeDays = 0;
-    let attemptsCount = 0;
-    let pbCount = 0;
-
-    for (const cell of calendarCells) {
-      if (cell.isCurrentMonth && cell.activity && cell.activity.attempts.length > 0) {
-        activeDays += 1;
-        attemptsCount += cell.activity.attempts.length;
-        pbCount += cell.activity.attempts.filter((a) => a.isPersonalBest).length;
-      }
-    }
-
-    return {
-      activeDays,
-      attemptsCount,
-      pbCount,
-    };
-  }, [calendarCells]);
+  const [isFullCalendarOpen, setIsFullCalendarOpen] = useState(false);
 
   const selectedActivity = activityByDate.get(selectedDateStr);
-
   const selectedDateLabel = useMemo(
-    () => formatCalendarDateLabel(selectedDateStr),
+    () => formatShortCalendarDateLabel(selectedDateStr),
     [selectedDateStr],
   );
-
-  const selectedWeekPlan = useMemo(() => {
-    const parts = selectedDateStr.split("-").map(Number);
-    if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-      const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      const { year, weekNumber } = getWeekNumberFromDate(d);
-      return pastPlans.find((p) => p.plan.year === year && p.plan.weekNumber === weekNumber) ?? null;
-    }
-    return null;
-  }, [selectedDateStr, pastPlans]);
 
   if (!isSignedIn) {
     return (
@@ -271,320 +199,122 @@ export function TrainingCalendar({
     );
   }
 
+  const inspectorSharedProps = {
+    selectedDateStr,
+    selectedDateLabel,
+    todayStr,
+    selectedActivity,
+    challenges,
+    challengeMap,
+    rosterPlayers,
+    currentAccountId,
+  };
+
   return (
-    <section
-      data-testid="training-calendar-card"
-      className="bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4"
-    >
-      {/* Section Header + Month Stepper */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2">
-          <span className="w-6 h-6 rounded-md bg-accent border-2 border-black flex items-center justify-center shrink-0">
-            <CalendarIcon className="w-3.5 h-3.5 text-black" />
-          </span>
-          <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
-            Training Activity
-          </h2>
-        </div>
-
-        {/* Compact Month Stepper Controls */}
-        <CalendarMonthStepper
-          monthName={monthName}
-          viewYear={viewYear}
-          onToday={goToToday}
-          onPrevMonth={prevMonth}
-          onNextMonth={nextMonth}
-          todayClassName="min-h-11 px-3 py-1"
-          wrapperClassName="flex items-center gap-1.5 self-start sm:self-auto"
-        />
-      </div>
-
-      {/* Compact 2x2 Stats Grid (4 cols on sm+) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div className="bg-white border-2 border-black rounded-xl p-2.5 sm:p-3 text-center">
-          <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none block">
-            {monthStats.activeDays}
-          </span>
-          <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Active Days</span>
-        </div>
-
-        <div className="bg-white border-2 border-black rounded-xl p-2.5 sm:p-3 text-center">
-          <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none block">
-            {monthStats.attemptsCount}
-          </span>
-          <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Drills Logged</span>
-        </div>
-
-        <div className="bg-white border-2 border-black rounded-xl p-2.5 sm:p-3 text-center">
-          <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none block">
-            {monthStats.pbCount}
-          </span>
-          <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Personal Bests</span>
-        </div>
-
-        <div className="bg-white border-2 border-black rounded-xl p-2.5 sm:p-3 text-center">
-          <span className="font-display text-2xl sm:text-3xl font-black text-black leading-none flex items-center justify-center gap-1">
-            {streakWeeks} <span className="text-xs text-neutral-600 font-normal">{streakWeeks === 1 ? "week" : "weeks"}</span> {streakWeeks > 0 && <span aria-hidden="true" className="text-base">🔥</span>}
-          </span>
-          <span className="text-[11px] font-medium text-neutral-500 mt-1 block">Current Streak</span>
-        </div>
-      </div>
-
-      {/* Calendar Grid */}
-      <div className="space-y-1.5 sm:space-y-2.5">
-        {/* Days of Week Header */}
-        <div className="grid grid-cols-7 sm:gap-1.5 text-center pb-1">
-          {DAYS_OF_WEEK.map((day) => (
-            <span
-              key={day}
-              className="text-[10px] sm:text-[11px] font-bold uppercase text-neutral-600"
-            >
-              {day}
-            </span>
-          ))}
-        </div>
-
-        {/* Date Cells */}
-        <div className="divide-y divide-black/10 border-t border-black/10 sm:divide-y-0 sm:border-t-0 sm:space-y-1.5">
-          {calendarWeeks.map((week) => (
-            <div key={week[0].dateStr} className="grid grid-cols-7 sm:gap-1.5">
-              {week.map((cell) => {
-                const hasActivity = Boolean(cell.activity && cell.activity.attempts.length > 0);
-                const isSelected = selectedDateStr === cell.dateStr;
-                const attemptCount = cell.activity?.attempts.length ?? 0;
-                const hasPb = Boolean(cell.activity?.attempts.some((a) => a.isPersonalBest));
-                const intensity = getActivityIntensity(attemptCount, hasActivity, [1, 3]);
-
-                return (
-                  <button
-                    key={cell.dateStr}
-                    type="button"
-                    onClick={() => setSelectedDateStr(cell.dateStr)}
-                    aria-label={`${cell.dateStr}: ${attemptCount} attempts`}
-                    aria-pressed={isSelected}
-                    className={`relative min-h-[48px] py-1.5 px-0.5 flex flex-col items-center justify-center gap-1 rounded-none bg-transparent border-0 active:bg-black/5 sm:active:bg-transparent sm:min-h-[54px] sm:p-1.5 sm:rounded-xl sm:justify-between sm:gap-0 transition-colors touch-manipulation cursor-pointer ${
-                      isSelected
-                        ? "sm:bg-accent sm:text-black sm:font-black sm:border-2 sm:border-black sm:shadow-[2px_2px_0px_0px_#000]"
-                        : cell.isToday
-                        ? "sm:bg-white sm:text-black sm:border-2 sm:border-black sm:hover:bg-neutral-50"
-                        : cell.isCurrentMonth
-                        ? "sm:border sm:border-black/15 sm:bg-white sm:hover:bg-neutral-50 sm:text-black"
-                        : "sm:border sm:border-transparent sm:bg-transparent sm:text-neutral-500"
-                    }`}
-                  >
-                    {/* Date Number */}
-                    <div className="flex items-center justify-center w-full relative">
-                      <CalendarDayNumber
-                        dayNumber={cell.dayNumber}
-                        isSelected={isSelected}
-                        isToday={cell.isToday}
-                        isCurrentMonth={cell.isCurrentMonth}
-                      />
-
-                      {hasPb && (
-                        <span
-                          title="Personal Best achieved"
-                          className="w-1.5 h-1.5 rounded-full bg-amber-500 absolute top-0.5 right-0.5 sm:top-0 sm:right-0 shrink-0"
-                        />
-                      )}
-                    </div>
-
-                    {/* Logged Practice Indicator */}
-                    {hasActivity ? (
-                      <>
-                        <span
-                          data-testid={`training-calendar-bar-${cell.dateStr}`}
-                          data-intensity={intensity}
-                          aria-hidden="true"
-                          className={`sm:hidden inline-block w-5 h-1.5 rounded-full ${getActivityIntensityBarClass(intensity)}`}
-                        />
-                        <span
-                          data-testid={`activity-bubble-${cell.dateStr}`}
-                          className="hidden sm:inline-flex items-center justify-center min-w-[20px] h-[16px] px-1.5 rounded-full bg-black text-white text-[10px] font-black leading-none"
-                        >
-                          {attemptCount}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="sm:hidden h-1.5" />
-                        <span className="hidden sm:block h-[16px]" />
-                      </>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Selected Day Training Feed */}
-      <div
-        data-testid="calendar-day-inspector"
-        className="pt-3 border-t border-black/10 space-y-3"
+    <>
+      <section
+        data-testid="training-calendar-card"
+        className="bg-surface border-2 border-black rounded-2xl p-4 sm:p-5 space-y-4"
       >
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-lg sm:text-xl font-black uppercase text-black leading-tight min-w-0">
-              {selectedDateLabel}
-            </h3>
-
-            {selectedDateStr <= todayStr && challenges.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (!logChallengeId && challenges[0]) {
-                    setLogChallengeId(challenges[0].id);
-                  }
-                  setIsLoggingForDate((prev) => !prev);
-                }}
-                className="shrink-0 min-h-[36px] px-4 py-1.5 rounded-full bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none"
-              >
-                {isLoggingForDate ? "Close Logger" : "+ Log Drill"}
-              </button>
-            )}
+        {/* Header: Icon + THIS WEEK on left, Calendar pop-out button on right */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
+              <CalendarIcon className="w-4 h-4 text-black" />
+            </span>
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none truncate">
+              This Week
+            </h2>
           </div>
 
-          {selectedWeekPlan && (
-            <div>
-              <Link
-                href={`/training?year=${selectedWeekPlan.plan.year}&week=${selectedWeekPlan.plan.weekNumber}`}
-                className="text-xs font-bold text-black hover:underline inline-flex items-center gap-1"
-              >
-                <span className="underline underline-offset-2">
-                  Training Week ({selectedWeekPlan.completedChallengeIds.length}/{selectedWeekPlan.items.length} drills)
-                </span>
-                <span>→</span>
-              </Link>
-            </div>
-          )}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-testid="open-full-calendar-btn"
+            onClick={() => setIsFullCalendarOpen(true)}
+            className="gap-1.5 text-xs sm:text-sm font-bold touch-manipulation shrink-0"
+          >
+            <span>Calendar</span>
+            <ArrowUpRightIcon className="w-3.5 h-3.5" />
+          </Button>
         </div>
 
-        {isLoggingForDate && selectedDateStr <= todayStr && challenges.length > 0 && (
-          <div className="p-3 rounded-xl bg-surface border-2 border-black space-y-2.5">
-            <div>
-              <label htmlFor="calendar-log-drill-select" className="block text-xs font-bold text-neutral-600 mb-1">
-                Select Drill for {selectedDateLabel}
-              </label>
-              <select
-                id="calendar-log-drill-select"
-                value={logChallengeId}
-                onChange={(e) => setLogChallengeId(e.target.value)}
-                className="w-full h-10 px-3 text-xs font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+        {/* Zoomed-in 7-Day Weekly Strip */}
+        <div className="grid grid-cols-7 gap-1 text-center" data-testid="weekly-calendar-strip">
+          {currentWeekDays.map((day) => {
+            const hasActivity = Boolean(day.activity && day.activity.attempts.length > 0);
+            const attemptCount = day.activity?.attempts.length ?? 0;
+            const isSelected = selectedDateStr === day.dateStr;
+
+            return (
+              <button
+                key={day.dateStr}
+                type="button"
+                onClick={() => setSelectedDateStr(day.dateStr)}
+                aria-label={`${day.dateStr}: ${attemptCount} attempts`}
+                aria-pressed={isSelected}
+                className="flex flex-col items-center gap-1.5 py-1 rounded-xl hover:bg-black/5 transition-colors cursor-pointer touch-manipulation"
               >
-                {challenges.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {(() => {
-              const selectedChallenge = challengeMap.get(logChallengeId) ?? challenges[0];
-              if (!selectedChallenge) return null;
-              return (
-                <InlineResultLogger
-                  key={`${selectedChallenge.id}-${selectedDateStr}`}
-                  challenge={selectedChallenge}
-                  rosterPlayers={rosterPlayers}
-                  initialOpen={true}
-                  initialDateStr={selectedDateStr}
-                  hideToggleButton={true}
-                  hideCloseButton={true}
-                  onResultSaved={() => setIsLoggingForDate(false)}
-                />
-              );
-            })()}
-          </div>
-        )}
-
-        {selectedActivity && selectedActivity.attempts.length > 0 ? (
-          <div className="space-y-2">
-            {selectedActivity.attempts.map(({ result, challenge, isPersonalBest, podiumRank, scoreFormatted }) => {
-              const timeStr = new Date(result.recordedAt).toLocaleTimeString("en-US", {
-                hour: "numeric",
-                minute: "2-digit",
-              });
-
-              const partners = (result.participants ?? [])
-                .filter((p) => p.role === "partner" && p.playerName)
-                .map((p) => p.playerName!);
-
-              const canEdit = Boolean(
-                challenge && (!currentAccountId || result.accountId === currentAccountId),
-              );
-
-              const medalRank = podiumRank ?? (isPersonalBest ? 1 : undefined);
-
-              const summaryBody = (
-                <div className="space-y-0.5 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {challenge ? (
-                      <Link
-                        href={`/training/drills/${challenge.id}`}
-                        className="text-sm font-bold text-black hover:underline truncate"
-                      >
-                        {challenge.title}
-                      </Link>
-                    ) : (
-                      <span className="text-sm font-bold text-black">Practice Drill</span>
-                    )}
-                    {medalRank && <PickleballMedal rank={medalRank} size={22} />}
-                  </div>
-                  <p className="text-xs text-neutral-600">
-                    <span className="font-bold text-black">{scoreFormatted}</span>
-                    {" · "}
-                    <span className="tabular-nums">{timeStr}</span>
-                    {partners.length > 0 ? ` · with ${partners.join(", ")}` : ""}
-                  </p>
-                  {result.notes && (
-                    <p className="text-xs text-neutral-500 italic">
-                      &ldquo;{result.notes}&rdquo;
-                    </p>
-                  )}
-                </div>
-              );
-
-              return (
-                <div
-                  key={result.id}
-                  className="rounded-2xl bg-neutral-100/80 px-3.5 py-2.5"
+                <span
+                  className={`text-xs uppercase ${
+                    isSelected || day.isToday
+                      ? "font-black text-black"
+                      : "font-bold text-neutral-500"
+                  }`}
                 >
-                  {canEdit && challenge ? (
-                    <EditableAttemptRow
-                      resultId={result.id}
-                      challenge={challenge}
-                      groupId={result.groupId ?? null}
-                      initialScorePrimary={result.scorePrimary}
-                      initialScoreSecondary={result.scoreSecondary}
-                      initialNotes={result.notes}
-                      initialRecordedAt={result.recordedAt}
-                      attemptLabel={`${scoreFormatted} on ${selectedDateLabel}`}
-                      canEdit={true}
-                      isPartnerAttempt={Boolean(
-                        currentAccountId &&
-                          result.accountId !== currentAccountId &&
-                          (result.participants ?? []).some(
-                            (p) => p.accountId === currentAccountId && p.status === "accepted",
-                          ),
-                      )}
-                    >
-                      {summaryBody}
-                    </EditableAttemptRow>
-                  ) : (
-                    summaryBody
+                  {day.letter}
+                </span>
+
+                <span
+                  className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-sm font-extrabold tabular-nums transition-colors ${
+                    isSelected
+                      ? "bg-accent border-2 border-black text-black"
+                      : day.isToday
+                      ? "bg-white border-2 border-black text-black"
+                      : "text-black"
+                  }`}
+                >
+                  {day.dayNumber}
+                </span>
+
+                <span className="h-4 flex items-center justify-center">
+                  {hasActivity && (
+                    <FlameIcon
+                      data-testid={`week-day-flame-${day.dateStr}`}
+                      className="w-4 h-4"
+                    />
                   )}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="text-xs sm:text-sm font-medium text-neutral-600 py-3 text-center">
-            No training drills logged on {selectedDateLabel}.
-          </p>
-        )}
-      </div>
-    </section>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected Day Feed */}
+        <TrainingCalendarDayInspector
+          {...inspectorSharedProps}
+          selectId="calendar-log-drill-select"
+        />
+      </section>
+
+      <TrainingCalendarModal
+        isOpen={isFullCalendarOpen}
+        onClose={() => setIsFullCalendarOpen(false)}
+        today={today}
+        todayStr={todayStr}
+        selectedDateStr={selectedDateStr}
+        onSelectDate={setSelectedDateStr}
+        activityByDate={activityByDate}
+        streakWeeks={streakWeeks}
+        dayInspector={
+          <TrainingCalendarDayInspector
+            {...inspectorSharedProps}
+            selectId="full-calendar-log-drill-select"
+            testId="full-calendar-day-inspector"
+          />
+        }
+      />
+    </>
   );
 }
