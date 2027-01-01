@@ -31,6 +31,7 @@ import {
   ChevronRightIcon,
 } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { DividedList, DividedListRow } from "@/components/ui/divided-list";
 import { SearchBar } from "@/components/ui/search-bar";
 import { type RosterPlayerOption } from "@/components/training/inline-result-logger";
 import { DrillPreviewDrawer } from "@/components/training/drill-preview-drawer";
@@ -192,7 +193,7 @@ export function PersonalTrainingPlanCard({
                 Week of {weekDateStr}
               </span>
               <h2 className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight">
-                My Training Week
+                Training Plan
               </h2>
             </div>
           </div>
@@ -236,10 +237,10 @@ export function PersonalTrainingPlanCard({
   const planTitle = isViewingPastPlan
     ? currentPlan?.plan.title && !isGeneratedPlanTitle(currentPlan.plan.title)
       ? currentPlan.plan.title
-      : "Past Training Week"
+      : "Training Plan"
     : isGeneratedPlanTitle(currentPlan?.plan.title)
-    ? "My Training Week"
-    : currentPlan?.plan.title ?? "My Training Week";
+    ? "Training Plan"
+    : currentPlan?.plan.title ?? "Training Plan";
   const focusNotes = currentPlan?.plan.focusNotes ?? null;
 
   const visibleAvailableChallenges = availableChallenges.filter((c) => {
@@ -355,63 +356,64 @@ export function PersonalTrainingPlanCard({
       data-testid="personal-training-plan-card"
       className="bg-surface border-2 border-black rounded-2xl p-5 space-y-4"
     >
-      {/* Top Row: Icon + Title on left, Edit trigger on right */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
-            <TargetIcon className="w-4 h-4 text-black" />
-          </span>
-          <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none truncate">
-            {planTitle}
-          </h2>
+      {/* Tight Header + Compact Date Stepper */}
+      <div className="space-y-1">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-xl bg-accent border-2 border-black flex items-center justify-center shrink-0">
+              <TargetIcon className="w-4 h-4 text-black" />
+            </span>
+            <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black leading-none truncate">
+              {planTitle}
+            </h2>
+          </div>
+
+          {availableChallenges.length > 0 && (
+            <button
+              type="button"
+              data-testid="expand-plan-picker-btn"
+              aria-label="Edit week drills"
+              onClick={() => setIsEditSheetOpen(true)}
+              className="relative inline-flex h-8 items-center justify-center px-3 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer select-none shrink-0 before:absolute before:-inset-1.5 before:content-['']"
+            >
+              Edit
+            </button>
+          )}
         </div>
 
-        {availableChallenges.length > 0 && (
-          <button
-            type="button"
-            data-testid="expand-plan-picker-btn"
-            aria-label="Edit week drills"
-            onClick={() => setIsEditSheetOpen(true)}
-            className="relative inline-flex h-8 items-center justify-center px-3 rounded-xl bg-white hover:bg-neutral-100 text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer select-none shrink-0 before:absolute before:-inset-1.5 before:content-['']"
-          >
-            Edit
-          </button>
-        )}
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 pl-0.5">
+          <div className="inline-flex items-center gap-0.5">
+            <Link
+              href={`/training?year=${prevYear}&week=${prevWeek}`}
+              aria-label="Previous training week"
+              className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
+            >
+              <ChevronLeftIcon className="w-3.5 h-3.5" />
+            </Link>
+            <span
+              data-testid="training-week-range"
+              className="text-xs font-bold text-neutral-600 tabular-nums leading-tight px-0.5"
+            >
+              {weekRangeStr}
+            </span>
+            <Link
+              href={`/training?year=${nextYear}&week=${nextWeek}`}
+              aria-label="Next training week"
+              className="relative inline-flex h-6 w-6 items-center justify-center rounded-md text-neutral-600 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-2 before:content-['']"
+            >
+              <ChevronRightIcon className="w-3.5 h-3.5" />
+            </Link>
+          </div>
 
-      {/* Compact Week Stepper Row: ‹ Dec 27 – Jan 2 › */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1">
-          <Link
-            href={`/training?year=${prevYear}&week=${prevWeek}`}
-            aria-label="Previous training week"
-            className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-700 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-1.5 before:content-['']"
-          >
-            <ChevronLeftIcon className="w-4 h-4" />
-          </Link>
-          <span
-            data-testid="training-week-range"
-            className="text-sm font-extrabold text-black tabular-nums leading-tight px-0.5"
-          >
-            {weekRangeStr}
-          </span>
-          <Link
-            href={`/training?year=${nextYear}&week=${nextWeek}`}
-            aria-label="Next training week"
-            className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-700 hover:text-black hover:bg-black/5 active:bg-black/10 transition-colors before:absolute before:-inset-1.5 before:content-['']"
-          >
-            <ChevronRightIcon className="w-4 h-4" />
-          </Link>
+          {isViewingPastPlan && (
+            <Link
+              href="/training"
+              className="text-xs font-bold text-neutral-600 hover:text-black underline underline-offset-2 transition-colors"
+            >
+              Current Week →
+            </Link>
+          )}
         </div>
-
-        {isViewingPastPlan && (
-          <Link
-            href="/training"
-            className="text-xs font-bold text-neutral-600 hover:text-black underline underline-offset-2 transition-colors"
-          >
-            Current Week →
-          </Link>
-        )}
       </div>
 
       {/* Inline Progress Bar + Tappable Free-floating XP Readout */}
@@ -522,7 +524,7 @@ export function PersonalTrainingPlanCard({
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl border-2 border-black bg-white divide-y divide-black/15 overflow-hidden">
+        <DividedList as="ul">
           {items.map((item, idx) => {
             const isCompleted = completedSet.has(item.challengeId);
             const title = item.challenge?.title ?? "Drill";
@@ -546,55 +548,56 @@ export function PersonalTrainingPlanCard({
             const maxAttemptXp = hasTarget ? 55 : 40;
 
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setPreviewIndex(idx)}
-                aria-label={`Open ${title} to log an attempt`}
-                className="w-full text-left px-3.5 py-3.5 sm:px-4 sm:py-4 hover:bg-neutral-50 active:bg-neutral-100 flex items-center gap-3 transition-colors cursor-pointer touch-manipulation"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${
-                    isCompleted
-                      ? "bg-accent border-black text-black"
-                      : "bg-white border-black text-transparent"
-                  }`}
+              <DividedListRow key={item.id} as="li" className="py-0">
+                <button
+                  type="button"
+                  onClick={() => setPreviewIndex(idx)}
+                  aria-label={`Open ${title} to log an attempt`}
+                  className="w-full text-left py-3 px-2 -mx-2 rounded-xl hover:bg-black/[0.03] active:bg-black/[0.06] flex items-center gap-3 transition-colors cursor-pointer touch-manipulation"
                 >
-                  <CheckIcon className="w-3.5 h-3.5 stroke-[3]" />
-                </span>
-
-                <div className="min-w-0 flex-1">
-                  <span className="font-bold text-sm sm:text-base text-black leading-snug block">
-                    {title}
+                  <span
+                    aria-hidden="true"
+                    className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${
+                      isCompleted
+                        ? "bg-accent border-black text-black"
+                        : "bg-white border-black text-transparent"
+                    }`}
+                  >
+                    <CheckIcon className="w-3.5 h-3.5 stroke-[3]" />
                   </span>
-                  {targetText && (
-                    <p className="text-xs sm:text-sm font-medium text-neutral-600 mt-0.5 truncate">
-                      {targetText}
-                    </p>
-                  )}
-                </div>
 
-                {/* Free-floating Duolingo-style XP callout (no pill chrome) */}
-                <span
-                  data-testid={`drill-xp-${item.challengeId}`}
-                  className={`inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight tabular-nums shrink-0 ${
-                    isCompleted ? "text-emerald-700" : "text-black"
-                  }`}
-                >
-                  {isCompleted ? (
-                    <span>+{earnedXp > 0 ? earnedXp : 10} XP</span>
-                  ) : (
-                    <>
-                      <ZapIcon className="w-3.5 h-3.5 fill-accent text-black shrink-0" />
-                      <span>+10–{maxAttemptXp} XP</span>
-                    </>
-                  )}
-                </span>
-              </button>
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-sm sm:text-base text-black leading-snug block">
+                      {title}
+                    </span>
+                    {targetText && (
+                      <p className="text-xs sm:text-sm font-medium text-neutral-600 mt-0.5 truncate">
+                        {targetText}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Free-floating Duolingo-style XP callout (no pill chrome) */}
+                  <span
+                    data-testid={`drill-xp-${item.challengeId}`}
+                    className={`inline-flex items-center gap-1 font-display text-base sm:text-lg font-black uppercase tracking-tight tabular-nums shrink-0 ${
+                      isCompleted ? "text-emerald-700" : "text-black"
+                    }`}
+                  >
+                    {isCompleted ? (
+                      <span>+{earnedXp > 0 ? earnedXp : 10} XP</span>
+                    ) : (
+                      <>
+                        <ZapIcon className="w-3.5 h-3.5 fill-accent text-black shrink-0" />
+                        <span>+10–{maxAttemptXp} XP</span>
+                      </>
+                    )}
+                  </span>
+                </button>
+              </DividedListRow>
             );
           })}
-        </div>
+        </DividedList>
       )}
 
       {/* Pick Focus Drills Sheet (Bottom Sheet on mobile, centered Modal on desktop) */}

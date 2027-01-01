@@ -616,7 +616,7 @@ describe("Training Labels and Filtering", () => {
       );
 
       expect(html).toContain('data-testid="training-week-range"');
-      expect(html).toContain("My Training Week");
+      expect(html).toContain("Training Plan");
       expect(html).toContain("No drills in this week yet");
       expect(html).toContain('data-testid="expand-plan-picker-btn"');
       expect(html).not.toContain("drills practiced");

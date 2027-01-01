@@ -110,6 +110,6 @@ test("records solo and group challenge attempts and displays personal bests", as
   await pickerSheet.getByRole("button", { name: /^Add .+ to week$/ }).first().click();
   await pickerSheet.getByRole("button", { name: "Close" }).click();
   await expect(personalCard.getByTestId("training-week-range")).toBeVisible();
-  await expect(personalCard.getByRole("heading", { name: "My Training Week" })).toBeVisible();
+  await expect(personalCard.getByRole("heading", { name: "Training Plan" })).toBeVisible();
 });
 

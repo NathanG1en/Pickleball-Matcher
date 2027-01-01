@@ -14,7 +14,7 @@ The Training Hub enables players to practice drills solo or with peers, track pe
 ## Page Order & Tabs
 
 `/training` is divided into two tabs via `TrainingHubTabs`:
-- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then the always-expanded **Practice Profile** card at the top (`X/6 skills practiced`, weekly streak + total XP, 30-day **Practice Balance** hexagon, Relly mascot with a coaching tip speech bubble, and a 3×2 grid of 4-segment skill health bars linking to `/training?category=[skill]`), then **My Training Week** (`PersonalTrainingPlanCard` with free-floating XP progress), then any active group plans, then the zoomed-in **This Week** calendar card (with a **Calendar ↗** pop-out to the full monthly calendar).
+- **Your Training (default tab):** Shows any pending **Partner Drill Requests** first (when present), then the always-expanded **Practice Profile** card at the top (`X/6 skills practiced`, weekly streak + total XP, 30-day **Practice Balance** hexagon, Relly mascot with a coaching tip speech bubble, and a 3×2 grid of 4-segment skill health bars linking to `/training?category=[skill]`), then **Training Plan** (`PersonalTrainingPlanCard` with free-floating XP progress), then any active group plans, then the zoomed-in **This Week** calendar card (with a **Calendar ↗** pop-out to the full monthly calendar).
 - **Drill Library (`?tab=library`, or auto-selected when `?category=`, `?level=`, `?q=`, or `?format=` is present):** Shows the **Drill Library** search, category/skill-level/format filters, and drill cards. Clicking any drill card body opens the **Drill Drawer** pop-out (`DrillPreviewDrawer`) for that drill.
 
 ## Partner Drill Requests — `/training`
@@ -35,12 +35,12 @@ Signed-in players see a zoomed-in **This Week** calendar card directly on `/trai
   - **Day Activity Inspector:** Shared day feed below both the weekly strip and the full calendar showing the short selected date heading (e.g. `THU, DEC 31`), **+ Log Drill** button (for today or past dates), and editable attempt rows with podium medals.
 - **Signed-Out State:** Signed-out visitors see a preview card describing daily consistency tracking, personal bests, and streak logging with a direct link to sign in.
 
-## My Training Week & Past Weeks — `/training`
+## Training Plan & Past Weeks — `/training`
 
-Signed-in players always have a default training week ready on `/training` for the current week, eliminating any requirement to "create plan" to get started:
-- **Header & Week Navigation:** Top row shows the target icon badge, title (**My Training Week** or **Past Training Week**, or custom title), and an **Edit** button on the right. The sub-row shows borderless `‹ Dec 27 – Jan 2 ›` chevrons on the left (with a **Current Week →** return link on the right when viewing a past week). No "Past Weeks" footer is shown at the bottom of the card.
+Signed-in players always have a default training plan ready on `/training` for the current week, eliminating any requirement to "create plan" to get started:
+- **Header & Week Navigation:** Top row shows the target icon badge, title (**Training Plan**, or custom title), and an **Edit** button on the right, with a compact smaller `‹ Dec 27 – Jan 2 ›` range stepper tucked directly beneath the header (and a **Current Week →** return link on the right when viewing a past week). No "Past Weeks" footer is shown at the bottom of the card.
 - **Inline Progress Bar & XP Popover:** Directly below the week row, a chunky lime progress bar shows `X/Y` completion alongside a tappable free-floating XP readout (`⚡ +N XP`, no pill chrome) that opens a quick **How XP works** breakdown popover (`Log attempt +10`, `First of day +5`, `Hit target +15`, `New PB +25`).
-- **Drill List:** Drills sit inside one shared flat white `rounded-2xl border-2 border-black` box separated by hairline dividers (no individual row dropshadows), each showing a practice checkbox indicator, drill title, target line, and a free-floating XP callout on the right (`⚡ +10–55 XP` / `⚡ +10–40 XP` before logging, or earned `+N XP` once logged; tapping opens the Drill Drawer).
+- **Drill List:** Drills render directly in the shared `DividedList` / `DividedListRow` component (flat hairline-divided rows with no outer box border or dropshadows), each showing a practice checkbox indicator, drill title, target line, and a free-floating XP callout on the right (`⚡ +10–55 XP` / `⚡ +10–40 XP` before logging, or earned `+N XP` once logged; tapping opens the Drill Drawer).
 - **Default Empty State:** When empty, displays **No drills in this week yet** with a **+ Pick Focus Drills** primary button and an optional **Copy Last Week** button when a prior training week has drills.
 - **Pick Focus Drills Sheet / Modal (`Edit`):** Tapping **Edit** (or **+ Pick Focus Drills**) opens a `BottomSheet` on mobile and a centered modal on desktop (`pick-focus-drills-sheet`):
   - Header with **Pick Focus Drills**, live `{N} / 6` count badge, the target week ("Week of [Sunday Date]"), and the sheet close button.
@@ -136,7 +136,7 @@ Accessible to group hosts and organizers from the group dashboard:
 - **Safe Area Bottom Navigation Clearance:** The page maintains ample bottom padding (`pb-28`) ensuring all cards and action buttons remain fully visible above the fixed mobile bottom navigation bar and home indicator.
 
 ## Visual Styling & Design System
-- **Cream Cards & White Controls**: Top-level cards (`Practice Profile`, `My Training Week`, `This Week`, `Personal Bests`, `Drill Filter`, and `Weekly Training` banner) use warm cream (`#FFFDF7`), `rounded-2xl`, and crisp 2px borders (`border-2 border-black`) without drop shadows, while interactive controls, filter chips, and nested boxes use pure white (`#FFFFFF`).
+- **Cream Cards & White Controls**: Top-level cards (`Practice Profile`, `Training Plan`, `This Week`, `Personal Bests`, `Drill Filter`, and `Weekly Training` banner) use warm cream (`#FFFDF7`), `rounded-2xl`, and crisp 2px borders (`border-2 border-black`) without drop shadows, while interactive controls, filter chips, and nested boxes use pure white (`#FFFFFF`).
 - **Segmented Tabs (`SegmentedTabs`)**: `TrainingHubTabs` and the drill attempt drawer use the shared `<SegmentedTabs>` primitive (white `rounded-2xl border-2 border-black` container without outer dropshadow, with a lime `bg-[#ccff00] border-2 border-black` active tab), matching the Invite toggle in Create Poll.
 - **Interactive Element Shadows**: Offset drop shadows (`shadow-[2px_2px_0px_0px_#000]` or `shadow-[3px_3px_0px_0px_#000]`) are reserved exclusively for interactive elements like action buttons and clickable links. Non-clickable containers and cards omit drop shadows.
 
