@@ -1,14 +1,14 @@
 "use client";
 
 import { useId, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startOpenPlaySessionAction } from "@/app/actions/open-play";
 import { buildSessionDateFromInput, toLocalDateInputValue } from "@/lib/utils/date";
-import { PlusIcon, ZapIcon, UsersIcon } from "@/components/ui/icons";
+import { PlusIcon } from "@/components/ui/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { MOBILE_SCROLL_ACCENT_ICON_BUTTON_CLASS } from "@/components/ui/mobile-scroll-header";
 import { Toast } from "@/components/ui/toast";
+import { SessionFormatOptions } from "@/components/groups/session-format-options";
 
 export function StartSessionModal({
   groupId,
@@ -117,72 +117,21 @@ export function StartSessionModal({
           </div>
         )}
 
-        <div className="space-y-3 pt-1">
-          {/* Option 1: Predetermined Matchmaking */}
-          <div className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg border-2 border-black bg-accent flex items-center justify-center shrink-0">
-                <ZapIcon className="w-4 h-4 text-black" />
-              </div>
-              <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">
-                Predetermined Matchmaking
-              </h3>
-            </div>
-            <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
-              Auto-paired rounds with fair sit-outs.
-            </p>
-            <Link
-              href={`/g/${groupId}/sessions/new?type=normal`}
-              data-testid="select-normal-session-button"
-              onClick={() => setIsOpen(false)}
-              className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity]"
-            >
-              Select Matchmaking →
-            </Link>
-          </div>
-
-          {/* Option 2: Open Play */}
-          <div className="rounded-2xl border-2 border-black bg-white p-4 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg border-2 border-black bg-sky-200 flex items-center justify-center shrink-0">
-                <UsersIcon className="w-4 h-4 text-black" />
-              </div>
-              <h3 className="font-display text-base sm:text-lg font-black uppercase text-black">
-                Open Play
-              </h3>
-            </div>
-            <p className="text-xs font-semibold text-neutral-600 leading-relaxed">
-              Pick your own teams and log games.
-            </p>
-            <div>
-              <label
-                htmlFor={dateInputId}
-                className="block text-xs font-bold text-neutral-700 mb-1"
-              >
-                Session Date
-              </label>
-              <input
-                id={dateInputId}
-                type="date"
-                max={todayStr}
-                value={openPlayDate}
-                onChange={(e) => setOpenPlayDate(e.target.value)}
-                disabled={isStartingOpenPlay}
-                data-testid="open-play-date-input"
-                className="w-full h-11 px-3 text-base sm:text-sm font-bold rounded-xl border-2 border-black/20 focus:border-black focus:outline-none bg-white"
-              />
-            </div>
-            <button
-              type="button"
-              disabled={isStartingOpenPlay}
-              data-testid="select-open-play-button"
-              onClick={handleStartOpenPlay}
-              className="inline-flex w-full min-h-[44px] items-center justify-center rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {isStartingOpenPlay ? "Starting Open Play..." : "Start Open Play →"}
-            </button>
-          </div>
-        </div>
+        <SessionFormatOptions
+          matchmakingAction={{
+            type: "link",
+            href: `/g/${groupId}/sessions/new?type=normal`,
+            onClick: () => setIsOpen(false),
+          }}
+          openPlayDate={openPlayDate}
+          maxDate={todayStr}
+          dateInputId={dateInputId}
+          onOpenPlayDateChange={setOpenPlayDate}
+          onStartOpenPlay={handleStartOpenPlay}
+          isStartingOpenPlay={isStartingOpenPlay}
+          headingLevel="h3"
+          layout="stack"
+        />
       </BottomSheet>
     </div>
   );

@@ -1,13 +1,19 @@
 "use client";
 
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { BackButton } from "@/components/ui/back-button";
 import { FlowStepHeader } from "@/components/groups/flow-step-header";
+import { SessionFormatOptions } from "@/components/groups/session-format-options";
 import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
 import { useRouter } from "next/navigation";
 
-import { createPlayerAction } from "@/app/actions/players";
+import {
+  addGuestAccountToGroupAction,
+  addPlayerByAccountIdAction,
+  createPlayerAction,
+  type SearchPlayerResult,
+} from "@/app/actions/players";
 import { startSessionAction } from "@/app/actions/sessions";
 import { startOpenPlaySessionAction } from "@/app/actions/open-play";
 import {
@@ -15,8 +21,11 @@ import {
   type AttendancePlayer,
 } from "@/components/attendance/attendance-manager";
 import { StayTogetherEditor } from "@/components/attendance/stay-together-editor";
+import type { AddGuestInput, AddPlayerResult } from "@/components/players/add-player-sheet";
+import type { SharedGroupGuestSummary } from "@/lib/domain/types";
 import { Button } from "@/components/ui/button";
 import { checkSessionAndRedirectIfSignedOut } from "@/lib/auth/client-session-guard";
+import { buildSessionDateFromInput, toLocalDateInputValue } from "@/lib/utils/date";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 
 export type SessionFormat = "normal" | "open_play";
@@ -31,6 +40,7 @@ export function NewSessionClient({
   initialType?: SessionFormat;
 }) {
   const router = useRouter();
+  const dateInputId = `${useId()}-open-play-start-date`;
   const [selectedFormat, setSelectedFormat] = useState<SessionFormat | null>(
     initialType ?? null
   );
@@ -42,6 +52,8 @@ export function NewSessionClient({
     selectedPlayerIds: string[];
   } | null>(null);
   const [stayTogetherPairs, setStayTogetherPairs] = useState<readonly StayTogetherPair[]>([]);
+  const [openPlayDate, setOpenPlayDate] = useState(() => toLocalDateInputValue());
+  const todayStr = toLocalDateInputValue();
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
@@ -74,27 +86,49 @@ export function NewSessionClient({
     }
   };
 
-  const handleAddGuest = async (name: string, rating: number = 3.5, gender?: "male" | "female") => {
+  const runRosterAdd = async (
+    action: () => Promise<{ ok: true; data: AttendancePlayer } | { ok: false; error: string }>,
+    fallbackError: string,
+  ): Promise<AddPlayerResult> => {
     try {
-      const res = await createPlayerAction({
-        groupId,
-        name,
-        gender,
-        initialRating: rating,
-        idempotencyKey: createIdempotencyKey("guest"),
-      });
+      const res = await action();
       if (res.ok) {
-        setPlayers((prev) => [...prev, res.data]);
-      } else {
-        if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
-          return;
-        }
-        setError(res.error);
+        setPlayers((prev) => (prev.some((p) => p.id === res.data.id) ? prev : [...prev, res.data]));
+        return { ok: true };
       }
+      if (res.error === "Not authorized" && (await checkSessionAndRedirectIfSignedOut())) {
+        return { ok: false, error: "Not authorized" };
+      }
+      return { ok: false, error: res.error ?? fallbackError };
     } catch {
-      setError("Failed to add player.");
+      return { ok: false, error: fallbackError };
     }
   };
+
+  const handleAddAccount = (account: SearchPlayerResult) =>
+    runRosterAdd(
+      () => addPlayerByAccountIdAction({ groupId, accountId: account.accountId }),
+      "Failed to add player.",
+    );
+
+  const handleAddSharedGuest = (guest: SharedGroupGuestSummary) =>
+    runRosterAdd(
+      () => addGuestAccountToGroupAction({ groupId, guestAccountId: guest.guestAccountId }),
+      "Failed to add guest.",
+    );
+
+  const handleAddGuest = (input: AddGuestInput) =>
+    runRosterAdd(
+      () =>
+        createPlayerAction({
+          groupId,
+          name: input.name,
+          gender: input.gender,
+          initialRating: input.rating,
+          idempotencyKey: createIdempotencyKey("guest"),
+        }),
+      "Failed to add player.",
+    );
 
   const handleStartNormalSession = async (data: {
     courtCount: number;
@@ -136,8 +170,19 @@ export function NewSessionClient({
     setIsPending(true);
 
     try {
+      let startedAt: string | undefined;
+      if (openPlayDate && openPlayDate !== todayStr) {
+        const parsed = buildSessionDateFromInput(openPlayDate);
+        if (!parsed) {
+          setError("Enter a valid session date.");
+          setIsPending(false);
+          return;
+        }
+        startedAt = parsed.toISOString();
+      }
       const res = await startOpenPlaySessionAction({
         groupId,
+        startedAt,
       });
 
       if (!res.ok) {
@@ -158,119 +203,54 @@ export function NewSessionClient({
 
   if (selectedFormat !== "normal") {
     return (
-      <main key="step-format" className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl mx-auto space-y-6 text-black">
+      <main key="step-format" className="min-h-dvh w-full p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-ink">
         <MobileScrollHeader
           key="scroll-step-format"
           backHref={`/g/${groupId}`}
           backLabel="Back to group"
           title="New Session"
           rightSlot={<MobileScrollStatusPill label="1/3" tone="neutral" />}
-          className="space-y-6"
         >
-          <div className="flex items-center justify-between">
-            <BackButton
-              href={`/g/${groupId}`}
-              label="Group"
-              ariaLabel="Back to group"
-            />
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-black bg-white border-2 border-black">
-              Step 1 · Format
-            </span>
-          </div>
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <BackButton
+                href={`/g/${groupId}`}
+                label="Group"
+                ariaLabel="Back to group"
+              />
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-ink bg-white border-2 border-ink">
+                Step 1 of 3
+              </span>
+            </div>
 
-          <header>
-            <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-black">
-              Choose Session Format
-            </h1>
-            <p className="text-sm font-bold text-neutral-700 mt-1">
-              Select how you want to organize matches today.
-            </p>
-          </header>
+            <header>
+              <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight text-ink">
+                Choose Session Format
+              </h1>
+            </header>
+          </div>
         </MobileScrollHeader>
 
         {error && (
-          <div role="alert" className="p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-sm">
+          <div role="alert" className="p-3 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 font-bold text-sm">
             {error}
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Card 1: Normal Session */}
-          <div
-            className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity] flex flex-col justify-between"
-          >
-            <div>
-              <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
-                Normal Session
-              </h2>
-              <p className="text-sm font-bold text-neutral-700 mt-1 leading-snug">
-                Auto-paired rounds with fair sit-outs.
-              </p>
-            </div>
-
-            <ul className="text-xs font-bold text-neutral-800 space-y-1.5 bg-neutral-50 p-3.5 rounded-2xl border-2 border-black/10">
-              <li className="flex items-center gap-2">
-                <span className="text-lime-600 font-black">✓</span> Algorithmic partner &amp; opponent pairings
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-lime-600 font-black">✓</span> Balanced court assignments &amp; sit-out rotation
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-lime-600 font-black">✓</span> Synchronized rounds with official score submission
-              </li>
-            </ul>
-
-            <button
-              type="button"
-              data-testid="select-normal-session-button"
-              onClick={() => handleSelectFormat("normal")}
-              className="w-full py-3.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white text-base font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
-            >
-              Select Normal Session →
-            </button>
-          </div>
-
-          {/* Card 2: Open Play Session */}
-          <div
-            className="bg-white border-2 border-black rounded-2xl p-5 sm:p-6 space-y-4 transition-[transform,background-color,box-shadow,border-color,color,opacity] flex flex-col justify-between"
-          >
-            <div>
-              <h2 className="font-display text-xl sm:text-2xl font-black uppercase text-black">
-                Open Play
-              </h2>
-              <p className="text-sm font-bold text-neutral-700 mt-1 leading-snug">
-                Pick your own teams and log games.
-              </p>
-            </div>
-
-            <ul className="text-xs font-bold text-neutral-800 space-y-1.5 bg-neutral-50 p-3.5 rounded-2xl border-2 border-black/10">
-              <li className="flex items-center gap-2">
-                <span className="text-lime-600 font-black">✓</span> Players can join, leave, or re-enter anytime
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-lime-600 font-black">✓</span> Self-service match submission for 1v1 singles or 2v2 doubles
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-lime-600 font-black">✓</span> Continuous open play with real-time rating updates
-              </li>
-            </ul>
-
-            <button
-              type="button"
-              disabled={isPending}
-              data-testid="select-open-play-button"
-              onClick={handleStartOpenPlay}
-              className="w-full py-3.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white text-base font-bold shadow-[2px_2px_0px_0px_rgba(0,0,0,0.3)] transition-transform active:translate-x-0.5 active:translate-y-0.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {isPending ? "Starting Open Play..." : "Start Open Play →"}
-            </button>
-          </div>
-        </div>
-        {error && (
-          <div role="alert" className="p-4 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 font-bold text-sm">
-            {error}
-          </div>
-        )}
+        <SessionFormatOptions
+          matchmakingAction={{
+            type: "button",
+            onClick: () => handleSelectFormat("normal"),
+          }}
+          openPlayDate={openPlayDate}
+          maxDate={todayStr}
+          dateInputId={dateInputId}
+          onOpenPlayDateChange={setOpenPlayDate}
+          onStartOpenPlay={handleStartOpenPlay}
+          isStartingOpenPlay={isPending}
+          headingLevel="h2"
+          layout="grid"
+        />
       </main>
     );
   }
@@ -279,7 +259,7 @@ export function NewSessionClient({
     return (
         <main
           key="step-stay-together"
-          className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-28 lg:pb-28 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black"
+          className="min-h-dvh w-full p-4 sm:p-6 lg:p-8 pb-28 lg:pb-28 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black"
         >
           <FlowStepHeader
             key="scroll-step-stay-together"
@@ -346,7 +326,7 @@ export function NewSessionClient({
     }
 
     return (
-      <main key="step-attendance" className="min-h-dvh p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
+      <main key="step-attendance" className="min-h-dvh w-full p-4 sm:p-6 lg:p-8 max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-6 text-black">
         <FlowStepHeader
           key="scroll-step-attendance"
           onBack={() => handleSelectFormat(null)}
@@ -382,6 +362,8 @@ export function NewSessionClient({
               );
               goToNormalStep("stay_together");
             }}
+            onAddAccount={handleAddAccount}
+            onAddSharedGuest={handleAddSharedGuest}
             onAddGuest={handleAddGuest}
           />
         </div>

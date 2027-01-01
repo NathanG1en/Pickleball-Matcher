@@ -1,12 +1,11 @@
 "use client";
 
 import React from "react";
-import { AddGuestForm, type AddGuestFormProps } from "@/components/players/add-guest-form";
 import { AvatarContent } from "@/components/players/avatar-content";
 import { togglePinnedPlayer } from "@/components/players/pinned-players";
 import { CourtPresetList } from "@/components/sessions/session-summary-parts";
 import { Badge, SearchBar } from "@/components/ui";
-import { PinIcon } from "@/components/ui/icons";
+import { PinIcon, UserPlusIcon } from "@/components/ui/icons";
 import { getAvatarBgClass } from "@/lib/domain/avatar";
 import { formatDupr } from "@/lib/domain/rating-display";
 import type { AttendanceRecord, PlayerRecord } from "@/lib/domain/types";
@@ -27,17 +26,8 @@ export interface SessionAttendanceTabProps {
   readonly isPresentNow: (playerId: string) => boolean;
   readonly onSearchQueryChange: (query: string) => void;
   readonly onToggleAttendance: (playerId: string, currentlyPresent: boolean) => Promise<void>;
-  /** The inline add-guest form. */
-  readonly isAddGuestOpen: boolean;
-  readonly onAddGuestOpenChange: React.Dispatch<React.SetStateAction<boolean>>;
-  readonly guestName: string;
-  readonly guestGender: AddGuestFormProps["guestGender"];
-  readonly guestRating: number;
-  readonly onGuestNameChange: AddGuestFormProps["onGuestNameChange"];
-  readonly onGuestGenderChange: AddGuestFormProps["onGuestGenderChange"];
-  readonly onGuestRatingChange: AddGuestFormProps["onGuestRatingChange"];
-  readonly onAddGuest: AddGuestFormProps["onSubmit"];
-  readonly isAddingGuest: boolean;
+  /** Opens the shared Add Player or Guest sheet. */
+  readonly onOpenAddSheet: (mode?: "search" | "guest", initialSearch?: string) => void;
   /** Court presets offered after attendance changes, or while the courts hold more spots than players. */
   readonly showRebalancePrompt: boolean;
   readonly isOverCapacity: boolean;
@@ -64,16 +54,7 @@ export function SessionAttendanceTab({
   isPresentNow,
   onSearchQueryChange,
   onToggleAttendance,
-  isAddGuestOpen,
-  onAddGuestOpenChange,
-  guestName,
-  guestGender,
-  guestRating,
-  onGuestNameChange,
-  onGuestGenderChange,
-  onGuestRatingChange,
-  onAddGuest,
-  isAddingGuest,
+  onOpenAddSheet,
   showRebalancePrompt,
   isOverCapacity,
   presentCount,
@@ -194,7 +175,7 @@ export function SessionAttendanceTab({
       aria-labelledby="tab-attendance"
       className="space-y-4"
     >
-      {/* Same-row Search + Add Guest Trigger */}
+      {/* Same-row Search + Add Player/Guest Trigger */}
       <div className="flex flex-wrap items-center gap-2">
         <SearchBar
           size="md"
@@ -210,50 +191,42 @@ export function SessionAttendanceTab({
         {canManage && (
           <button
             type="button"
-            onClick={() => onAddGuestOpenChange((prev) => !prev)}
-            aria-expanded={isAddGuestOpen}
-            aria-controls="session-add-guest-form"
-            data-testid="toggle-session-add-guest"
-            className={`min-h-10 py-2 px-3 rounded-xl border-[1.5px] border-black text-xs font-bold leading-tight shrink-0 cursor-pointer transition-colors ${
-              isAddGuestOpen ? "bg-accent text-black" : "bg-white text-black hover:bg-neutral-50"
-            }`}
+            onClick={() => onOpenAddSheet("search", searchQuery.trim())}
+            data-testid="open-add-player-sheet-button"
+            aria-label="Add player or guest"
+            className="shrink-0 inline-flex items-center gap-1 min-h-10 py-2 px-3 rounded-xl border-2 border-ink bg-white hover:bg-neutral-50 text-xs font-black text-ink shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow] cursor-pointer touch-manipulation"
           >
-            + Guest
+            <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
+            Add
           </button>
         )}
       </div>
 
-      {canManage && isAddGuestOpen && (
-        <AddGuestForm
-          id="session-add-guest-form"
-          guestName={guestName}
-          onGuestNameChange={onGuestNameChange}
-          guestGender={guestGender}
-          onGuestGenderChange={onGuestGenderChange}
-          guestRating={guestRating}
-          onGuestRatingChange={onGuestRatingChange}
-          onSubmit={onAddGuest}
-          isSubmitting={isAddingGuest}
-          showRosterNote={true}
-          nameInputId="session-guest-name"
-          ratingId="session-guest-rating"
-          ratingTestId="session-guest-rating"
-          className="pb-4 border-b border-divider"
-        />
-      )}
-
       {displayedPlayers.length === 0 ? (
-        <div className="p-6 text-center rounded-xl border border-dashed border-neutral-300">
+        <div className="p-6 text-center rounded-xl border border-dashed border-neutral-300 space-y-2.5">
           <p className="text-sm font-bold text-neutral-600">
-            No players match &ldquo;{searchQuery}&rdquo;
+            No roster players match &ldquo;{searchQuery}&rdquo;
           </p>
-          <button
-            type="button"
-            onClick={() => onSearchQueryChange("")}
-            className="mt-2 text-sm font-bold text-black underline cursor-pointer"
-          >
-            Clear search
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => onOpenAddSheet("search", searchQuery.trim())}
+                data-testid="search-outside-roster-button"
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-ink bg-white hover:bg-neutral-50 px-3 py-1.5 text-xs font-black text-ink shadow-[2px_2px_0px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+              >
+                <UserPlusIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>Search outside roster</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onSearchQueryChange("")}
+              className="text-sm font-bold text-ink underline cursor-pointer"
+            >
+              Clear search
+            </button>
+          </div>
         </div>
       ) : (
         <div className="space-y-4">

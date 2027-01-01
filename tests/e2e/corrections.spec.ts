@@ -172,20 +172,25 @@ await page.getByRole("button", { name: "Select All", exact: true }).click();
     await charlieRow.locator("button:has-text('Present')").click();
     await expect(charlieRow.getByTestId("attendance-present-Charlie")).toHaveAttribute("aria-pressed", "true");
 
-    // Add guest mid-session through attendance tab (collapsible accordion)
-    const toggleGuestBtn = page.locator("[data-testid='toggle-session-add-guest']");
-    await expect(toggleGuestBtn).toBeVisible();
-    await toggleGuestBtn.click();
-    const guestInput = page.locator("#session-guest-name");
+    // Add guest mid-session through the shared Add Player or Guest sheet
+    const openAddSheetBtn = page.getByTestId("open-add-player-sheet-button");
+    await expect(openAddSheetBtn).toBeVisible();
+    await openAddSheetBtn.click();
+    const addSheet = page.getByTestId("add-player-sheet");
+    await expect(addSheet).toBeVisible();
+    await addSheet.getByRole("tab", { name: "Add Guest", exact: true }).click();
+    const guestInput = addSheet.locator("#guest-name-input");
     await expect(guestInput).toBeVisible();
     await guestInput.fill("MidSession Guest");
-    const addGuestBtn = page.locator("form:has(#session-guest-name) button:has-text('Add')");
+    const addGuestBtn = addSheet.getByRole("button", { name: "+ Add Guest", exact: true });
     await expect(addGuestBtn).toBeEnabled();
     const addGuestPromise = page.waitForResponse(
       (res) => res.request().method() === "POST" && res.status() === 200
     );
     await addGuestBtn.click();
     await addGuestPromise;
+    await addSheet.getByRole("button", { name: "Close add player dialog" }).click();
+    await expect(addSheet).not.toBeVisible();
     const newGuestRow = page.locator("[data-testid='attendance-row-MidSession Guest']");
     await expect(newGuestRow).toBeVisible({ timeout: 10000 });
     await expect(newGuestRow.getByTestId("attendance-present-MidSession Guest")).toHaveAttribute("aria-pressed", "true");

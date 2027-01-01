@@ -34,12 +34,23 @@ const samplePlayers = [
 describe("AttendanceManager Component", () => {
   beforeEach(() => {
     storageMock.clear();
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(globalThis, "ResizeObserver", {
+      value: MockResizeObserver,
+      writable: true,
+      configurable: true,
+    });
     Object.defineProperty(globalThis, "window", {
       value: {
         addEventListener: () => {},
         removeEventListener: () => {},
         dispatchEvent: () => true,
         localStorage: storageMock,
+        ResizeObserver: MockResizeObserver,
       },
       writable: true,
       configurable: true,
@@ -110,7 +121,7 @@ describe("AttendanceManager Component", () => {
     expect(html).toContain("Continue to Pairings");
   });
 
-  it("renders guest player accordion closed by default", () => {
+  it("renders Add player button closed by default and opens shared AddPlayerSheet in search mode", () => {
     const html = renderToStaticMarkup(
       <AttendanceManager
         groupId="group-1"
@@ -120,13 +131,27 @@ describe("AttendanceManager Component", () => {
       />
     );
 
-    expect(html).toContain('data-testid="toggle-add-guest"');
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain("Add Guest Player");
-    expect(html).not.toContain('aria-label="Guest player name"');
+    expect(html).toContain('data-testid="open-add-player-sheet-button"');
+    expect(html).toContain('aria-label="Add player or guest"');
+    expect(html).not.toContain('placeholder="Find player by username"');
+
+    const openSearchHtml = renderToStaticMarkup(
+      <AttendanceManager
+        groupId="group-1"
+        players={samplePlayers}
+        selectedPlayerIds={["p1", "p2", "p3", "p4"]}
+        courtCount={1}
+        initialAddPlayerOpen={true}
+      />
+    );
+
+    expect(openSearchHtml).toContain("Add Player or Guest");
+    expect(openSearchHtml).toContain('data-testid="tab-add-member"');
+    expect(openSearchHtml).toContain('data-testid="tab-add-guest"');
+    expect(openSearchHtml).toContain('placeholder="Find player by username"');
   });
 
-  it("renders guest player input with rating slider when open", () => {
+  it("renders guest player form with rating slider when AddPlayerSheet opens in guest mode", () => {
     const html = renderToStaticMarkup(
       <AttendanceManager
         groupId="group-1"
@@ -137,8 +162,8 @@ describe("AttendanceManager Component", () => {
       />
     );
 
-    expect(html).toContain('data-testid="toggle-add-guest"');
-    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('data-testid="open-add-player-sheet-button"');
+    expect(html).toContain("Add Player or Guest");
     expect(html).toContain('aria-label="Guest player name"');
     expect(html).toContain('placeholder="Guest player name"');
     expect(html).toContain('aria-label="Guest Gender"');
@@ -146,7 +171,7 @@ describe("AttendanceManager Component", () => {
     expect(html).toContain("+ Add Guest");
     expect(html).toContain("Also saved to group roster.");
     expect(html).toContain('aria-label="Guest Rating"');
-    expect(html).toContain('data-testid="normal-session-guest-rating"');
+    expect(html).toContain('data-testid="guest-rating-slider"');
     expect(html).toContain("3.50");
     expect(html).toContain("Advanced Intermediate");
     expect(html).toContain('data-testid="rating-tick-2"');

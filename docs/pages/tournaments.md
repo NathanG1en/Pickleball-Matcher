@@ -2,7 +2,7 @@
 
 ## Create a division tournament — `/g/[groupId]/tournaments/new`
 
-Organizers choose a format first, then build the tournament in step 2.
+Organizers choose a format first in step 1 (**Choose Tournament Format**, no subtitle or decorative pills/lists) between two compact cards — **Division Brackets** (“Single-elimination brackets for Men's, Women's, and Mixed.”) and **Team Tournament** (“Auto-balanced team-vs-team play with locked doubles pairs.”) — then build the tournament in step 2.
 
 - **Tournament details:** a name, which defaults to "<Group> Championship".
 - **Select divisions:** Men's Singles, Women's Singles, Men's Doubles, Women's Doubles and Mixed Doubles.

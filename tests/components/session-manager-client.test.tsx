@@ -42,12 +42,23 @@ describe("SessionManagerClient Component", () => {
   beforeEach(() => {
     transitionMock.mockReset().mockImplementation(React.useTransition);
     storageMock.clear();
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(globalThis, "ResizeObserver", {
+      value: MockResizeObserver,
+      writable: true,
+      configurable: true,
+    });
     Object.defineProperty(globalThis, "window", {
       value: {
         addEventListener: () => {},
         removeEventListener: () => {},
         dispatchEvent: () => true,
         localStorage: storageMock,
+        ResizeObserver: MockResizeObserver,
       },
       writable: true,
       configurable: true,
@@ -773,11 +784,10 @@ describe("SessionManagerClient Component", () => {
     expect(managerHtml).toContain('data-testid="attendance-not-present-list"');
     expect(managerHtml).toContain('id="tab-preferences"');
 
-    // Manager can add a guest mid-session through attendance tab (collapsible, closed by default)
-    expect(managerHtml).toContain("+ Guest");
-    expect(managerHtml).toContain('data-testid="toggle-session-add-guest"');
-    expect(managerHtml).toContain('aria-expanded="false"');
-    expect(managerHtml).not.toContain('id="session-guest-name"');
+    // Manager can open the shared Add Player or Guest sheet mid-session through attendance tab
+    expect(managerHtml).toContain('data-testid="open-add-player-sheet-button"');
+    expect(managerHtml).toContain('aria-label="Add player or guest"');
+    expect(managerHtml).not.toContain('id="guest-name-input"');
 
     const managerOpenGuestHtml = renderToStaticMarkup(
       <SessionManagerClient
@@ -793,12 +803,12 @@ describe("SessionManagerClient Component", () => {
         initialAddGuestOpen={true}
       />
     );
-    expect(managerOpenGuestHtml).toContain('data-testid="toggle-session-add-guest"');
-    expect(managerOpenGuestHtml).toContain('aria-expanded="true"');
-    expect(managerOpenGuestHtml).toContain('id="session-guest-name"');
+    expect(managerOpenGuestHtml).toContain('data-testid="open-add-player-sheet-button"');
+    expect(managerOpenGuestHtml).toContain("Add Player or Guest");
+    expect(managerOpenGuestHtml).toContain('id="guest-name-input"');
     expect(managerOpenGuestHtml).toContain('aria-label="Guest player name"');
     expect(managerOpenGuestHtml).toContain('placeholder="Guest player name"');
-    expect(managerOpenGuestHtml).toContain('data-testid="session-guest-rating"');
+    expect(managerOpenGuestHtml).toContain('data-testid="guest-rating-slider"');
 
     const nonManagerHtml = renderToStaticMarkup(
       <SessionManagerClient
