@@ -99,7 +99,7 @@ export function useGameActions({
       if (saved.status === "queued") {
         // Shown with the scores waiting to be sent instead, until the server has it.
         await removeCachedGame(localId);
-        showToast("Saved on this phone. It sends when you're back online.");
+        showToast("Saved on this phone to send later.");
         onRecorded();
         return;
       }

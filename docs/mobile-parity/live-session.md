@@ -24,4 +24,4 @@ Compared in a browser build (`390×844`, 2× scale) against the running PWA on p
 
 - All pairs above were compared in a browser build (`expo start --web`), not verified on a physical iOS/Android device.
 - Native-only details (hardware back handler for unsaved drafts, native Share sheet, haptics, keyboards, and safe areas) still require simulator/device checks.
-- Offline score draft persistence (`loadScoreDrafts` / `saveScoreDrafts`) and `flushOfflineQueue` remain wired; offline round-completion replay belongs to Wave 2 via `submitRound` (`apps/mobile/src/components/sessions/live/submit-round.ts`).
+- Scores and finished rounds entered without a connection are covered in [offline-and-quick-play.md](offline-and-quick-play.md).

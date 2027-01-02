@@ -13,11 +13,12 @@ export function SessionOutbox({ saves: { entries, isOnline } }: { readonly saves
   if (isOnline && entries.length === 0) return null;
 
   const scores = waiting.reduce((total, entry) => total + entry.scores.length, 0);
-  const waitingLabel = `${scores} ${scores === 1 ? "score" : "scores"} waiting to send.`;
+  const waitingLabel =
+    scores > 0 ? `${scores} ${scores === 1 ? "score" : "scores"} waiting to send.` : "Your finished round is waiting to send.";
   const notice = !isOnline
-    ? `You're offline. ${scores > 0 ? waitingLabel : "Scores you enter are saved on this phone and sent later."}`
+    ? `You're offline. ${waiting.length > 0 ? waitingLabel : "Scores you enter are saved on this phone and sent later."}`
     : waiting.length > 0
-      ? `Sending what you entered offline${scores > 0 ? ` · ${waitingLabel}` : "."}`
+      ? waitingLabel
       : null;
 
   return (

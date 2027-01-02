@@ -559,7 +559,7 @@ export function RoundProgressBar({
           numberOfLines={1}
           style={[styles.progressHelper, !blocked && styles.progressReady]}
         >
-          {isQueued ? `Round ${roundNumber + 1} starts when this round is sent.` : blocked ? helper : `All courts ready for Round ${roundNumber + 1}!`}
+          {isQueued ? `R${roundNumber + 1} starts once this is sent` : blocked ? helper : `All courts ready for Round ${roundNumber + 1}!`}
         </RellyText>
       </View>
       <Button

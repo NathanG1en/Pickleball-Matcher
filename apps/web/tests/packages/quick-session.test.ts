@@ -49,7 +49,7 @@ describe("quick session rules", () => {
   });
 
   it("gives the person who sat out a game in the next round", () => {
-    let state = withRound(started());
+    let state: TemporaryGroupState = withRound(started());
     const [sitter] = state.currentRound!.sitting;
     state = withQuickScore(withQuickScore(state, 0, 1, "11"), 0, 2, "6");
     state = withRound(commitQuickRound(state));

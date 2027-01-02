@@ -61,6 +61,7 @@ The Expo app has the same screens, on the same rules and limits. They call `/api
 - **Code boxes:** one field behind the six boxes, so iOS and Android can fill in a code. Digits are typed and deleted from the end. After a wrong code, the next digit starts over.
 - **Resetting while signed in:** every device is signed out except the one in use, which gets a new session.
 - **Asking for a reset:** the answer never says whether the account exists, and never includes a reset link, even in development.
+- **Opening the app offline:** a signed-in player stays signed in. Only the server rejecting the session signs them out.
 - **Signing up with an email** sends its first code, as on the PWA.
 - **Continue with Google:** shown on Sign In and Sign Up when a client id is set for the platform; see [mobile.md](mobile.md#google-sign-in).
   - **Returning player:** signed straight in.
