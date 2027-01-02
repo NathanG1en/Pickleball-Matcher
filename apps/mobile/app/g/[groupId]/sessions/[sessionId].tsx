@@ -11,7 +11,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { ApiClientError } from "@relly/api-client";
 import type {
@@ -21,8 +20,8 @@ import type {
   SessionRecord,
   StartedRoundRecord,
 } from "@relly/core";
-import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
-import { BackButton, Button, Card, Screen } from "@/components/ui";
+import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { BackButton, Button, Card, PlayerAvatar, RellyText, Screen } from "@/components/ui";
 import { useForegroundRefetchInterval } from "@/hooks/use-foreground-polling";
 import { useNetworkStatus } from "@/hooks/use-network-status";
 import { useAuth } from "@/lib/auth-context";
@@ -55,7 +54,6 @@ export default function LiveSessionScreen() {
   const [keepAwake, setKeepAwake] = useState(false);
   const { isOnline } = useNetworkStatus();
 
-  // Open Play quick game state
   const [opTeam1, setOpTeam1] = useState<string[]>([]);
   const [opTeam2, setOpTeam2] = useState<string[]>([]);
   const [opScore1, setOpScore1] = useState("");
@@ -104,7 +102,6 @@ export default function LiveSessionScreen() {
     });
   }, [isOnline, api, queryClient, groupId, sessionId]);
 
-  // Intercept Android hardware back when unsaved score drafts exist.
   useEffect(() => {
     const hasDrafts = Object.values(drafts).some((d) => d.team1 !== "" || d.team2 !== "");
     if (!hasDrafts) return;
@@ -256,6 +253,14 @@ export default function LiveSessionScreen() {
     [data?.startedRounds],
   );
 
+  const completedRounds = useMemo(
+    () =>
+      [...(data?.startedRounds ?? [])]
+        .filter((r) => r.round.status === "completed")
+        .reverse(),
+    [data?.startedRounds],
+  );
+
   function toggleOpenPlayTeam(playerId: string, team: 1 | 2) {
     if (team === 1) {
       setOpTeam2((prev) => prev.filter((id) => id !== playerId));
@@ -312,8 +317,10 @@ export default function LiveSessionScreen() {
       </View>
 
       {!isOnline ? (
-        <Card style={styles.errorCard}>
-          <Text style={styles.errorText}>Offline — score drafts are saved locally.</Text>
+        <Card style={styles.warningCard}>
+          <RellyText variant="bold" style={styles.warningText}>
+            Offline — score drafts are saved locally.
+          </RellyText>
         </Card>
       ) : null}
 
@@ -326,18 +333,40 @@ export default function LiveSessionScreen() {
       {session ? (
         <>
           <View style={styles.headerBlock}>
-            <Text style={styles.title}>
-              {session.name || (session.type === "open_play" ? "Open Play" : "Live Session")}
-            </Text>
-            <Text style={styles.meta}>
-              {session.status === "active" ? "Live" : "Completed"}
-              {session.type !== "open_play" ? ` · Round ${session.currentRoundNumber}` : ""}
-            </Text>
+            <View style={styles.statusRow}>
+              <View
+                style={[
+                  styles.statusPill,
+                  session.status === "active" && styles.statusPillLive,
+                ]}
+              >
+                <RellyText variant="extrabold" style={styles.statusText}>
+                  {session.status === "active" ? "LIVE" : "COMPLETED"}
+                </RellyText>
+              </View>
+              {session.type !== "open_play" ? (
+                <RellyText variant="mono" style={styles.roundCounter}>
+                  ROUND {session.currentRoundNumber}
+                </RellyText>
+              ) : (
+                <RellyText variant="bold" style={styles.meta}>
+                  Open Play
+                </RellyText>
+              )}
+            </View>
+            <RellyText variant="display" style={styles.title}>
+              {(
+                session.name ||
+                (session.type === "open_play" ? "Open Play" : "Live Session")
+              ).toUpperCase()}
+            </RellyText>
           </View>
 
           {error ? (
-            <Card style={styles.errorCard}>
-              <Text style={styles.errorText}>{error}</Text>
+            <Card style={styles.warningCard}>
+              <RellyText variant="bold" style={styles.warningText}>
+                {error}
+              </RellyText>
             </Card>
           ) : null}
 
@@ -345,9 +374,13 @@ export default function LiveSessionScreen() {
             <>
               {session.status === "active" ? (
                 <Card style={styles.card}>
-                  <Text style={styles.sectionTitle}>Log Game</Text>
+                  <RellyText variant="display" style={styles.sectionTitle}>
+                    LOG GAME
+                  </RellyText>
 
-                  <Text style={styles.teamHeading}>Team 1 ({opTeam1.length}/2)</Text>
+                  <RellyText variant="extrabold" style={styles.teamHeading}>
+                    TEAM 1 ({opTeam1.length}/2)
+                  </RellyText>
                   <View style={styles.chipGrid}>
                     {presentPlayers.map((p) => (
                       <Pressable
@@ -358,12 +391,16 @@ export default function LiveSessionScreen() {
                           opTeam1.includes(p.id) && styles.chipTeam1,
                         ]}
                       >
-                        <Text style={styles.chipText}>{p.name}</Text>
+                        <RellyText variant="bold" style={styles.chipText}>
+                          {p.name}
+                        </RellyText>
                       </Pressable>
                     ))}
                   </View>
 
-                  <Text style={styles.teamHeading}>Team 2 ({opTeam2.length}/2)</Text>
+                  <RellyText variant="extrabold" style={styles.teamHeading}>
+                    TEAM 2 ({opTeam2.length}/2)
+                  </RellyText>
                   <View style={styles.chipGrid}>
                     {presentPlayers.map((p) => (
                       <Pressable
@@ -374,7 +411,9 @@ export default function LiveSessionScreen() {
                           opTeam2.includes(p.id) && styles.chipTeam2,
                         ]}
                       >
-                        <Text style={styles.chipText}>{p.name}</Text>
+                        <RellyText variant="bold" style={styles.chipText}>
+                          {p.name}
+                        </RellyText>
                       </Pressable>
                     ))}
                   </View>
@@ -383,16 +422,18 @@ export default function LiveSessionScreen() {
                     <TextInput
                       style={styles.scoreInput}
                       keyboardType="number-pad"
-                      placeholder="T1"
+                      placeholder="0"
                       placeholderTextColor={colors.muted}
                       value={opScore1}
                       onChangeText={(v) => setOpScore1(v.replace(/[^0-9]/g, "").slice(0, 2))}
                     />
-                    <Text style={styles.vs}>–</Text>
+                    <RellyText variant="display" style={styles.vs}>
+                      VS
+                    </RellyText>
                     <TextInput
                       style={styles.scoreInput}
                       keyboardType="number-pad"
-                      placeholder="T2"
+                      placeholder="0"
                       placeholderTextColor={colors.muted}
                       value={opScore2}
                       onChangeText={(v) => setOpScore2(v.replace(/[^0-9]/g, "").slice(0, 2))}
@@ -401,6 +442,7 @@ export default function LiveSessionScreen() {
 
                   <Button
                     label="Save Game"
+                    size="lg"
                     loading={submitOpenPlayGame.isPending}
                     onPress={() => submitOpenPlayGame.mutate()}
                   />
@@ -417,11 +459,34 @@ export default function LiveSessionScreen() {
                   .map((p) => playerMap.get(p.playerId)?.name ?? "Player")
                   .join(" & ");
                 return (
-                  <Card key={entry.game.id} style={styles.card}>
-                    <Text style={styles.meta}>Game {(data?.games?.length ?? 0) - idx}</Text>
-                    <Text style={styles.matchLine}>
-                      {t1Names} ({entry.game.team1Score}) vs {t2Names} ({entry.game.team2Score})
-                    </Text>
+                  <Card key={entry.game.id} style={styles.courtCard}>
+                    <RellyText variant="mono" style={styles.courtBadgeText}>
+                      GAME {(data?.games?.length ?? 0) - idx}
+                    </RellyText>
+                    <View style={styles.teamRow}>
+                      <View style={[styles.teamBox, styles.team1Box]}>
+                        <RellyText variant="bold" style={styles.teamNames}>
+                          {t1Names}
+                        </RellyText>
+                      </View>
+                      <View style={styles.scoreBadge}>
+                        <RellyText variant="mono" style={styles.scoreBadgeText}>
+                          {entry.game.team1Score ?? "-"}
+                        </RellyText>
+                      </View>
+                    </View>
+                    <View style={styles.teamRow}>
+                      <View style={[styles.teamBox, styles.team2Box]}>
+                        <RellyText variant="bold" style={styles.teamNames}>
+                          {t2Names}
+                        </RellyText>
+                      </View>
+                      <View style={styles.scoreBadge}>
+                        <RellyText variant="mono" style={styles.scoreBadgeText}>
+                          {entry.game.team2Score ?? "-"}
+                        </RellyText>
+                      </View>
+                    </View>
                   </Card>
                 );
               })}
@@ -430,22 +495,18 @@ export default function LiveSessionScreen() {
             <>
               {activeRound ? (
                 <View style={styles.roundSection}>
-                  <Text style={styles.sectionTitle}>
-                    Round {activeRound.round.roundNumber}
-                  </Text>
-
                   {activeRound.matches.map((match) => {
                     const mPlayers = activeRound.matchPlayers.filter(
                       (mp) => mp.matchId === match.id,
                     );
-                    const t1 = mPlayers
+                    const t1Players = mPlayers
                       .filter((mp) => mp.team === 1)
-                      .map((mp) => playerMap.get(mp.playerId)?.name ?? "Player")
-                      .join(" & ");
-                    const t2 = mPlayers
+                      .map((mp) => playerMap.get(mp.playerId))
+                      .filter((p): p is PlayerRecord => Boolean(p));
+                    const t2Players = mPlayers
                       .filter((mp) => mp.team === 2)
-                      .map((mp) => playerMap.get(mp.playerId)?.name ?? "Player")
-                      .join(" & ");
+                      .map((mp) => playerMap.get(mp.playerId))
+                      .filter((p): p is PlayerRecord => Boolean(p));
                     const draft = drafts[match.id];
                     const score1 =
                       draft?.team1 ?? (match.team1Score !== null ? String(match.team1Score) : "");
@@ -454,10 +515,29 @@ export default function LiveSessionScreen() {
 
                     return (
                       <Card key={match.id} style={styles.courtCard}>
-                        <Text style={styles.courtLabel}>Court {match.courtNumber}</Text>
+                        <View style={styles.courtHeader}>
+                          <View style={styles.courtBadge}>
+                            <RellyText variant="display" style={styles.courtBadgeTitle}>
+                              COURT {match.courtNumber}
+                            </RellyText>
+                          </View>
+                        </View>
+
                         <View style={styles.teamRow}>
                           <View style={[styles.teamBox, styles.team1Box]}>
-                            <Text style={styles.teamNames}>{t1}</Text>
+                            <View style={styles.avatarStack}>
+                              {t1Players.map((p) => (
+                                <PlayerAvatar
+                                  key={p.id}
+                                  name={p.name}
+                                  color={p.avatarColor}
+                                  size={26}
+                                />
+                              ))}
+                            </View>
+                            <RellyText variant="bold" style={styles.teamNames} numberOfLines={2}>
+                              {t1Players.map((p) => p.name).join(" & ")}
+                            </RellyText>
                           </View>
                           <TextInput
                             style={styles.scoreInput}
@@ -468,9 +548,22 @@ export default function LiveSessionScreen() {
                             onChangeText={(v) => updateDraft(match.id, "team1", v)}
                           />
                         </View>
+
                         <View style={styles.teamRow}>
                           <View style={[styles.teamBox, styles.team2Box]}>
-                            <Text style={styles.teamNames}>{t2}</Text>
+                            <View style={styles.avatarStack}>
+                              {t2Players.map((p) => (
+                                <PlayerAvatar
+                                  key={p.id}
+                                  name={p.name}
+                                  color={p.avatarColor}
+                                  size={26}
+                                />
+                              ))}
+                            </View>
+                            <RellyText variant="bold" style={styles.teamNames} numberOfLines={2}>
+                              {t2Players.map((p) => p.name).join(" & ")}
+                            </RellyText>
                           </View>
                           <TextInput
                             style={styles.scoreInput}
@@ -486,23 +579,36 @@ export default function LiveSessionScreen() {
                   })}
 
                   {activeRound.sits.length > 0 ? (
-                    <Card tone="white">
-                      <Text style={styles.meta}>
-                        Sitting:{" "}
-                        {activeRound.sits
-                          .map((s) => playerMap.get(s.playerId)?.name ?? "Player")
-                          .join(", ")}
-                      </Text>
+                    <Card tone="white" style={styles.sitCard}>
+                      <RellyText variant="extrabold" style={styles.teamHeading}>
+                        SITTING OUT
+                      </RellyText>
+                      <View style={styles.chipGrid}>
+                        {activeRound.sits.map((s) => {
+                          const p = playerMap.get(s.playerId);
+                          return (
+                            <View key={s.playerId} style={styles.sitChip}>
+                              {p ? (
+                                <PlayerAvatar name={p.name} color={p.avatarColor} size={22} />
+                              ) : null}
+                              <RellyText variant="bold" style={styles.chipText}>
+                                {p?.name ?? "Player"}
+                              </RellyText>
+                            </View>
+                          );
+                        })}
+                      </View>
                     </Card>
                   ) : null}
 
                   <Button
                     label="Complete Round"
+                    size="lg"
                     loading={completeRound.isPending}
                     onPress={() => completeRound.mutate(activeRound)}
                   />
                   <Button
-                    label="Undo Round"
+                    label="Undo Latest Round"
                     variant="secondary"
                     size="sm"
                     loading={undoRound.isPending}
@@ -511,13 +617,52 @@ export default function LiveSessionScreen() {
                 </View>
               ) : session.status === "active" ? (
                 <Card style={styles.card}>
-                  <Text style={styles.sectionTitle}>Ready for next round</Text>
+                  <RellyText variant="display" style={styles.sectionTitle}>
+                    READY FOR NEXT ROUND
+                  </RellyText>
                   <Button
                     label="Generate & Start Round"
+                    size="lg"
                     loading={startNextRound.isPending}
                     onPress={() => startNextRound.mutate()}
                   />
                 </Card>
+              ) : null}
+
+              {completedRounds.length > 0 ? (
+                <View style={styles.roundSection}>
+                  <RellyText variant="display" style={styles.sectionTitle}>
+                    COMPLETED ROUNDS
+                  </RellyText>
+                  {completedRounds.map((cr) => (
+                    <Card key={cr.round.id} style={styles.courtCard}>
+                      <RellyText variant="mono" style={styles.courtBadgeText}>
+                        ROUND {cr.round.roundNumber}
+                      </RellyText>
+                      {cr.matches.map((match) => {
+                        const mp = cr.matchPlayers.filter((item) => item.matchId === match.id);
+                        const t1 = mp
+                          .filter((item) => item.team === 1)
+                          .map((item) => playerMap.get(item.playerId)?.name ?? "Player")
+                          .join(" & ");
+                        const t2 = mp
+                          .filter((item) => item.team === 2)
+                          .map((item) => playerMap.get(item.playerId)?.name ?? "Player")
+                          .join(" & ");
+                        return (
+                          <View key={match.id} style={styles.completedRow}>
+                            <RellyText variant="body" style={styles.completedText} numberOfLines={1}>
+                              C{match.courtNumber}: {t1} vs {t2}
+                            </RellyText>
+                            <RellyText variant="mono" style={styles.completedScore}>
+                              {match.team1Score ?? "-"}-{match.team2Score ?? "-"}
+                            </RellyText>
+                          </View>
+                        );
+                      })}
+                    </Card>
+                  ))}
+                </View>
               ) : null}
             </>
           )}
@@ -531,19 +676,42 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   topActions: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   center: { paddingVertical: spacing.xxl, alignItems: "center" },
-  headerBlock: { gap: 2 },
-  title: { fontSize: 26, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
-  meta: { fontSize: 14, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
-  errorCard: { backgroundColor: colors.warning },
-  errorText: { fontSize: 14, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
+  headerBlock: { gap: 4 },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  statusPill: {
+    backgroundColor: colors.white,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    borderRadius: radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+  },
+  statusPillLive: { backgroundColor: colors.accent },
+  statusText: { fontSize: 11, color: colors.ink, letterSpacing: 0.6 },
+  roundCounter: { fontSize: 13, color: colors.mutedStrong },
+  title: { fontSize: 32, lineHeight: 34, color: colors.ink },
+  meta: { fontSize: 13, color: colors.mutedStrong },
+  warningCard: { backgroundColor: colors.warning },
+  warningText: { fontSize: 14, color: colors.ink },
   card: { gap: spacing.md },
   roundSection: { gap: spacing.md },
-  sectionTitle: { fontSize: 18, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
+  sectionTitle: { fontSize: 22, color: colors.ink },
   courtCard: { gap: spacing.sm },
-  courtLabel: { fontSize: 14, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.mutedStrong },
+  courtHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  courtBadge: {
+    backgroundColor: colors.ink,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  courtBadgeTitle: { fontSize: 15, color: colors.accent, letterSpacing: 0.6 },
+  courtBadgeText: { fontSize: 12, color: colors.mutedStrong },
   teamRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   teamBox: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     borderRadius: radii.control,
@@ -552,22 +720,34 @@ const styles = StyleSheet.create({
   },
   team1Box: { backgroundColor: colors.team1 },
   team2Box: { backgroundColor: colors.team2 },
-  teamNames: { fontSize: 15, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
-  scoreRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  avatarStack: { flexDirection: "row", gap: 4 },
+  teamNames: { flex: 1, fontSize: 14, color: colors.ink },
+  scoreRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.md },
   scoreInput: {
-    fontFamily: "JetBrainsMono_700Bold",
     width: 64,
-    minHeight: 48,
+    minHeight: 50,
     borderRadius: radii.control,
     borderWidth: borders.default,
     borderColor: colors.ink,
     backgroundColor: colors.white,
     textAlign: "center",
-    fontSize: typography.minInputFontSize + 4,
+    fontFamily: "JetBrainsMono_800ExtraBold",
+    fontSize: 22,
     color: colors.ink,
   },
-  vs: { fontSize: 20, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
-  teamHeading: { fontSize: 13, fontFamily: "PlusJakartaSans_800ExtraBold", color: colors.ink },
+  scoreBadge: {
+    width: 52,
+    minHeight: 44,
+    borderRadius: radii.control,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scoreBadgeText: { fontSize: 18, color: colors.ink },
+  vs: { fontSize: 20, color: colors.ink },
+  teamHeading: { fontSize: 12, color: colors.mutedStrong, letterSpacing: 0.6 },
   chipGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   chip: {
     paddingHorizontal: 10,
@@ -579,6 +759,28 @@ const styles = StyleSheet.create({
   },
   chipTeam1: { backgroundColor: colors.team1 },
   chipTeam2: { backgroundColor: colors.team2 },
-  chipText: { fontSize: 13, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
-  matchLine: { fontSize: 15, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
+  chipText: { fontSize: 13, color: colors.ink },
+  sitCard: { gap: spacing.xs },
+  sitChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    backgroundColor: colors.surface,
+  },
+  completedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  completedText: { flex: 1, fontSize: 13, color: colors.ink },
+  completedScore: { fontSize: 14, color: colors.ink },
 });
