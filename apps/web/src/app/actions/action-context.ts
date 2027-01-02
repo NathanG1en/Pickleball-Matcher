@@ -20,6 +20,7 @@ import { TournamentService } from "@/lib/domain/tournament-service";
 import { PlayerAccountService } from "@/lib/domain/player-account-service";
 import { McpConnectionService } from "@/lib/mcp/connection-service";
 import { RosterService } from "@/lib/domain/roster-service";
+import { GroupAdminService } from "@/lib/domain/group-admin-service";
 import { SessionAdminService } from "@/lib/domain/session-admin-service";
 import type {
   GroupRecord,
@@ -75,6 +76,10 @@ export function getRosterService(): RosterService {
   return new RosterService(getActionRepository(), {
     nextId: (prefix) => `${prefix}_${serverDependencies().uuid().slice(0, 10)}`,
   });
+}
+
+export function getGroupAdminService(): GroupAdminService {
+  return new GroupAdminService(getActionRepository());
 }
 
 export function getSessionAdminService(): SessionAdminService {

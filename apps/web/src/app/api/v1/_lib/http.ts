@@ -15,6 +15,7 @@ import {
 import { DomainError } from "@/lib/domain/errors";
 import { OpenPlayService } from "@/lib/domain/open-play-service";
 import { formatDupr } from "@/lib/domain/rating-display";
+import { PollError } from "@/lib/polls/errors";
 import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
 import { defaultDependencies, getActionRepository } from "@/app/actions/action-context";
 
@@ -68,6 +69,9 @@ export async function withApiV1(
         error.httpStatus,
         error.field,
       );
+    }
+    if (error instanceof PollError) {
+      return apiError(error.message, "poll_error", error.httpStatus);
     }
     if (error instanceof AuthorizationError) {
       return apiError("You do not have permission to perform this action.", "not_allowed", 403);
@@ -213,4 +217,18 @@ export async function requireApiGroupAction(
     throw new ApiHttpError(403, "not_allowed", "You do not have permission to perform this action.");
   }
   return { access, accountId };
+}
+
+/**
+ * A signed-in player and what they are to a group, for services that check the access
+ * themselves. Throws 401 when signed out and 404 when the group doesn't exist.
+ */
+export async function requireApiGroupPlayer(
+  request: Request,
+  groupId: string,
+): Promise<{ accountId: string; access: GroupAccess }> {
+  const accountId = await requireApiPlayer(request);
+  const access = await getApiGroupAccess(request, groupId, { accountId });
+  if (!(await access.group())) throw new ApiHttpError(404, "not_found", "Group not found.");
+  return { accountId, access };
 }

@@ -1,26 +1,9 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { getActivePlayerAccountId, getLoginThrottle } from "@/app/actions/action-context";
 import { loginSubjectHash, PROXY_LIMITS } from "@/lib/auth/login-throttle";
-import {
-  fetchHourlyWeatherForecast,
-  type CourtWeatherForecast,
-} from "@/lib/polls/weather";
+import { forecastCourts, weatherRequestSchema } from "@/lib/polls/weather-requests";
 
 const PRIVATE_CACHE_HEADERS = { "Cache-Control": "private, max-age=300" };
-
-const weatherRequestSchema = z.object({
-  requests: z
-    .array(
-      z.object({
-        key: z.string().trim().min(1).max(120),
-        latitude: z.number().finite().min(-90).max(90),
-        longitude: z.number().finite().min(-180).max(180),
-        playAt: z.string().datetime({ offset: true }),
-      }),
-    )
-    .max(12),
-});
 
 export async function POST(request: Request) {
   const accountId = await getActivePlayerAccountId();
@@ -58,21 +41,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const entries = await Promise.all(
-    parsed.data.requests.map(async (item) => {
-      const forecast = await fetchHourlyWeatherForecast(
-        item.latitude,
-        item.longitude,
-        item.playAt,
-      );
-      return [item.key, forecast] as const;
-    }),
-  );
-
-  const forecasts: Record<string, CourtWeatherForecast | null> = {};
-  for (const [key, forecast] of entries) {
-    forecasts[key] = forecast;
-  }
+  const forecasts = await forecastCourts(parsed.data.requests);
 
   return NextResponse.json({ forecasts }, { headers: PRIVATE_CACHE_HEADERS });
 }
