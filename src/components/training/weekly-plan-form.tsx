@@ -240,7 +240,7 @@ export function WeeklyPlanForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="p-3.5 rounded-2xl bg-rose-100 text-rose-900 border-2 border-rose-500 font-bold text-xs sm:text-sm">
+        <div role="alert" className="p-3.5 rounded-2xl bg-rose-100 text-rose-900 border-2 border-rose-500 font-bold text-xs sm:text-sm">
           {error}
         </div>
       )}
@@ -275,9 +275,12 @@ export function WeeklyPlanForm({
               value={`${year}-${weekNumber}`}
               onChange={(e) => {
                 const [y, w] = e.target.value.split("-").map(Number);
+                const prevAutoTitle = `Week of ${formatWeekOf(year, weekNumber)} ${titleSuffix}`;
                 setYear(y);
                 setWeekNumber(w);
-                setTitle(`Week of ${formatWeekOf(y, w)} ${titleSuffix}`);
+                if (title.trim() === "" || title === prevAutoTitle) {
+                  setTitle(`Week of ${formatWeekOf(y, w)} ${titleSuffix}`);
+                }
               }}
               className="w-full h-11 sm:h-12 px-3 text-base font-bold rounded-xl border-2 border-black bg-white focus:outline-none focus:bg-surface"
             >
@@ -394,56 +397,52 @@ export function WeeklyPlanForm({
                       : "bg-white border-black/30 hover:border-black"
                   }`}
                 >
-                  <div
-                    role="checkbox"
-                    aria-checked={isSelected}
-                    tabIndex={0}
-                    onClick={() => toggleChallenge(challenge.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === " " || e.key === "Enter") {
-                        e.preventDefault();
-                        toggleChallenge(challenge.id);
-                      }
-                    }}
-                    className="w-full text-left flex items-start gap-2.5 sm:gap-3 cursor-pointer touch-manipulation select-none"
-                  >
-                    <span
-                      className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 mt-0.5 ${
-                        isSelected
-                          ? "bg-accent border-black text-black"
-                          : "border-black/30 bg-white"
-                      }`}
+                  <div className="flex items-start gap-2.5 sm:gap-3">
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isSelected}
+                      aria-label={challenge.title}
+                      onClick={() => toggleChallenge(challenge.id)}
+                      className="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0 text-left cursor-pointer touch-manipulation select-none"
                     >
-                      {isSelected && <CheckIcon className="w-4 h-4 stroke-3" />}
-                    </span>
+                      <span
+                        aria-hidden="true"
+                        className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                          isSelected
+                            ? "bg-accent border-black text-black"
+                            : "border-black/30 bg-white"
+                        }`}
+                      >
+                        {isSelected && <CheckIcon className="w-4 h-4 stroke-3" />}
+                      </span>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                        <span className="text-sm font-bold text-black">
+                      <span className="min-w-0 flex-1 block">
+                        <span className="text-sm font-bold text-black block mb-1">
                           {challenge.title}
                         </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedCategory((prev) =>
-                              prev === challenge.skillCategory ? "all" : challenge.skillCategory,
-                            );
-                          }}
-                          className="px-2 py-0.5 rounded-lg text-xs font-bold transition-colors border select-none cursor-pointer bg-black hover:bg-neutral-800 text-accent border-black"
-                          title={
-                            selectedCategory === challenge.skillCategory
-                              ? "Clear filter (showing all)"
-                              : `Filter by ${CATEGORY_LABELS[challenge.skillCategory] ?? challenge.skillCategory}`
-                          }
-                        >
-                          {CATEGORY_LABELS[challenge.skillCategory] ?? challenge.skillCategory}
-                        </button>
-                      </div>
-                      <p className="text-xs text-neutral-600 line-clamp-2">
-                        {challenge.description}
-                      </p>
-                    </div>
+                        <span className="text-xs text-neutral-600 line-clamp-2 block">
+                          {challenge.description}
+                        </span>
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory((prev) =>
+                          prev === challenge.skillCategory ? "all" : challenge.skillCategory,
+                        );
+                      }}
+                      className="shrink-0 px-2 py-0.5 rounded-lg text-xs font-bold transition-colors border select-none cursor-pointer bg-black hover:bg-neutral-800 text-accent border-black"
+                      title={
+                        selectedCategory === challenge.skillCategory
+                          ? "Clear filter (showing all)"
+                          : `Filter by ${CATEGORY_LABELS[challenge.skillCategory] ?? challenge.skillCategory}`
+                      }
+                    >
+                      {CATEGORY_LABELS[challenge.skillCategory] ?? challenge.skillCategory}
+                    </button>
                   </div>
 
                   {isSelected && (

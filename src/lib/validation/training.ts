@@ -45,20 +45,22 @@ const practiceDateSchema = z
     return parsed <= maxAllowed;
   }, "Practice date cannot be in the future");
 
+const MAX_TRAINING_SCORE = 100_000;
+
 export const recordTrainingResultSchema = z
   .object({
     challengeId: z.string().min(1, "Challenge is required"),
     groupId: z.string().nullable().optional(),
     planItemId: z.string().nullable().optional(),
-    scorePrimary: z.number(),
-    scoreSecondary: z.number().nullable().optional(),
-    partnerScorePrimary: z.number().nullable().optional(),
-    partnerScoreSecondary: z.number().nullable().optional(),
+    scorePrimary: z.number().max(MAX_TRAINING_SCORE, "Score is too large"),
+    scoreSecondary: z.number().max(MAX_TRAINING_SCORE, "Total attempts is too large").nullable().optional(),
+    partnerScorePrimary: z.number().max(MAX_TRAINING_SCORE, "Partner score is too large").nullable().optional(),
+    partnerScoreSecondary: z.number().max(MAX_TRAINING_SCORE, "Partner total attempts is too large").nullable().optional(),
     completed: z.boolean().default(true),
     notes: z.string().trim().max(500, "Notes cannot exceed 500 characters").nullable().optional(),
-    participantPlayerIds: z.array(z.string()).default([]),
+    participantPlayerIds: z.array(z.string().min(1)).max(20, "Too many partners selected").default([]),
     practiceDate: practiceDateSchema.optional(),
-    clientSubmissionToken: z.string().optional(),
+    clientSubmissionToken: z.string().max(128).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.scorePrimary < 0) {
@@ -114,8 +116,8 @@ export const updateTrainingResultSchema = z
     resultId: z.string().min(1, "Result ID is required"),
     challengeId: z.string().min(1, "Challenge is required"),
     groupId: z.string().nullable().optional(),
-    scorePrimary: z.number(),
-    scoreSecondary: z.number().nullable().optional(),
+    scorePrimary: z.number().max(MAX_TRAINING_SCORE, "Score is too large"),
+    scoreSecondary: z.number().max(MAX_TRAINING_SCORE, "Total attempts is too large").nullable().optional(),
     notes: z.string().trim().max(500, "Notes cannot exceed 500 characters").nullable().optional(),
     practiceDate: practiceDateSchema.optional(),
   })
@@ -152,14 +154,57 @@ export const respondPartnerTrainingRequestSchema = z.object({
 const targetBenchmarkEntrySchema = z
   .union([z.number(), z.string()])
   .transform((val) => {
-    if (typeof val === "number") return isNaN(val) ? null : val;
+    if (typeof val === "number") return Number.isFinite(val) ? val : null;
     const trimmed = val.trim();
     if (!trimmed) return null;
     const num = Number(trimmed);
-    return isNaN(num) ? null : num;
+    return Number.isFinite(num) ? num : null;
   })
+  .refine(
+    (val) => val === null || (val >= 0 && val <= MAX_TRAINING_SCORE),
+    "Target benchmark must be between 0 and 100,000",
+  )
   .nullable()
   .optional();
+
+const customGoalsSchema = z
+  .record(z.string().max(100), z.string().trim().max(300, "Custom goal cannot exceed 300 characters"))
+  .optional();
+
+export const weekOverrideSchema = z
+  .object({
+    year: z.number().int().min(2020).max(2100).optional(),
+    weekNumber: z.number().int().min(1).max(53).optional(),
+  })
+  .optional();
+
+export const deleteTrainingResultSchema = z.object({
+  resultId: z.string().min(1, "Result ID is required"),
+  challengeId: z.string().min(1, "Challenge is required"),
+  groupId: z.string().nullable().optional(),
+});
+
+export const mutatePersonalPlanDrillSchema = z.object({
+  challengeId: z.string().min(1, "Challenge ID is required"),
+  weekOverride: weekOverrideSchema,
+});
+
+export const updatePersonalPlanItemBenchmarkSchema = z.object({
+  challengeId: z.string().min(1, "Challenge ID is required"),
+  targetBenchmark: z
+    .number()
+    .finite("Target benchmark must be a valid number")
+    .min(0, "Target benchmark must be a positive number.")
+    .max(MAX_TRAINING_SCORE, "Target benchmark is too large")
+    .nullable(),
+  year: z.number().int().min(2020).max(2100).optional(),
+  weekNumber: z.number().int().min(1).max(53).optional(),
+});
+
+export const addDrillToGroupPlanSchema = z.object({
+  groupId: z.string().min(1, "Group ID is required"),
+  challengeId: z.string().min(1, "Challenge ID is required"),
+});
 
 export const publishWeeklyPlanSchema = z.object({
   groupId: z.string().min(1, "Group ID is required"),
@@ -168,8 +213,8 @@ export const publishWeeklyPlanSchema = z.object({
   title: z.string().trim().min(1, "Plan title is required").max(100, "Title is too long"),
   focusNotes: z.string().trim().max(500).nullable().optional(),
   challengeIds: z.array(z.string().min(1)).min(1, "Select at least 1 challenge").max(6, "Maximum 6 challenges per week"),
-  customGoals: z.record(z.string(), z.string()).optional(),
-  targetBenchmarks: z.record(z.string(), targetBenchmarkEntrySchema).optional(),
+  customGoals: customGoalsSchema,
+  targetBenchmarks: z.record(z.string().max(100), targetBenchmarkEntrySchema).optional(),
 });
 
 export const personalWeeklyPlanSchema = z.object({
@@ -178,6 +223,6 @@ export const personalWeeklyPlanSchema = z.object({
   title: z.string().trim().min(1, "Plan title is required").max(100, "Title is too long"),
   focusNotes: z.string().trim().max(500).nullable().optional(),
   challengeIds: z.array(z.string().min(1)).min(1, "Select at least 1 challenge").max(6, "Maximum 6 challenges per week"),
-  customGoals: z.record(z.string(), z.string()).optional(),
-  targetBenchmarks: z.record(z.string(), targetBenchmarkEntrySchema).optional(),
+  customGoals: customGoalsSchema,
+  targetBenchmarks: z.record(z.string().max(100), targetBenchmarkEntrySchema).optional(),
 });

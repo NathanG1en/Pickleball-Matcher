@@ -3,6 +3,7 @@ import type { ChallengeTemplateRecord, TrainingResultRecord } from "@/lib/domain
 import {
   PRACTICE_SKILLS,
   computePracticeProfile,
+  computeSkillHealthLevel,
   getPracticeProfileState,
   isTrendableDrill,
 } from "@/lib/domain/practice-profile";
@@ -139,7 +140,26 @@ describe("practice profile", () => {
     expect(profile.mostPracticed).toBeNull();
     expect(profile.leastPracticed).toBeNull();
     expect(profile.daysSinceLastPractice).toBeNull();
-    expect(profile.skills.every((s) => s.attempts === 0 && s.balanceRatio === 0 && s.trend === null)).toBe(true);
+    expect(
+      profile.skills.every(
+        (s) => s.attempts === 0 && s.balanceRatio === 0 && s.trend === null && s.healthLevel === 0,
+      ),
+    ).toBe(true);
+  });
+
+  it("computes skill health bar levels (0–4): +1 per practice attempt and decays weekly without practice", () => {
+    expect(computeSkillHealthLevel(0, null)).toBe(0);
+    expect(computeSkillHealthLevel(1, 0)).toBe(1);
+    expect(computeSkillHealthLevel(2, 0)).toBe(2);
+    expect(computeSkillHealthLevel(3, 0)).toBe(3);
+    expect(computeSkillHealthLevel(4, 0)).toBe(4);
+    expect(computeSkillHealthLevel(6, 0)).toBe(4);
+    expect(computeSkillHealthLevel(4, 6)).toBe(4);
+    expect(computeSkillHealthLevel(4, 7)).toBe(3);
+    expect(computeSkillHealthLevel(4, 14)).toBe(2);
+    expect(computeSkillHealthLevel(4, 21)).toBe(1);
+    expect(computeSkillHealthLevel(4, 30)).toBe(0);
+    expect(computeSkillHealthLevel(1, 7)).toBe(0);
   });
 
   it("tells apart never practiced, stale, and active profiles", () => {

@@ -101,9 +101,16 @@ export function WeeklyTrainingCard({
       )}
 
       {/* Progress Bar */}
-      <div className="w-full bg-neutral-200 h-2.5 rounded-full border border-black overflow-hidden mb-4">
+      <div
+        role="progressbar"
+        aria-valuenow={completedCount}
+        aria-valuemin={0}
+        aria-valuemax={items.length}
+        aria-label={`${completedCount} of ${items.length} drills completed`}
+        className="w-full bg-neutral-200 h-2.5 rounded-full border border-black overflow-hidden mb-4"
+      >
         <div
-          className="bg-accent h-full transition-[transform,background-color,box-shadow,border-color,color,opacity] duration-300"
+          className="bg-accent h-full transition-[width] duration-300"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
@@ -169,10 +176,10 @@ export function WeeklyTrainingCard({
                     <button
                       type="button"
                       onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
-                      className={`px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none transition-colors ${
+                      className={`min-h-11 px-3 py-1.5 rounded-xl border-2 border-black text-sm font-bold shadow-[2px_2px_0px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] cursor-pointer touch-manipulation select-none transition-colors ${
                         isExpanded
                           ? "bg-black text-accent"
-                          : "bg-accent text-black hover:bg-accent-hover"
+                          : "bg-white text-black hover:bg-neutral-100"
                       }`}
                     >
                       {isExpanded ? "Close" : "+ Log Attempt"}
@@ -180,12 +187,6 @@ export function WeeklyTrainingCard({
                   )}
                 </div>
               </div>
-
-              {item.customGoalDescription && (
-                <div className="sm:hidden mt-1.5 text-xs font-bold text-neutral-600">
-                  Goal: {item.customGoalDescription}
-                </div>
-              )}
 
               {/* Inline Logger directly in plan */}
               {isExpanded && item.challenge && (

@@ -197,6 +197,7 @@ export class PostgresRepositories implements DomainRepository {
   listActiveGroupTrainingPlans(...args: Parameters<TrainingRepository["listActiveGroupTrainingPlans"]>) { return this.training.listActiveGroupTrainingPlans(...args); }
   createWeeklyTrainingPlan(...args: Parameters<TrainingRepository["createWeeklyTrainingPlan"]>) { return this.training.createWeeklyTrainingPlan(...args); }
   recordTrainingResult(...args: Parameters<TrainingRepository["recordTrainingResult"]>) { return this.training.recordTrainingResult(...args); }
+  getTrainingResult(...args: Parameters<TrainingRepository["getTrainingResult"]>) { return this.training.getTrainingResult(...args); }
   listTrainingResultsForChallenge(...args: Parameters<TrainingRepository["listTrainingResultsForChallenge"]>) { return this.training.listTrainingResultsForChallenge(...args); }
   listTrainingResultsForPlan(...args: Parameters<TrainingRepository["listTrainingResultsForPlan"]>) { return this.training.listTrainingResultsForPlan(...args); }
   getPlayerPersonalBests(...args: Parameters<TrainingRepository["getPlayerPersonalBests"]>) { return this.training.getPlayerPersonalBests(...args); }

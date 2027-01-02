@@ -1,4 +1,4 @@
-import { calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
+import { calculateTotalPracticePoints, calculateWeeklyStreak, getWeekRange } from "@/lib/domain/training-calculator";
 import type {
   ChallengeTemplateRecord,
   GroupTrainingPlanRecord,
@@ -97,6 +97,11 @@ export class InMemoryTrainingRepository extends InMemoryArea implements Training
       this.state.trainingParticipants.push(structuredClone(p));
     }
     this.repository.writeCount += 1;
+  }
+
+  async getTrainingResult(resultId: string): Promise<TrainingResultRecord | null> {
+    const found = this.state.trainingResults.find((r) => r.id === resultId);
+    return found ? structuredClone(found) : null;
   }
 
   async listTrainingResultsForChallenge(
@@ -303,7 +308,11 @@ export class InMemoryTrainingRepository extends InMemoryArea implements Training
     return {
       totalCompleted: results.length,
       personalBestsCount: pbs.size,
-      totalImprovementPoints: results.length * 10 + pbs.size * 25,
+      totalImprovementPoints: calculateTotalPracticePoints({
+        totalCompleted: results.length,
+        totalDaysPracticed,
+        personalBestsCount: pbs.size,
+      }),
       currentStreakDays: totalDaysPracticed,
       currentStreakWeeks: calculateWeeklyStreak(results.map((r) => r.recordedAt)),
       totalDaysPracticed,
@@ -439,7 +448,11 @@ export class InMemoryTrainingRepository extends InMemoryArea implements Training
     decision: "accepted" | "rejected",
   ): Promise<boolean> {
     const idx = this.state.trainingParticipants.findIndex(
-      (p) => p.id === participantId && p.accountId === accountId && p.role === "partner",
+      (p) =>
+        p.id === participantId &&
+        p.accountId === accountId &&
+        p.role === "partner" &&
+        (p.status ?? "accepted") === "pending",
     );
     if (idx === -1) return false;
     this.state.trainingParticipants[idx] = {

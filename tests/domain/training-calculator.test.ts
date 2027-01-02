@@ -4,7 +4,13 @@ import {
   isBetterMetric,
   formatMetricDisplay,
   formatTargetDisplay,
+  splitMetricParts,
+  formatCompactAttemptValue,
+  didHitTarget,
+  getSafeYouTubeUrl,
   calculateAttemptPoints,
+  calculateTotalPracticePoints,
+  calculateWeeklyDrillXp,
   calculateWeeklyStreak,
   getSundayFromYearWeek,
   getWeekNumberFromDate,
@@ -123,6 +129,62 @@ describe("Training Calculator", () => {
     });
   });
 
+  describe("splitMetricParts, formatCompactAttemptValue, and didHitTarget", () => {
+    it("splits metrics into display value and unit parts", () => {
+      expect(splitMetricParts({ trackingFormat: "highest_score", metricValue: 20, scoreUnit: "rallies" })).toEqual({
+        value: "20",
+        unit: "rallies",
+      });
+      expect(splitMetricParts({ trackingFormat: "highest_score", metricValue: 1, scoreUnit: "returns" })).toEqual({
+        value: "1",
+        unit: "return",
+      });
+      expect(splitMetricParts({ trackingFormat: "accuracy", metricValue: 80, scoreUnit: "drops" })).toEqual({
+        value: "80%",
+        unit: "",
+      });
+      expect(splitMetricParts({ trackingFormat: "timed", metricValue: 27.5, scoreUnit: "seconds" })).toEqual({
+        value: "27.5s",
+        unit: "",
+      });
+    });
+
+    it("formats compact attempt values without trailing units", () => {
+      expect(formatCompactAttemptValue({ trackingFormat: "highest_score", metricValue: 24, scorePrimary: 24 })).toBe("24");
+      expect(formatCompactAttemptValue({ trackingFormat: "accuracy", metricValue: 80, scorePrimary: 16 })).toBe("80%");
+      expect(formatCompactAttemptValue({ trackingFormat: "timed", metricValue: 27.8, scorePrimary: 27.8 })).toBe("27.8s");
+    });
+
+    it("checks target completion for both higher-is-better and lower-is-better drills", () => {
+      expect(didHitTarget(24, 20, true)).toBe(true);
+      expect(didHitTarget(20, 20, true)).toBe(true);
+      expect(didHitTarget(18, 20, true)).toBe(false);
+      expect(didHitTarget(27.8, 30, false)).toBe(true);
+      expect(didHitTarget(32, 30, false)).toBe(false);
+      expect(didHitTarget(24, null, true)).toBe(false);
+    });
+
+    it("accepts only https YouTube URLs for watch links", () => {
+      expect(getSafeYouTubeUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe(
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      );
+      expect(getSafeYouTubeUrl("https://www.youtube.com/watch?v=gbaeXdXUqXc&t=0")).toBe(
+        "https://www.youtube.com/watch?v=gbaeXdXUqXc&t=0",
+      );
+      expect(getSafeYouTubeUrl("https://youtu.be/dQw4w9WgXcQ")).toBe("https://youtu.be/dQw4w9WgXcQ");
+      expect(getSafeYouTubeUrl("https://youtu.be/ZpESv_bhoyE?t=70")).toBe(
+        "https://youtu.be/ZpESv_bhoyE?t=70",
+      );
+      expect(getSafeYouTubeUrl("https://m.youtube.com/watch?v=abc123")).toBe(
+        "https://m.youtube.com/watch?v=abc123",
+      );
+      expect(getSafeYouTubeUrl("http://youtube.com/watch?v=abc123")).toBeNull();
+      expect(getSafeYouTubeUrl("https://vimeo.com/123456")).toBeNull();
+      expect(getSafeYouTubeUrl("javascript:alert(1)")).toBeNull();
+      expect(getSafeYouTubeUrl(null)).toBeNull();
+    });
+  });
+
   describe("calculateAttemptPoints", () => {
     it("awards base participation points", () => {
       expect(
@@ -152,6 +214,47 @@ describe("Training Calculator", () => {
           isFirstAttemptToday: true,
         }),
       ).toBe(55); // 10 base + 5 consistency + 15 benchmark + 25 PB
+    });
+  });
+
+  describe("calculateTotalPracticePoints", () => {
+    it("combines attempts, unique practice days, and personal bests", () => {
+      expect(
+        calculateTotalPracticePoints({
+          totalCompleted: 4,
+          totalDaysPracticed: 2,
+          personalBestsCount: 1,
+        }),
+      ).toBe(75); // 4*10 + 2*5 + 1*25
+    });
+  });
+
+  describe("calculateWeeklyDrillXp", () => {
+    it("computes per-drill XP and tracks Target and PB bonuses hit", () => {
+      const result = calculateWeeklyDrillXp({
+        planResults: [
+          { challengeId: "c1", metricValue: 40, recordedAt: new Date("2026-11-22T10:00:00Z") },
+          { challengeId: "c1", metricValue: 20, recordedAt: new Date("2026-11-22T11:00:00Z") },
+          { challengeId: "c2", metricValue: 5, recordedAt: new Date("2026-11-23T10:00:00Z") },
+        ],
+        targetsByChallenge: new Map([
+          ["c1", 40],
+          ["c2", 10],
+        ]),
+        higherIsBetterByChallenge: new Map([
+          ["c1", true],
+          ["c2", true],
+        ]),
+        personalBests: new Map([["c1", 40]]),
+      });
+
+      // c1 attempt 1: 10 base + 5 first of day + 15 target + 25 PB = 55; attempt 2: 10 base => 65
+      expect(result.byChallenge).toEqual({ c1: 65, c2: 15 });
+      expect(result.bonusesByChallenge).toEqual({
+        c1: { hitTarget: true, hitPb: true },
+        c2: { hitTarget: false, hitPb: false },
+      });
+      expect(result.totalXp).toBe(80);
     });
   });
 
@@ -189,6 +292,20 @@ describe("Training Calculator", () => {
     it("formats week for display as Nov 22, 2026", () => {
       const formatted = formatWeekOf(2026, 48);
       expect(formatted).toBe("Nov 22, 2026");
+    });
+
+    it("keeps all days in a year-boundary Sunday–Saturday week under one (year, weekNumber)", () => {
+      const dec27 = new Date(2026, 11, 27, 12); // Sun Dec 27, 2026
+      const dec31 = new Date(2026, 11, 31, 23); // Thu Dec 31, 2026
+      const jan1 = new Date(2027, 0, 1, 0, 5); // Fri Jan 1, 2027
+      const jan2 = new Date(2027, 0, 2, 23); // Sat Jan 2, 2027
+      const jan3 = new Date(2027, 0, 3, 9); // Sun Jan 3, 2027
+
+      expect(getWeekNumberFromDate(dec27)).toEqual({ year: 2026, weekNumber: 53 });
+      expect(getWeekNumberFromDate(dec31)).toEqual({ year: 2026, weekNumber: 53 });
+      expect(getWeekNumberFromDate(jan1)).toEqual({ year: 2026, weekNumber: 53 });
+      expect(getWeekNumberFromDate(jan2)).toEqual({ year: 2026, weekNumber: 53 });
+      expect(getWeekNumberFromDate(jan3)).toEqual({ year: 2027, weekNumber: 2 });
     });
   });
 

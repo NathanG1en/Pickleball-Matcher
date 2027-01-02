@@ -49,7 +49,10 @@ export function DividedListRow({
   children,
   ...rest
 }: DividedListRowProps) {
-  const baseClass = "border-t-2 border-neutral-100 py-3";
+  const hasCustomVerticalPadding = /(?:^|\s)(?:[a-z-]+:)?(?:p|py|pt|pb)-/.test(className);
+  const baseClass = hasCustomVerticalPadding
+    ? "border-t-2 border-neutral-100"
+    : "border-t-2 border-neutral-100 py-3";
   const combined = className ? `${baseClass} ${className}` : baseClass;
 
   if (as === "li") {

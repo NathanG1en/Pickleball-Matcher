@@ -5,6 +5,8 @@ import {
   ScoreHistoryChart,
   filterHistoryByTimeRange,
   computeYAxisTicks,
+  computePointHitRadius,
+  hasExceededMouseDragThreshold,
   findClosestSessionIndex,
   calculateSvgXFromClientX,
   RATING_TIME_RANGES,
@@ -330,6 +332,28 @@ describe("calculateSvgXFromClientX", () => {
   it("handles zero or negative width gracefully", () => {
     expect(calculateSvgXFromClientX(100, { left: 100, width: 0 })).toBe(200);
     expect(calculateSvgXFromClientX(100, { left: 100, width: -50 })).toBe(200);
+  });
+});
+
+describe("computePointHitRadius", () => {
+  it("uses full 16px hit radius for sparse charts and shrinks to avoid overlapping neighbors in dense charts", () => {
+    expect(computePointHitRadius(1)).toBe(16);
+    expect(computePointHitRadius(2)).toBe(16);
+    expect(computePointHitRadius(10)).toBe(16);
+    // 25 points => stepX = 336 / 24 = 14 => radius = 7 so adjacent hit circles never overlap
+    expect(computePointHitRadius(25)).toBe(7);
+    // Very dense charts clamp to a 4px minimum
+    expect(computePointHitRadius(100)).toBe(4);
+  });
+});
+
+describe("hasExceededMouseDragThreshold", () => {
+  it("ignores tiny click jitter within 4px and activates drag beyond 4px", () => {
+    expect(hasExceededMouseDragThreshold(100, 100, 100, 100)).toBe(false);
+    expect(hasExceededMouseDragThreshold(100, 100, 103, 102)).toBe(false);
+    expect(hasExceededMouseDragThreshold(100, 100, 104, 100)).toBe(false);
+    expect(hasExceededMouseDragThreshold(100, 100, 105, 100)).toBe(true);
+    expect(hasExceededMouseDragThreshold(100, 100, 100, 105)).toBe(true);
   });
 });
 

@@ -152,4 +152,97 @@ describe("TrainingService", () => {
       "Individual drills cannot be added to a group plan.",
     );
   });
+
+  it("awards the daily consistency bonus only on the first attempt of that day", async () => {
+    const first = await service.recordResult(signedIn, recordInput("solo", { scorePrimary: 15 }));
+    const second = await service.recordResult(signedIn, recordInput("solo", { scorePrimary: 10 }));
+
+    // First attempt: 10 base + 5 daily + 25 PB = 40
+    expect(first.pointsEarned).toBe(40);
+    // Second attempt same day, lower score, below target: 10 base only
+    expect(second.pointsEarned).toBe(10);
+  });
+
+  it("copies drills and targets from the most recent prior personal week", async () => {
+    const { year, weekNumber } = getWeekNumberFromDate(NOW);
+    const prevWeek = weekNumber - 1;
+    await service.addDrillToPersonalPlan("acc-1", "solo", { year, weekNumber: prevWeek });
+    await service.setPersonalPlanBenchmark("acc-1", {
+      challengeId: "solo",
+      targetBenchmark: 35,
+      year,
+      weekNumber: prevWeek,
+    });
+    await service.addDrillToPersonalPlan("acc-1", "pair", { year, weekNumber: prevWeek });
+
+    const copied = await service.copyPreviousPersonalWeek("acc-1");
+    expect(copied.copiedCount).toBe(2);
+
+    const current = await repository.getPersonalWeeklyTrainingPlan("acc-1", year, weekNumber);
+    expect(current?.items.map((i) => [i.challengeId, i.targetBenchmark])).toEqual([
+      ["solo", 35],
+      ["pair", null],
+    ]);
+
+    await expect(service.copyPreviousPersonalWeek("acc-2")).rejects.toThrow(
+      "No previous training week found to copy.",
+    );
+    await expect(service.copyPreviousPersonalWeek(null)).rejects.toThrow(
+      "You must be signed in to copy a training week.",
+    );
+  });
+
+  it("refuses non-members from recording group results or spamming partners in another group", async () => {
+    const outsider = { accountId: "acc-outsider", guestPlayerId: null };
+    await expect(
+      service.recordResult(outsider, recordInput("pair", { groupId: "g1", participantPlayerIds: ["p2"] })),
+    ).rejects.toMatchObject({
+      code: "NOT_ALLOWED",
+      message: "You must be a member of this group to record group training results.",
+    });
+    expect(repository.state.trainingResults).toHaveLength(0);
+    expect(repository.state.trainingParticipants).toHaveLength(0);
+  });
+
+  it("refuses group-scoped drills for non-members and ignores invalid planItemId", async () => {
+    repository.state.challengeTemplates.push(
+      challenge("group-only", "group", { scope: "group", groupId: "g1" }),
+    );
+    const outsider = { accountId: "acc-outsider", guestPlayerId: null };
+    await expect(service.recordResult(outsider, recordInput("group-only"))).rejects.toMatchObject({
+      code: "NOT_ALLOWED",
+    });
+
+    await service.recordResult(signedIn, recordInput("pair", { groupId: "g1", planItemId: "forged-item" }));
+    expect(repository.state.trainingResults[0]?.planItemId).toBeNull();
+  });
+
+  it("refuses updateResult when challengeId does not match the stored attempt", async () => {
+    const recorded = await service.recordResult(signedIn, recordInput("solo", { scorePrimary: 20 }));
+    await expect(
+      service.updateResult(signedIn, {
+        resultId: recorded.resultId,
+        challengeId: "pair",
+        scorePrimary: 99,
+      }),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message: "Couldn't update this attempt. It may have been removed.",
+    });
+    expect(repository.state.trainingResults[0]?.scorePrimary).toBe(20);
+  });
+
+  it("only allows responding to pending partner training requests once", async () => {
+    await service.recordResult(signedIn, recordInput("pair", { groupId: "g1", participantPlayerIds: ["p2"] }));
+    const partnerRow = repository.state.trainingParticipants.find((p) => p.role === "partner");
+    expect(partnerRow).toBeDefined();
+
+    await service.respondToPartnerRequest("acc-2", partnerRow!.id, "accepted");
+    await expect(
+      service.respondToPartnerRequest("acc-2", partnerRow!.id, "rejected"),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message: "Training request not found or already handled.",
+    });
+  });
 });

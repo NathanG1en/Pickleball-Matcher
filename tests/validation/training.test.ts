@@ -156,6 +156,45 @@ describe("Training Validation Schemas", () => {
       });
       expect(res.success).toBe(false);
     });
+
+    it("rejects oversized scores and excessive partner lists", () => {
+      expect(
+        recordTrainingResultSchema.safeParse({
+          challengeId: "ch_dink_711_game",
+          scorePrimary: 1_000_000,
+        }).success,
+      ).toBe(false);
+
+      expect(
+        recordTrainingResultSchema.safeParse({
+          challengeId: "ch_dink_711_game",
+          scorePrimary: 10,
+          participantPlayerIds: Array.from({ length: 21 }, (_, i) => `p-${i}`),
+        }).success,
+      ).toBe(false);
+    });
+
+    it("rejects negative target benchmarks and overly long custom goals", () => {
+      expect(
+        personalWeeklyPlanSchema.safeParse({
+          year: 2026,
+          weekNumber: 47,
+          title: "Week 47",
+          challengeIds: ["c1"],
+          targetBenchmarks: { c1: "-5" },
+        }).success,
+      ).toBe(false);
+
+      expect(
+        personalWeeklyPlanSchema.safeParse({
+          year: 2026,
+          weekNumber: 47,
+          title: "Week 47",
+          challengeIds: ["c1"],
+          customGoals: { c1: "x".repeat(301) },
+        }).success,
+      ).toBe(false);
+    });
   });
 });
 

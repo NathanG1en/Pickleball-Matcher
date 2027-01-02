@@ -48,8 +48,8 @@ function AttemptEditForm({
   onDeleted,
 }: AttemptEditFormProps) {
   const router = useRouter();
-  const [scorePrimary, setScorePrimary] = useState<number>(initialScorePrimary);
-  const [scoreSecondary, setScoreSecondary] = useState<number>(initialScoreSecondary ?? 20);
+  const [scorePrimaryInput, setScorePrimaryInput] = useState<string>(String(initialScorePrimary));
+  const [scoreSecondaryInput, setScoreSecondaryInput] = useState<string>(String(initialScoreSecondary ?? 20));
   const [practiceDate, setPracticeDate] = useState<string>(() => toLocalDateStr(initialRecordedAt));
   const [notes, setNotes] = useState<string>(initialNotes ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -59,13 +59,26 @@ function AttemptEditForm({
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const parsedPrimary = Number(scorePrimaryInput);
+    const parsedSecondary = challenge.trackingFormat === "accuracy" ? Number(scoreSecondaryInput) : null;
+    if (scorePrimaryInput.trim() === "" || !Number.isFinite(parsedPrimary)) {
+      setError("Please enter a valid score.");
+      return;
+    }
+    if (
+      challenge.trackingFormat === "accuracy" &&
+      (scoreSecondaryInput.trim() === "" || !Number.isFinite(parsedSecondary))
+    ) {
+      setError("Please enter a valid total attempts count.");
+      return;
+    }
     startTransition(async () => {
       const res = await updateTrainingResultAction({
         resultId,
         challengeId: challenge.id,
         groupId: groupId ?? null,
-        scorePrimary: Number(scorePrimary),
-        scoreSecondary: challenge.trackingFormat === "accuracy" ? Number(scoreSecondary) : null,
+        scorePrimary: parsedPrimary,
+        scoreSecondary: parsedSecondary,
         notes: notes.trim() ? notes.trim() : null,
         practiceDate: practiceDate || undefined,
       });
@@ -105,9 +118,9 @@ function AttemptEditForm({
             pattern={challenge.trackingFormat === "timed" ? undefined : "[0-9]*"}
             min={0}
             step={challenge.trackingFormat === "timed" ? 0.1 : 1}
-            value={scorePrimary}
-            onChange={(e) => setScorePrimary(Number(e.target.value))}
-            className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+            value={scorePrimaryInput}
+            onChange={(e) => setScorePrimaryInput(e.target.value)}
+            className="w-full h-11 px-3 text-base font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
           />
         </div>
 
@@ -122,9 +135,9 @@ function AttemptEditForm({
               inputMode="numeric"
               pattern="[0-9]*"
               min={1}
-              value={scoreSecondary}
-              onChange={(e) => setScoreSecondary(Number(e.target.value))}
-              className="w-full h-9 px-2.5 text-sm font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+              value={scoreSecondaryInput}
+              onChange={(e) => setScoreSecondaryInput(e.target.value)}
+              className="w-full h-11 px-3 text-base font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
             />
           </div>
         )}
@@ -141,7 +154,7 @@ function AttemptEditForm({
                 max={todayStr}
                 value={practiceDate}
                 onChange={(e) => setPracticeDate(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
+                className="w-full h-11 px-3 text-base font-bold rounded-lg border-2 border-black bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20"
               />
             </div>
 
@@ -156,7 +169,7 @@ function AttemptEditForm({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Optional notes"
-                className="w-full h-9 px-2.5 text-xs rounded-lg border-2 border-black/30 focus:border-black bg-white focus:outline-none"
+                className="w-full h-11 px-3 text-base rounded-lg border-2 border-black/30 focus:border-black bg-white focus:outline-none"
               />
             </div>
           </>
@@ -189,14 +202,14 @@ function AttemptEditForm({
             type="button"
             disabled={isPending}
             onClick={onCancel}
-            className="min-h-[34px] px-3 rounded-lg bg-white border border-black text-xs font-bold cursor-pointer touch-manipulation select-none"
+            className="min-h-11 px-3.5 rounded-lg bg-white border-2 border-black text-xs font-bold cursor-pointer touch-manipulation select-none"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={isPending}
-            className="min-h-[34px] px-3 rounded-lg bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[1px_1px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
+            className="min-h-11 px-3.5 rounded-lg bg-accent hover:bg-accent-hover text-black border-2 border-black text-xs font-bold shadow-[2px_2px_0px_0px_#000] cursor-pointer touch-manipulation select-none disabled:opacity-50"
           >
             {isPending ? "Saving..." : "Save Changes"}
           </button>
@@ -212,11 +225,13 @@ export function DrillHistoryLogger({
   groupId,
   rosterPlayers,
   lastResult,
+  personalBest = null,
 }: {
   readonly challenge: ChallengeTemplateRecord;
   readonly groupId?: string | null;
   readonly rosterPlayers?: readonly RosterPlayerOption[];
   readonly lastResult: LastResultSummary | null;
+  readonly personalBest?: number | null;
 }) {
   const router = useRouter();
   return (
@@ -225,6 +240,9 @@ export function DrillHistoryLogger({
       groupId={groupId}
       rosterPlayers={rosterPlayers}
       lastResult={lastResult}
+      personalBest={personalBest}
+      drawerMode={true}
+      triggerVariant="volt"
       onResultSaved={() => router.refresh()}
       onResultUndone={() => router.refresh()}
     />
@@ -278,9 +296,9 @@ export function EditableAttemptRow({
                 type="button"
                 onClick={() => setEditing((prev) => !prev)}
                 aria-label={editing ? `Close edit for ${attemptLabel}` : `Edit attempt ${attemptLabel}`}
-                className="min-h-[36px] min-w-[44px] px-2.5 rounded-lg text-xs font-bold text-neutral-600 hover:text-black hover:bg-neutral-100 cursor-pointer touch-manipulation select-none"
+                className="min-h-11 min-w-[44px] px-2.5 rounded-lg text-xs font-bold text-neutral-600 hover:text-black hover:bg-neutral-100 cursor-pointer touch-manipulation select-none"
               >
-                {editing ? "-" : "Edit"}
+                {editing ? "Close" : "Edit"}
               </button>
             )}
             {canDelete && !deleteInsideEdit && (
@@ -402,7 +420,7 @@ export function DeleteAttemptButton({
           setConfirming(true);
         }}
         aria-label={`Delete attempt ${attemptLabel}`}
-        className="min-h-[36px] px-2.5 rounded-lg text-xs font-bold text-neutral-600 hover:text-black hover:bg-neutral-100 cursor-pointer touch-manipulation select-none"
+        className="min-h-11 px-2.5 rounded-lg text-xs font-bold text-neutral-600 hover:text-black hover:bg-neutral-100 cursor-pointer touch-manipulation select-none"
       >
         Delete
       </button>
@@ -432,7 +450,7 @@ export function DeleteAttemptButton({
           });
         }}
         aria-label={`Confirm delete attempt ${attemptLabel}`}
-        className="min-h-[36px] px-2.5 rounded-lg bg-rose-600 text-white border border-black text-xs font-bold cursor-pointer touch-manipulation select-none disabled:opacity-50"
+        className="min-h-11 px-3 rounded-lg bg-danger hover:bg-danger-hover text-black border-2 border-black text-xs font-bold cursor-pointer touch-manipulation select-none disabled:opacity-50"
       >
         {isPending ? "Deleting..." : error ? "Retry delete" : "Delete"}
       </button>
@@ -440,7 +458,7 @@ export function DeleteAttemptButton({
         type="button"
         disabled={isPending}
         onClick={() => setConfirming(false)}
-        className="min-h-[36px] px-2.5 rounded-lg bg-white border border-black text-xs font-bold cursor-pointer touch-manipulation select-none"
+        className="min-h-11 px-3 rounded-lg bg-white border-2 border-black text-xs font-bold cursor-pointer touch-manipulation select-none"
       >
         Keep
       </button>

@@ -273,6 +273,7 @@ export interface TrainingRepository {
   listActiveGroupTrainingPlans(groupIds: readonly string[]): Promise<readonly { plan: GroupTrainingPlanRecord; groupName: string; challengeCount: number; completedCount: number }[]>;
   createWeeklyTrainingPlan(plan: GroupTrainingPlanRecord, items: readonly GroupTrainingPlanItemRecord[]): Promise<void>;
   recordTrainingResult(result: TrainingResultRecord, participants: readonly TrainingResultParticipantRecord[]): Promise<void>;
+  getTrainingResult(resultId: string): Promise<TrainingResultRecord | null>;
   listTrainingResultsForChallenge(challengeId: string, options?: { accountId?: string; playerId?: string; groupId?: string; limit?: number }): Promise<readonly TrainingResultRecord[]>;
   listTrainingResultsForPlan(planId: string): Promise<readonly TrainingResultRecord[]>;
   getPlayerPersonalBests(accountId?: string, playerId?: string): Promise<ReadonlyMap<string, number>>;

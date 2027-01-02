@@ -37,6 +37,7 @@ export interface ChallengeTemplateRecord {
   readonly higherIsBetter: boolean;
   readonly defaultTargetGoal?: number | null;
   readonly recommendedDurationMinutes?: number | null;
+  readonly videoUrl?: string | null;
   readonly isActive: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;

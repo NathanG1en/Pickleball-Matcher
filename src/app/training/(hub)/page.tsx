@@ -1,8 +1,10 @@
 import React from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { BackButton } from "@/components/ui/back-button";
 import { buttonVariants } from "@/components/ui/button";
-import { MobileScrollHeader, MobileScrollStatusPill } from "@/components/ui/mobile-scroll-header";
+import { MobileScrollHeader } from "@/components/ui/mobile-scroll-header";
+import { HeaderRecordDrillButton } from "@/components/training/header-record-drill-button";
 import {
   getActionRepository,
   getActivePlayerAccountId,
@@ -25,7 +27,11 @@ import type {
   GroupTrainingPlanItemRecord,
   PersonalTrainingPlanItemRecord,
 } from "@/lib/domain/types";
-import { formatWeekOf, getWeekNumberFromDate } from "@/lib/domain/training-calculator";
+import {
+  calculateWeeklyDrillXp,
+  formatWeekOf,
+  getWeekNumberFromDate,
+} from "@/lib/domain/training-calculator";
 import { toLastResultRecord } from "@/lib/domain/training-history";
 
 export default async function TrainingHubPage({
@@ -40,30 +46,48 @@ export default async function TrainingHubPage({
   const accountId = await getActivePlayerAccountId();
   const { year: currentYear, weekNumber: currentWeekNumber } = getWeekNumberFromDate();
 
-  const targetYear = queryYear ? parseInt(queryYear, 10) : currentYear;
-  const targetWeekNumber = queryWeek ? parseInt(queryWeek, 10) : currentWeekNumber;
+  const parsedYear = queryYear ? Number(queryYear) : NaN;
+  const parsedWeek = queryWeek ? Number(queryWeek) : NaN;
+  const targetYear =
+    Number.isInteger(parsedYear) && parsedYear >= 2020 && parsedYear <= 2100
+      ? parsedYear
+      : currentYear;
+  const targetWeekNumber =
+    Number.isInteger(parsedWeek) && parsedWeek >= 1 && parsedWeek <= 53
+      ? parsedWeek
+      : currentWeekNumber;
   const isViewingPastPlan =
     Boolean(queryYear || queryWeek) &&
     (targetYear < currentYear || (targetYear === currentYear && targetWeekNumber < currentWeekNumber));
 
   let group: GroupRecord | null = null;
   let isGroupOrganizer = false;
+  let isPartOfSelectedGroup = false;
   let selectedGroupPlan: {
     readonly plan: GroupTrainingPlanRecord;
     readonly items: readonly GroupTrainingPlanItemRecord[];
   } | null = null;
 
   if (selectedGroupId) {
-    const [fetchedGroup, fetchedPlan] = await Promise.all([
-      repo.getGroup(selectedGroupId),
-      repo.getWeeklyTrainingPlan(selectedGroupId, currentYear, currentWeekNumber),
-    ]);
-    group = fetchedGroup;
-    selectedGroupPlan = fetchedPlan;
-    if (accountId && group) {
-      const access = await getGroupAccess(selectedGroupId, { group, accountId });
-      isGroupOrganizer = (await can(access, "organize")).allowed;
+    const fetchedGroup = await repo.getGroup(selectedGroupId);
+    if (!fetchedGroup) {
+      redirect("/training");
     }
+    group = fetchedGroup;
+
+    const access = await getGroupAccess(selectedGroupId, { group, accountId });
+    isGroupOrganizer = (await can(access, "organize")).allowed;
+    const isGroupMember = await access.isMember();
+    isPartOfSelectedGroup = isGroupOrganizer || isGroupMember;
+
+    if (!isPartOfSelectedGroup && !group.isPublic) {
+      if (!accountId) {
+        redirect(`/player-login?next=${encodeURIComponent(`/training?group=${selectedGroupId}`)}`);
+      }
+      redirect("/training");
+    }
+
+    selectedGroupPlan = await repo.getWeeklyTrainingPlan(selectedGroupId, currentYear, currentWeekNumber);
   }
 
   const [challenges, accountGroups] = await Promise.all([
@@ -101,6 +125,8 @@ export default async function TrainingHubPage({
 
   let personalCompletedChallengeIds: string[] = [];
   let personalWeeklyAttemptCounts: Record<string, number> = {};
+  let personalWeeklyDrillXp: Record<string, number> = {};
+  let personalWeeklyDrillBonuses: Record<string, { readonly hitTarget: boolean; readonly hitPb: boolean }> = {};
   let personalPlanChallengeIds = new Set<string>();
   if (currentPersonalPlan) {
     const planResults = await repo.listTrainingResultsForPersonalPlan(currentPersonalPlan.plan.id);
@@ -109,6 +135,23 @@ export default async function TrainingHubPage({
       acc[r.challengeId] = (acc[r.challengeId] ?? 0) + 1;
       return acc;
     }, {});
+    const targetsByChallenge = new Map<string, number | null>(
+      currentPersonalPlan.items.map((i) => [
+        i.challengeId,
+        i.targetBenchmark ?? i.challenge?.defaultTargetGoal ?? null,
+      ]),
+    );
+    const higherIsBetterByChallenge = new Map<string, boolean>(
+      currentPersonalPlan.items.map((i) => [i.challengeId, i.challenge?.higherIsBetter ?? true]),
+    );
+    const weeklyXpSummary = calculateWeeklyDrillXp({
+      planResults,
+      targetsByChallenge,
+      higherIsBetterByChallenge,
+      personalBests,
+    });
+    personalWeeklyDrillXp = weeklyXpSummary.byChallenge;
+    personalWeeklyDrillBonuses = weeklyXpSummary.bonusesByChallenge;
     personalPlanChallengeIds = new Set(currentPersonalPlan.items.map((i) => i.challengeId));
   }
 
@@ -185,7 +228,7 @@ export default async function TrainingHubPage({
       : [];
 
   let rosterPlayers: { id: string; name: string; username?: string | null }[] = [];
-  if (selectedGroupId) {
+  if (selectedGroupId && isPartOfSelectedGroup) {
     const players = await repo.listPlayers(selectedGroupId, { includeInactive: false });
     rosterPlayers = players
       .filter((p) => !(accountId && p.accountId === accountId) && !(guestPlayerId && p.id === guestPlayerId))
@@ -207,7 +250,9 @@ export default async function TrainingHubPage({
 
   const personalBestsRecord: Record<string, number> = Object.fromEntries(personalBests);
   const recentResultsByChallenge: Record<string, typeof allAccountResults[number][]> = {};
+  const totalAttemptsByChallenge: Record<string, number> = {};
   for (const r of allAccountResults) {
+    totalAttemptsByChallenge[r.challengeId] = (totalAttemptsByChallenge[r.challengeId] ?? 0) + 1;
     const list = recentResultsByChallenge[r.challengeId];
     if (!list) {
       recentResultsByChallenge[r.challengeId] = [r];
@@ -225,6 +270,7 @@ export default async function TrainingHubPage({
       personalBest: personalBests.get(challenge.id),
       lastResult: lastResults[challenge.id] ?? null,
       recentResults: recentResultsByChallenge[challenge.id] ?? [],
+      totalAttemptCount: totalAttemptsByChallenge[challenge.id] ?? 0,
       groupId: selectedGroupId,
       planItemId: planItem?.id,
       targetBenchmark: planItem?.targetBenchmark,
@@ -263,31 +309,57 @@ export default async function TrainingHubPage({
     : 0;
   const planTotalCount = selectedGroupPlan?.items.length ?? 0;
 
-  const personalPlanTotalCount = currentPersonalPlan?.items.length ?? 0;
-  const personalPlanCompletedCount = currentPersonalPlan
-    ? currentPersonalPlan.items.filter((item) =>
-        personalCompletedChallengeIds.includes(item.challengeId),
-      ).length
-    : 0;
+  const headerPlanDrills = selectedGroupId
+    ? (selectedGroupPlan?.items ?? [])
+        .filter((i): i is GroupTrainingPlanItemRecord & { challenge: NonNullable<GroupTrainingPlanItemRecord["challenge"]> } => Boolean(i.challenge))
+        .map((i) => ({
+          challenge: i.challenge,
+          planItemId: i.id,
+          targetBenchmark: i.targetBenchmark ?? null,
+          customGoalDescription: i.customGoalDescription ?? null,
+        }))
+    : (currentPersonalPlan?.items ?? [])
+        .filter((i): i is PersonalTrainingPlanItemRecord & { challenge: NonNullable<PersonalTrainingPlanItemRecord["challenge"]> } => Boolean(i.challenge))
+        .map((i) => ({
+          challenge: i.challenge,
+          targetBenchmark: i.targetBenchmark ?? null,
+          customGoalDescription: i.customGoalDescription ?? null,
+        }));
 
-  const scrollProgressCount = selectedGroupId
-    ? planTotalCount > 0
-      ? `${planCompletedCount}/${planTotalCount}`
-      : null
-    : personalPlanTotalCount > 0
-      ? `${personalPlanCompletedCount}/${personalPlanTotalCount}`
-      : null;
+  const headerCompletedSet = new Set(
+    selectedGroupId ? groupCompletedChallengeIds : personalCompletedChallengeIds,
+  );
+  const firstUncompletedIdx = headerPlanDrills.findIndex(
+    (d) => !headerCompletedSet.has(d.challenge.id),
+  );
+  const headerInitialDrillIndex = firstUncompletedIdx >= 0 ? firstUncompletedIdx : 0;
+  const headerFallbackChallenges = selectedGroupId
+    ? targetChallenges
+    : challenges.filter((c) => c.participantFormat !== "group");
+  const canRecordFromHeader = selectedGroupId
+    ? isPartOfSelectedGroup
+    : Boolean(accountId || guestPlayerId);
 
   return (
-    <main className="min-h-dvh p-4 sm:p-6 lg:p-8 w-full max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-5 text-black pb-28 sm:pb-24 md:pb-12">
+    <main className="min-h-dvh p-4 pt-8 sm:p-6 sm:pt-8 md:pt-6 lg:p-8 w-full max-w-xl md:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto space-y-5 text-black pb-28 sm:pb-24 md:pb-12">
       {/* Page Header */}
       <MobileScrollHeader
         backHref={selectedGroupId ? `/g/${selectedGroupId}` : undefined}
         backLabel="Back to group"
         title={selectedGroupId && group ? group.name : "Training"}
         rightSlot={
-          scrollProgressCount ? (
-            <MobileScrollStatusPill label={scrollProgressCount} tone="accent" />
+          canRecordFromHeader ? (
+            <HeaderRecordDrillButton
+              planDrills={headerPlanDrills}
+              fallbackChallenges={headerFallbackChallenges}
+              initialDrillIndex={headerInitialDrillIndex}
+              personalBests={personalBestsRecord}
+              recentResultsByChallenge={recentResultsByChallenge}
+              lastResults={lastResults}
+              rosterPlayers={selectedGroupId ? rosterPlayers : personalPartnerOptions}
+              currentUserId={accountId}
+              groupId={selectedGroupId}
+            />
           ) : undefined
         }
       >
@@ -419,66 +491,37 @@ export default async function TrainingHubPage({
             <>
               <PartnerDrillRequestsCard requests={pendingPartnerRequests} />
 
-              {/* All-time practice totals */}
-              {(accountId || guestPlayerId) && (
-                <section
-                  aria-labelledby="practice-totals-heading"
-                  data-testid="practice-totals"
-                  className="bg-surface border-2 border-black rounded-2xl p-5"
-                >
-                  <h2 id="practice-totals-heading" className="font-subtitle text-sm sm:text-base font-extrabold text-black leading-tight mb-3 sm:mb-4">
-                    All-time practice
-                  </h2>
-                  <dl className="grid grid-cols-2 gap-y-5 md:flex md:flex-nowrap">
-                    {[
-                      { label: "Attempts logged", value: progressSummary.totalCompleted },
-                      { label: "Personal bests", value: progressSummary.personalBestsCount },
-                      { label: "Days practiced", value: progressSummary.totalDaysPracticed },
-                      { label: "Practice points", value: progressSummary.totalImprovementPoints },
-                    ].map(({ label, value }, index) => {
-                      const divider =
-                        index === 0 || index === 2
-                          ? "after:block"
-                          : index === 1
-                          ? "after:hidden md:after:block"
-                          : "after:hidden";
-                      const spacing = index % 2 === 1 ? "pl-5 md:pl-0" : "";
-                      return (
-                        <div
-                          key={label}
-                          className={`relative flex flex-col gap-1 min-w-0 pr-5 md:pr-7 md:mr-7 last:pr-0 last:mr-0 ${spacing} after:content-[''] after:absolute after:right-0 after:top-1 after:bottom-1 after:w-0.5 after:rounded-full after:bg-black/15 ${divider}`}
-                        >
-                          <dt className="text-sm sm:text-[15px] font-medium text-neutral-600 leading-5 truncate">{label}</dt>
-                          <dd className="font-display text-[30px] sm:text-[32px] font-bold leading-none tracking-tight text-black tabular-nums">
-                            {value.toLocaleString("en-US")}
-                          </dd>
-                        </div>
-                      );
-                    })}
-                  </dl>
-                </section>
+              {practiceProfile && (
+                <PracticeProfileCard
+                  profile={practiceProfile}
+                  streakWeeks={progressSummary.currentStreakWeeks}
+                  totalXp={progressSummary.totalImprovementPoints}
+                />
               )}
-
-              {practiceProfile && <PracticeProfileCard profile={practiceProfile} />}
 
               <PersonalTrainingPlanCard
                 currentPlan={currentPersonalPlan}
                 completedChallengeIds={personalCompletedChallengeIds}
                 weeklyAttemptCounts={personalWeeklyAttemptCounts}
+                weeklyDrillXp={personalWeeklyDrillXp}
+                weeklyDrillBonuses={personalWeeklyDrillBonuses}
                 isSignedIn={Boolean(accountId)}
                 currentAccountId={accountId}
                 availableChallenges={challenges.filter((c) => c.participantFormat !== "group")}
                 rosterPlayers={personalPartnerOptions}
                 currentYear={targetYear}
                 currentWeekNumber={targetWeekNumber}
+                todayYear={currentYear}
+                todayWeekNumber={currentWeekNumber}
                 lastResults={lastResults}
                 personalBests={personalBestsRecord}
                 recentResultsByChallenge={recentResultsByChallenge}
-                pastPlans={allPersonalPlans.filter(
-                  (p) =>
-                    p.plan.year < currentYear ||
-                    (p.plan.year === currentYear && p.plan.weekNumber < currentWeekNumber),
-                )}
+                pastPlans={allPersonalPlans}
+                accountResults={allAccountResults.map((r) => ({
+                  challengeId: r.challengeId,
+                  metricValue: r.metricValue,
+                  recordedAt: r.recordedAt,
+                }))}
                 isViewingPastPlan={isViewingPastPlan}
               />
 

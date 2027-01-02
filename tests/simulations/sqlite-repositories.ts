@@ -1780,6 +1780,11 @@ export class SqliteDomainRepository implements DomainRepository {
     void participants;
   }
 
+  async getTrainingResult(resultId: string): Promise<TrainingResultRecord | null> {
+    void resultId;
+    return null;
+  }
+
   async listTrainingResultsForChallenge(
     challengeId: string,
     options?: { accountId?: string; playerId?: string; groupId?: string; limit?: number },

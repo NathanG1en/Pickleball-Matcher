@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EVERGREEN_HERO_PROMPTS,
   getFallbackHeroPrompt,
+  getHomeHeroRellyPose,
   selectHomeHeroPrompt,
 } from "@/lib/home/hero-prompt";
 import type {
@@ -247,5 +248,15 @@ describe("selectHomeHeroPrompt", () => {
   it("returns a valid evergreen fallback prompt", () => {
     const fallback = getFallbackHeroPrompt("acc-1", now);
     expect(EVERGREEN_HERO_PROMPTS).toContainEqual(fallback);
+  });
+
+  it("uses hyped Relly for milestone prompts and waving Relly otherwise", () => {
+    expect(getHomeHeroRellyPose({ kind: "milestone" })).toBe("hyped");
+    expect(getHomeHeroRellyPose({ kind: "partners" })).toBe("wave");
+    expect(getHomeHeroRellyPose({ kind: "streak" })).toBe("wave");
+    expect(getHomeHeroRellyPose({ kind: "momentum" })).toBe("wave");
+    expect(getHomeHeroRellyPose({ kind: "comeback" })).toBe("wave");
+    expect(getHomeHeroRellyPose({ kind: "starter" })).toBe("wave");
+    expect(getHomeHeroRellyPose({ kind: "evergreen" })).toBe("wave");
   });
 });
