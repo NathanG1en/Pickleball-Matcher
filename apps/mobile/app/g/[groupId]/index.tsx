@@ -19,6 +19,7 @@ import type { PlayerGender } from "@relly/core";
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
 import {
   BackButton,
+  BottomSheet,
   Button,
   Card,
   ChevronRightIcon,
@@ -32,6 +33,7 @@ import {
   TrainingIcon,
   TrophyIcon,
 } from "@/components/ui";
+import type { RosterPlayerSummary } from "@relly/api-client";
 import { useAuth } from "@/lib/auth-context";
 
 type GroupTab = "roster" | "activity" | "polls" | "leaderboard";
@@ -54,7 +56,10 @@ export default function GroupDashboardScreen() {
   const { api } = useAuth();
   const [tab, setTab] = useState<GroupTab>("roster");
   const [rosterSearch, setRosterSearch] = useState("");
-  const [showAddPlayer, setShowAddPlayer] = useState(false);
+  const [addPlayerSheetOpen, setAddPlayerSheetOpen] = useState(false);
+  const [pollSheetOpen, setPollSheetOpen] = useState(false);
+  const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
+  const [previewPlayer, setPreviewPlayer] = useState<RosterPlayerSummary | null>(null);
   const [newName, setNewName] = useState("");
   const [newGender, setNewGender] = useState<PlayerGender>("male");
 
@@ -84,7 +89,7 @@ export default function GroupDashboardScreen() {
       }),
     onSuccess: () => {
       setNewName("");
-      setShowAddPlayer(false);
+      setAddPlayerSheetOpen(false);
       void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
     },
   });
@@ -172,9 +177,7 @@ export default function GroupDashboardScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Group settings"
-              onPress={() =>
-                Alert.alert("Group Settings", "Group visibility and organizer roles can be edited from web settings.")
-              }
+              onPress={() => setSettingsSheetOpen(true)}
             >
               {({ pressed }) => (
                 <View
@@ -288,7 +291,7 @@ export default function GroupDashboardScreen() {
                   label="+ Create a Poll"
                   variant="secondary"
                   size="lg"
-                  onPress={() => setTab("polls")}
+                  onPress={() => setPollSheetOpen(true)}
                 />
               </View>
             ) : null}
@@ -330,54 +333,14 @@ export default function GroupDashboardScreen() {
                   <View style={styles.rosterHeaderBtns}>
                     {data.permissions.canManageRoster ? (
                       <Button
-                        label={showAddPlayer ? "Cancel" : "+ Add"}
+                        label="+ Add"
                         variant="secondary"
                         size="sm"
-                        onPress={() => setShowAddPlayer((v) => !v)}
+                        onPress={() => setAddPlayerSheetOpen(true)}
                       />
                     ) : null}
                   </View>
                 </View>
-
-                {showAddPlayer ? (
-                  <Card style={styles.addCard}>
-                    <TextField
-                      label="Player name"
-                      value={newName}
-                      onChangeText={setNewName}
-                      placeholder="Jordan Lee"
-                    />
-                    <View style={styles.genderRow}>
-                      {(["male", "female"] as const).map((g) => (
-                        <Pressable
-                          key={g}
-                          style={styles.flex}
-                          onPress={() => setNewGender(g)}
-                        >
-                          <View
-                            style={[styles.genderChip, newGender === g && styles.genderChipActive]}
-                          >
-                            <RellyText
-                              variant="bold"
-                              style={[
-                                styles.genderText,
-                                newGender === g && styles.genderTextActive,
-                              ]}
-                            >
-                              {g === "male" ? "Male" : "Female"}
-                            </RellyText>
-                          </View>
-                        </Pressable>
-                      ))}
-                    </View>
-                    <Button
-                      label="Save Player"
-                      loading={addPlayer.isPending}
-                      disabled={!newName.trim()}
-                      onPress={() => addPlayer.mutate()}
-                    />
-                  </Card>
-                ) : null}
 
                 <View style={styles.rosterSearchBox}>
                   <TextInput
@@ -415,29 +378,34 @@ export default function GroupDashboardScreen() {
 
                 <View style={styles.rosterWhiteList}>
                   {filteredRoster.map((player, idx) => (
-                    <View
+                    <Pressable
                       key={player.id}
-                      style={[styles.rosterRow, idx > 0 && styles.rosterRowBorder]}
+                      onPress={() => setPreviewPlayer(player)}
+                      accessibilityRole="button"
                     >
-                      <PlayerAvatar
-                        name={player.name}
-                        color={player.avatarColor}
-                        size={40}
-                      />
-                      <View style={styles.flex}>
-                        <RellyText variant="extrabold" style={styles.playerName}>
-                          {player.name}
-                        </RellyText>
-                        <RellyText variant="body" style={styles.subMeta}>
-                          {player.dupr}
-                        </RellyText>
+                      <View
+                        style={[styles.rosterRow, idx > 0 && styles.rosterRowBorder]}
+                      >
+                        <PlayerAvatar
+                          name={player.name}
+                          color={player.avatarColor}
+                          size={40}
+                        />
+                        <View style={styles.flex}>
+                          <RellyText variant="extrabold" style={styles.playerName}>
+                            {player.name}
+                          </RellyText>
+                          <RellyText variant="body" style={styles.subMeta}>
+                            {player.dupr}
+                          </RellyText>
+                        </View>
+                        <View style={styles.rowMoreBtn}>
+                          <RellyText variant="extrabold" style={styles.moreDots}>
+                            ···
+                          </RellyText>
+                        </View>
                       </View>
-                      <View style={styles.rowMoreBtn}>
-                        <RellyText variant="extrabold" style={styles.moreDots}>
-                          ···
-                        </RellyText>
-                      </View>
-                    </View>
+                    </Pressable>
                   ))}
                 </View>
               </View>
@@ -571,9 +539,7 @@ export default function GroupDashboardScreen() {
                   <Button
                     label="+ New Poll"
                     size="sm"
-                    onPress={() =>
-                      Alert.alert("Polls", "Create court polls from Relly web to share with your group.")
-                    }
+                    onPress={() => setPollSheetOpen(true)}
                   />
                 </View>
                 {(pollsQuery.data?.polls ?? []).length === 0 ? (
@@ -644,6 +610,145 @@ export default function GroupDashboardScreen() {
           </>
         ) : null}
       </ScrollView>
+
+      {/* BOTTOM SHEET 1: Player Account Preview */}
+      <BottomSheet
+        visible={previewPlayer !== null}
+        onClose={() => setPreviewPlayer(null)}
+        title={previewPlayer?.name ?? "PLAYER"}
+        subtitle={previewPlayer ? `${previewPlayer.ratedGamesPlayed} rated games` : undefined}
+      >
+        {previewPlayer ? (
+          <View style={styles.previewContent}>
+            <View style={styles.identityRow}>
+              <PlayerAvatar
+                name={previewPlayer.name}
+                color={previewPlayer.avatarColor}
+                size={56}
+              />
+              <View style={styles.flex}>
+                <RellyText variant="display" style={styles.sectionTitle}>
+                  {previewPlayer.name}
+                </RellyText>
+                <RellyText variant="body" style={styles.meta}>
+                  {previewPlayer.ratedGamesPlayed} games played
+                </RellyText>
+              </View>
+              <View style={styles.ratingPill}>
+                <RellyText variant="mono" style={styles.ratingPillText}>
+                  {previewPlayer.dupr}
+                </RellyText>
+              </View>
+            </View>
+          </View>
+        ) : null}
+      </BottomSheet>
+
+      {/* BOTTOM SHEET 2: Add Player or Guest */}
+      <BottomSheet
+        visible={addPlayerSheetOpen}
+        onClose={() => setAddPlayerSheetOpen(false)}
+        title="ADD PLAYER OR GUEST"
+        footer={
+          <Button
+            label="Save Player"
+            size="lg"
+            loading={addPlayer.isPending}
+            disabled={!newName.trim()}
+            onPress={() => addPlayer.mutate()}
+          />
+        }
+      >
+        <TextField
+          label="Player name"
+          value={newName}
+          onChangeText={setNewName}
+          placeholder="Jordan Lee"
+        />
+        <View style={styles.genderRow}>
+          {(["male", "female"] as const).map((g) => (
+            <Pressable key={g} style={styles.flex} onPress={() => setNewGender(g)}>
+              <View style={[styles.genderChip, newGender === g && styles.genderChipActive]}>
+                <RellyText
+                  variant="bold"
+                  style={[styles.genderText, newGender === g && styles.genderTextActive]}
+                >
+                  {g === "male" ? "Male" : "Female"}
+                </RellyText>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheet>
+
+      {/* BOTTOM SHEET 3: New Poll (Court Vote vs Open Signup) */}
+      <BottomSheet
+        visible={pollSheetOpen}
+        onClose={() => setPollSheetOpen(false)}
+        title="CREATE A POLL"
+        subtitle="Choose how your group picks courts and times."
+      >
+        <Card style={styles.sectionCard}>
+          <RellyText variant="display" style={styles.sectionTitle}>
+            VOTE ON A COURT
+          </RellyText>
+          <RellyText variant="body" style={styles.meta}>
+            Propose a date/time with 2+ court options and confirm the winning venue.
+          </RellyText>
+          <Button
+            label="Court Vote →"
+            size="md"
+            onPress={() => {
+              setPollSheetOpen(false);
+              setTab("polls");
+              Alert.alert("Court Vote", "Publish multi-court polls with weather & maps on Relly web.");
+            }}
+          />
+        </Card>
+        <Card style={styles.sectionCard}>
+          <RellyText variant="display" style={styles.sectionTitle}>
+            OPEN SIGNUP
+          </RellyText>
+          <RellyText variant="body" style={styles.meta}>
+            Post court & time slots so group members can claim spots right away.
+          </RellyText>
+          <Button
+            label="Open Signup →"
+            variant="secondary"
+            size="md"
+            onPress={() => {
+              setPollSheetOpen(false);
+              setTab("polls");
+              Alert.alert("Open Signup", "Post Open Signup slots on Relly web.");
+            }}
+          />
+        </Card>
+      </BottomSheet>
+
+      {/* BOTTOM SHEET 4: Group Settings */}
+      <BottomSheet
+        visible={settingsSheetOpen}
+        onClose={() => setSettingsSheetOpen(false)}
+        title="GROUP SETTINGS"
+        subtitle={data?.group.name}
+      >
+        <RellyText variant="body" style={styles.meta}>
+          Visibility: {data?.group.isPublic ? "Public Group" : "Private Group"} ·{" "}
+          {data?.roster.length ?? 0} players
+        </RellyText>
+        {data ? (
+          <Button
+            label="Share Group Invite Link"
+            variant="secondary"
+            onPress={() => {
+              setSettingsSheetOpen(false);
+              void Share.share({
+                message: `Join ${data.group.name} on Relly: https://relly.app/g/${groupId}/join`,
+              });
+            }}
+          />
+        ) : null}
+      </BottomSheet>
     </SafeAreaView>
   );
 }
@@ -905,4 +1010,5 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   ratingPillText: { fontSize: 13, color: colors.ink },
+  previewContent: { gap: 12 },
 });
