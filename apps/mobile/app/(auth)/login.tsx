@@ -1,6 +1,6 @@
 import * as AppleAuthentication from "expo-apple-authentication";
-import { Link, useRouter } from "expo-router";
-import { useState } from "react";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { ApiClientError } from "@relly/api-client";
@@ -25,12 +25,25 @@ import { useAuth } from "@/lib/auth-context";
  */
 export default function LoginScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ devUser?: string; devPass?: string }>();
   const { api, apiBaseUrl, setSession } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const devAutoRan = useRef(false);
+
+  useEffect(() => {
+    if (!__DEV__ || devAutoRan.current) return;
+    if (typeof params.devUser === "string" && typeof params.devPass === "string") {
+      devAutoRan.current = true;
+      void api.auth
+        .login({ identifier: params.devUser, password: params.devPass })
+        .then((res) => setSession(res.token, res.account))
+        .catch(() => {});
+    }
+  }, [api.auth, params.devPass, params.devUser, setSession]);
 
   async function handleLogin() {
     setError(null);

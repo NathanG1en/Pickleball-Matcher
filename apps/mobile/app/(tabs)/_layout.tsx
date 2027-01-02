@@ -26,8 +26,8 @@ interface RellyTabBarProps {
 const TAB_META: Record<string, { label: string; Icon: typeof HomeIcon }> = {
   index: { label: "Home", Icon: HomeIcon },
   groups: { label: "Groups", Icon: GroupsIcon },
-  training: { label: "Training", Icon: TrainingIcon },
   players: { label: "Players", Icon: PlayersIcon },
+  training: { label: "Training", Icon: TrainingIcon },
   profile: { label: "Profile", Icon: ProfileIcon },
 };
 
@@ -90,8 +90,8 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: "Home" }} />
       <Tabs.Screen name="groups" options={{ title: "Groups" }} />
-      <Tabs.Screen name="training" options={{ title: "Training" }} />
       <Tabs.Screen name="players" options={{ title: "Players" }} />
+      <Tabs.Screen name="training" options={{ title: "Training" }} />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />
       <Tabs.Screen name="quick-session" options={{ href: null }} />
     </Tabs>

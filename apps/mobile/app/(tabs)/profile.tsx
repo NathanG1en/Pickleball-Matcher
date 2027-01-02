@@ -1,18 +1,42 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, StyleSheet, Switch, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 
+import { getSkillTier } from "@relly/core";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
-import { Button, Card, PlayerAvatar, RellyText, Screen } from "@/components/ui";
+import {
+  Button,
+  Card,
+  ChevronRightIcon,
+  GlobeIcon,
+  PlayerAvatar,
+  RellyText,
+  Screen,
+} from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
 
+const PROFILE_TABS = ["Overview", "Activity", "Insights", "Matchups"] as const;
+
+/**
+ * 1:1 match of `apps/web/src/app/(app)/players/page.tsx` (`07-profile.png`):
+ * Hero identity card (avatar + Edit Profile + `...` overflow, name, @username, visibility pill,
+ * SKILL TIER + lime RATING pill), horizontal pill tabs, 3-column Sessions/Wins/Losses stats card,
+ * MY GROUPS card, and account settings/actions.
+ */
 export default function ProfileScreen() {
   const router = useRouter();
   const { account, api, signOut, refreshAccount } = useAuth();
+  const [activeTab, setActiveTab] = useState<(typeof PROFILE_TABS)[number]>("Overview");
+  const [showSettings, setShowSettings] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [pushStatus, setPushStatus] = useState<string | null>(null);
+
+  const groupsQuery = useQuery({
+    queryKey: ["groups"],
+    queryFn: () => api.groups.list(),
+  });
 
   const togglePrivacy = useMutation({
     mutationFn: (isPublic: boolean) => api.profile.update({ isPublic }),
@@ -47,45 +71,208 @@ export default function ProfileScreen() {
     );
   }
 
+  const duprNum = Number(account?.dupr ?? 3.5);
+  const tier = getSkillTier(Number.isFinite(duprNum) ? duprNum : 3.5);
+  const groups = groupsQuery.data?.groups ?? [];
+
   return (
     <Screen>
-      <RellyText variant="display" style={styles.pageTitle}>
-        PROFILE
-      </RellyText>
-
       {account ? (
         <Card style={styles.heroCard}>
-          <View style={styles.heroRow}>
+          <View style={styles.heroTopRow}>
             <PlayerAvatar
               name={account.name}
               color={account.avatarColor}
-              size={60}
+              size={56}
             />
-            <View style={styles.flex}>
-              <RellyText variant="display" style={styles.name}>
-                {account.name.toUpperCase()}
-              </RellyText>
-              <RellyText variant="body" style={styles.username}>
-                @{account.username}
+            <View style={styles.heroButtons}>
+              <Button
+                label="Edit Profile"
+                variant="secondary"
+                size="sm"
+                onPress={() => setShowSettings((v) => !v)}
+              />
+              <Button
+                label="···"
+                variant="secondary"
+                size="sm"
+                onPress={() => setShowSettings((v) => !v)}
+                style={styles.moreBtn}
+              />
+            </View>
+          </View>
+
+          <View style={styles.identityBlock}>
+            <RellyText variant="display" style={styles.name}>
+              {account.name}
+            </RellyText>
+            <RellyText variant="body" style={styles.username}>
+              @{account.username}
+            </RellyText>
+            <View style={styles.visibilityPill}>
+              <GlobeIcon size={13} color={colors.ink} />
+              <RellyText variant="bold" style={styles.visibilityText}>
+                {account.isPublic ? "Everyone" : "Private"}
               </RellyText>
             </View>
           </View>
 
-          <View style={styles.ratingBox}>
+          <View style={styles.divider} />
+
+          <View style={styles.tierRow}>
             <View>
-              <RellyText variant="extrabold" style={styles.ratingLabel}>
-                DUPR RATING
+              <RellyText variant="bold" style={styles.tierLabel}>
+                SKILL TIER
               </RellyText>
-              <RellyText variant="body" style={styles.ratingSub}>
-                {account.ratedGamesPlayed} rated{" "}
-                {account.ratedGamesPlayed === 1 ? "game" : "games"}
+              <RellyText variant="extrabold" style={styles.tierValue}>
+                {tier.name}
               </RellyText>
             </View>
-            <RellyText variant="mono" style={styles.ratingValue}>
-              {account.dupr}
+            <View style={styles.ratingRow}>
+              <RellyText variant="bold" style={styles.tierLabel}>
+                RATING
+              </RellyText>
+              <View style={styles.ratingPill}>
+                <RellyText variant="mono" style={styles.ratingPillText}>
+                  {account.dupr}
+                </RellyText>
+              </View>
+            </View>
+          </View>
+        </Card>
+      ) : null}
+
+      {/* Horizontal pill tabs */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.tabStrip}
+      >
+        {PROFILE_TABS.map((tab) => {
+          const active = activeTab === tab;
+          return (
+            <Pressable key={tab} onPress={() => setActiveTab(tab)} accessibilityRole="tab">
+              <View style={[styles.tabPill, active && styles.tabPillActive]}>
+                <RellyText
+                  variant="bold"
+                  style={[styles.tabPillText, active && styles.tabPillTextActive]}
+                >
+                  {tab}
+                </RellyText>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {/* Stats Card */}
+      <Card style={styles.statsCard}>
+        <View style={styles.statsGrid}>
+          <View style={styles.statCol}>
+            <RellyText variant="display" style={styles.statNum}>
+              0
+            </RellyText>
+            <RellyText variant="body" style={styles.statLabel}>
+              Sessions
             </RellyText>
           </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statCol}>
+            <RellyText variant="display" style={styles.statNum}>
+              0
+            </RellyText>
+            <RellyText variant="body" style={styles.statLabel}>
+              Wins
+            </RellyText>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statCol}>
+            <RellyText variant="display" style={styles.statNum}>
+              0
+            </RellyText>
+            <RellyText variant="body" style={styles.statLabel}>
+              Losses
+            </RellyText>
+          </View>
+        </View>
 
+        <View style={styles.winRateRow}>
+          <RellyText variant="mono" style={styles.winRateText}>
+            0% WIN RATE
+          </RellyText>
+          <View style={styles.winRateBar}>
+            <View style={styles.winRateFill} />
+          </View>
+        </View>
+      </Card>
+
+      {/* MY GROUPS Card */}
+      <Card style={styles.groupsCard}>
+        <View style={styles.groupsHeader}>
+          <RellyText variant="display" style={styles.sectionTitle}>
+            MY GROUPS
+          </RellyText>
+          <View style={styles.groupsActions}>
+            <Button
+              label="Create"
+              size="sm"
+              onPress={() => router.push("/(tabs)/groups")}
+            />
+            <Button
+              label="Find groups"
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push("/(tabs)/groups")}
+            />
+          </View>
+        </View>
+
+        {groups.length === 0 ? (
+          <RellyText variant="body" style={styles.username}>
+            No groups yet.
+          </RellyText>
+        ) : (
+          <View style={styles.groupList}>
+            {groups.map((group) => (
+              <Pressable
+                key={group.id}
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({ pathname: "/g/[groupId]", params: { groupId: group.id } })
+                }
+              >
+                {({ pressed }) => (
+                  <View
+                    style={[
+                      styles.groupRow,
+                      {
+                        boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                        transform: pressed
+                          ? [{ translateX: 1 }, { translateY: 1 }]
+                          : [{ translateX: 0 }, { translateY: 0 }],
+                      },
+                    ]}
+                  >
+                    <View style={styles.flex}>
+                      <RellyText variant="extrabold" style={styles.groupName}>
+                        {group.name}
+                      </RellyText>
+                      <RellyText variant="body" style={styles.username}>
+                        {group.playerCount} {group.playerCount === 1 ? "player" : "players"}
+                      </RellyText>
+                    </View>
+                    <ChevronRightIcon size={18} color={colors.ink} />
+                  </View>
+                )}
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </Card>
+
+      {/* Account Settings & Actions (expanded when Edit Profile / ... tapped, or always accessible below) */}
+      {showSettings && account ? (
+        <Card style={styles.settingsCard}>
           <View style={styles.privacyRow}>
             <View style={styles.flex}>
               <RellyText variant="bold" style={styles.privacyTitle}>
@@ -103,66 +290,225 @@ export default function ProfileScreen() {
               thumbColor={account.isPublic ? colors.accent : colors.white}
             />
           </View>
+          <Button
+            label="Enable Push Alerts"
+            variant="secondary"
+            onPress={() => void enablePushAlerts()}
+          />
+          {pushStatus ? (
+            <RellyText variant="body" style={styles.username}>
+              {pushStatus}
+            </RellyText>
+          ) : null}
+          <Button label="Sign Out" variant="secondary" onPress={() => void signOut()} />
+          <Button
+            label="Delete Account"
+            variant="danger"
+            loading={deleting}
+            onPress={confirmDeleteAccount}
+          />
         </Card>
       ) : null}
-
-      <Card style={styles.card}>
-        <Button
-          label="Find Players"
-          variant="secondary"
-          onPress={() => router.push("/players/discover")}
-        />
-        <Button
-          label="Enable Push Alerts"
-          variant="secondary"
-          onPress={() => void enablePushAlerts()}
-        />
-        {pushStatus ? (
-          <RellyText variant="body" style={styles.username}>
-            {pushStatus}
-          </RellyText>
-        ) : null}
-        <Button label="Sign Out" variant="secondary" onPress={() => void signOut()} />
-        <Button
-          label="Delete Account"
-          variant="danger"
-          loading={deleting}
-          onPress={confirmDeleteAccount}
-        />
-      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  pageTitle: { fontSize: 34, lineHeight: 36, color: colors.ink },
-  heroCard: { gap: spacing.md },
-  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  flex: { flex: 1 },
-  name: { fontSize: 28, lineHeight: 30, color: colors.ink },
-  username: { fontSize: 13, color: colors.mutedStrong },
-  ratingBox: {
+  heroCard: { gap: 14, borderRadius: 20 },
+  heroTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  heroButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  moreBtn: {
+    paddingHorizontal: 12,
+  },
+  identityBlock: {
+    gap: 4,
+  },
+  name: {
+    fontSize: 30,
+    lineHeight: 32,
+    color: colors.ink,
+  },
+  username: {
+    fontSize: 13,
+    color: colors.mutedStrong,
+  },
+  visibilityPill: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+  },
+  visibilityText: {
+    fontSize: 12,
+    color: colors.ink,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.divider,
+  },
+  tierRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  tierLabel: {
+    fontSize: 11,
+    letterSpacing: 0.5,
+    color: colors.mutedStrong,
+  },
+  tierValue: {
+    fontSize: 15,
+    color: colors.ink,
+    marginTop: 2,
+  },
+  ratingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  ratingPill: {
     backgroundColor: colors.accent,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    borderRadius: radii.control,
     borderWidth: borders.default,
     borderColor: colors.ink,
+    borderRadius: radii.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
   },
-  ratingLabel: { fontSize: 11, letterSpacing: 0.7, color: colors.ink },
-  ratingSub: { fontSize: 12, color: colors.ink, opacity: 0.75, marginTop: 2 },
-  ratingValue: { fontSize: 30, color: colors.ink },
+  ratingPillText: {
+    fontSize: 14,
+    color: colors.ink,
+  },
+  tabStrip: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  tabPill: {
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    borderColor: "#D4D4D4",
+    backgroundColor: colors.white,
+  },
+  tabPillActive: {
+    backgroundColor: colors.ink,
+    borderColor: colors.ink,
+  },
+  tabPillText: {
+    fontSize: 13,
+    color: colors.ink,
+  },
+  tabPillTextActive: {
+    color: colors.white,
+  },
+  statsCard: {
+    gap: spacing.md,
+    borderRadius: 20,
+  },
+  statsGrid: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  statCol: {
+    flex: 1,
+    alignItems: "center",
+    gap: 2,
+  },
+  statDivider: {
+    width: 1,
+    height: 44,
+    backgroundColor: colors.divider,
+  },
+  statNum: {
+    fontSize: 28,
+    lineHeight: 30,
+    color: colors.ink,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: colors.mutedStrong,
+  },
+  winRateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  winRateText: {
+    fontSize: 12,
+    color: colors.ink,
+  },
+  winRateBar: {
+    flex: 1,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    overflow: "hidden",
+  },
+  winRateFill: {
+    width: "0%",
+    height: "100%",
+    backgroundColor: colors.accent,
+  },
+  groupsCard: {
+    gap: spacing.md,
+    borderRadius: 20,
+  },
+  groupsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    color: colors.ink,
+  },
+  groupsActions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  groupList: {
+    gap: 10,
+  },
+  groupRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: colors.white,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  flex: { flex: 1 },
+  groupName: { fontSize: 15, color: colors.ink },
+  settingsCard: { gap: spacing.sm, borderRadius: 20 },
   privacyRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
+    paddingBottom: spacing.xs,
   },
   privacyTitle: { fontSize: 15, color: colors.ink },
-  card: { gap: spacing.sm },
 });

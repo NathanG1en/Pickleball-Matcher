@@ -102,17 +102,22 @@ export default function GroupDashboardScreen() {
                     message: `Join ${data.group.name} on Relly: https://relly.app/g/${groupId}/join`,
                   })
                 }
-                style={({ pressed }) => [
-                  styles.iconBtn,
-                  {
-                    boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
-                    transform: pressed
-                      ? [{ translateX: 1 }, { translateY: 1 }]
-                      : [{ translateX: 0 }, { translateY: 0 }],
-                  },
-                ]}
               >
-                <ShareIcon size={17} color={colors.ink} />
+                {({ pressed }) => (
+                  <View
+                    style={[
+                      styles.iconBtn,
+                      {
+                        boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                        transform: pressed
+                          ? [{ translateX: 1 }, { translateY: 1 }]
+                          : [{ translateX: 0 }, { translateY: 0 }],
+                      },
+                    ]}
+                  >
+                    <ShareIcon size={17} color={colors.ink} />
+                  </View>
+                )}
               </Pressable>
             ) : null}
 
@@ -158,34 +163,39 @@ export default function GroupDashboardScreen() {
                     params: { groupId, sessionId: data.activeSession!.id },
                   })
                 }
-                style={({ pressed }) => [
-                  styles.liveBanner,
-                  {
-                    boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
-                    transform: pressed
-                      ? [{ translateX: 1.5 }, { translateY: 1.5 }]
-                      : [{ translateX: 0 }, { translateY: 0 }],
-                  },
-                ]}
               >
-                <View style={styles.liveBannerCopy}>
-                  <View style={styles.liveEyebrowRow}>
-                    <View style={styles.liveDot} />
-                    <RellyText variant="extrabold" style={styles.liveEyebrow}>
-                      {data.activeSession.type === "open_play"
-                        ? "OPEN PLAY LIVE"
-                        : `ROUND ${data.activeSession.currentRoundNumber} LIVE`}
-                    </RellyText>
+                {({ pressed }) => (
+                  <View
+                    style={[
+                      styles.liveBanner,
+                      {
+                        boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                        transform: pressed
+                          ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                          : [{ translateX: 0 }, { translateY: 0 }],
+                      },
+                    ]}
+                  >
+                    <View style={styles.liveBannerCopy}>
+                      <View style={styles.liveEyebrowRow}>
+                        <View style={styles.liveDot} />
+                        <RellyText variant="extrabold" style={styles.liveEyebrow}>
+                          {data.activeSession!.type === "open_play"
+                            ? "OPEN PLAY LIVE"
+                            : `ROUND ${data.activeSession!.currentRoundNumber} LIVE`}
+                        </RellyText>
+                      </View>
+                      <RellyText variant="display" style={styles.liveTitle}>
+                        {data.activeSession!.name || "Active Session"}
+                      </RellyText>
+                    </View>
+                    <View style={styles.viewPill}>
+                      <RellyText variant="bold" style={styles.viewPillText}>
+                        View →
+                      </RellyText>
+                    </View>
                   </View>
-                  <RellyText variant="display" style={styles.liveTitle}>
-                    {data.activeSession.name || "Active Session"}
-                  </RellyText>
-                </View>
-                <View style={styles.viewPill}>
-                  <RellyText variant="bold" style={styles.viewPillText}>
-                    View →
-                  </RellyText>
-                </View>
+                )}
               </Pressable>
             ) : null}
 
@@ -334,31 +344,36 @@ export default function GroupDashboardScreen() {
                           params: { groupId, sessionId: session.id },
                         })
                       }
-                      style={({ pressed }) => [
-                        styles.sessionRow,
-                        {
-                          boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
-                          transform: pressed
-                            ? [{ translateX: 1 }, { translateY: 1 }]
-                            : [{ translateX: 0 }, { translateY: 0 }],
-                        },
-                      ]}
                     >
-                      <View style={styles.flex}>
-                        <RellyText variant="display" style={styles.sessionTitle}>
-                          {session.name ||
-                            (session.type === "open_play" ? "Open Play" : "Structured Session")}
-                        </RellyText>
-                        <RellyText variant="body" style={styles.subMeta}>
-                          {session.status === "active"
-                            ? "Live now"
-                            : new Date(session.startedAt).toLocaleDateString()}
-                          {session.type === "open_play"
-                            ? " · Open Play"
-                            : ` · ${session.currentRoundNumber} rounds`}
-                        </RellyText>
-                      </View>
-                      <ChevronRightIcon size={18} color={colors.ink} />
+                      {({ pressed }) => (
+                        <View
+                          style={[
+                            styles.sessionRow,
+                            {
+                              boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                              transform: pressed
+                                ? [{ translateX: 1 }, { translateY: 1 }]
+                                : [{ translateX: 0 }, { translateY: 0 }],
+                            },
+                          ]}
+                        >
+                          <View style={styles.flex}>
+                            <RellyText variant="display" style={styles.sessionTitle}>
+                              {session.name ||
+                                (session.type === "open_play" ? "Open Play" : "Structured Session")}
+                            </RellyText>
+                            <RellyText variant="body" style={styles.subMeta}>
+                              {session.status === "active"
+                                ? "Live now"
+                                : new Date(session.startedAt).toLocaleDateString()}
+                              {session.type === "open_play"
+                                ? " · Open Play"
+                                : ` · ${session.currentRoundNumber} rounds`}
+                            </RellyText>
+                          </View>
+                          <ChevronRightIcon size={18} color={colors.ink} />
+                        </View>
+                      )}
                     </Pressable>
                   ))
                 )}
