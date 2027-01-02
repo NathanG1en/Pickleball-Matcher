@@ -6,6 +6,10 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "reac
 import { getSkillTier } from "@relly/core";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
 import {
+  ChemistrySpotlightCard,
+  ProfileMatchupsTab,
+} from "@/components/profile/profile-matchups-and-chemistry";
+import {
   ProfileActivityTab,
   ProfileInsightsTab,
 } from "@/components/profile/profile-tabs-content";
@@ -253,27 +257,11 @@ export default function PublicPlayerProfileScreen() {
             </Card>
           )}
 
-          {perms.canViewChemistry && data.bestPartner ? (
-            <Card style={styles.sectionCard}>
-              <RellyText variant="display" style={styles.sectionTitle}>
-                CHEMISTRY SPOTLIGHT
-              </RellyText>
-              <View style={styles.partnerRow}>
-                <View style={styles.flex}>
-                  <RellyText variant="extrabold" style={styles.groupName}>
-                    @{data.bestPartner.username}
-                  </RellyText>
-                  <RellyText variant="body" style={styles.username}>
-                    {data.bestPartner.matchesPlayed} doubles games together
-                  </RellyText>
-                </View>
-                <View style={styles.ratingPill}>
-                  <RellyText variant="mono" style={styles.ratingPillText}>
-                    {Math.round(data.bestPartner.synergyScore)}
-                  </RellyText>
-                </View>
-              </View>
-            </Card>
+          {perms.canViewChemistry ? (
+            <ChemistrySpotlightCard
+              bestPartner={data.bestPartner ?? null}
+              emptyMessage="Partner chemistry appears after doubles matches together."
+            />
           ) : null}
 
           {perms.canViewGroups ? (
@@ -356,40 +344,12 @@ export default function PublicPlayerProfileScreen() {
               🔒 Partner chemistry and matchups are private.
             </RellyText>
           </Card>
-        ) : (data.matchups?.topChemistryPartners.length ?? 0) === 0 ? (
-          <View style={styles.dashedCard}>
-            <RellyText variant="display" style={styles.lockedTitle}>
-              NO MATCHUP HISTORY YET
-            </RellyText>
-            <RellyText variant="body" style={styles.lockedDesc}>
-              Partner and rival stats will appear after doubles games.
-            </RellyText>
-          </View>
         ) : (
-          <Card style={styles.sectionCard}>
-            <RellyText variant="display" style={styles.sectionTitle}>
-              TOP CHEMISTRY PARTNERS
-            </RellyText>
-            {(data.matchups?.topChemistryPartners ?? []).slice(0, 5).map((p) => (
-              <View key={p.accountId} style={styles.matchupRow}>
-                <View style={styles.flex}>
-                  <RellyText variant="extrabold" style={styles.groupName}>
-                    {p.name}
-                  </RellyText>
-                  <RellyText variant="body" style={styles.username}>
-                    @{p.username} · {p.wins}W / {p.matchesPlayed}G ({Math.round(p.winRate)}%)
-                  </RellyText>
-                </View>
-                {p.synergyScore !== null ? (
-                  <View style={styles.ratingPill}>
-                    <RellyText variant="mono" style={styles.ratingPillText}>
-                      {Math.round(p.synergyScore)}
-                    </RellyText>
-                  </View>
-                ) : null}
-              </View>
-            ))}
-          </Card>
+          <ProfileMatchupsTab
+            topChemistryPartners={data.matchups?.topChemistryPartners ?? []}
+            mostPlayedPartners={data.matchups?.mostPlayedPartners ?? []}
+            rivals={data.matchups?.rivals ?? { toughest: null, favorite: null }}
+          />
         )
       ) : null}
     </Screen>

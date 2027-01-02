@@ -156,8 +156,8 @@ export interface ProfileOverviewResponse {
     readonly topChemistryPartners: readonly ProfilePartnerSummary[];
     readonly mostPlayedPartners: readonly ProfilePartnerSummary[];
     readonly rivals: {
-      readonly mostFaced?: readonly ProfileRivalSummary[];
-      readonly nemesis?: ProfileRivalSummary | null;
+      readonly toughest: ProfileRivalSummary | null;
+      readonly favorite: ProfileRivalSummary | null;
     };
   };
 }
@@ -207,8 +207,8 @@ export interface PublicPlayerProfileResponse {
     readonly topChemistryPartners: readonly ProfilePartnerSummary[];
     readonly mostPlayedPartners: readonly ProfilePartnerSummary[];
     readonly rivals: {
-      readonly mostFaced?: readonly ProfileRivalSummary[];
-      readonly nemesis?: ProfileRivalSummary | null;
+      readonly toughest: ProfileRivalSummary | null;
+      readonly favorite: ProfileRivalSummary | null;
     };
   } | null;
   readonly groups?: readonly {

@@ -1,14 +1,14 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Svg, { Circle, Line, Polyline } from "react-native-svg";
 
 import type {
   ProfileRangeStats,
   ProfileRecentGameItem,
   ProfileSessionHistoryItem,
 } from "@relly/api-client";
-import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { borders, colors, spacing } from "@relly/design-tokens";
+import { RatingHistoryChart } from "@/components/profile/rating-history-chart";
 import { Card, ChevronRightIcon, RellyText } from "@/components/ui";
 
 const INITIAL_VISIBLE = 4;
@@ -252,12 +252,11 @@ export function ProfileActivityTab({
 
 export function ProfileInsightsTab({
   history,
-  peakDupr,
   ranges,
   defaultRange = "all",
 }: {
   readonly history: readonly ProfileSessionHistoryItem[];
-  readonly peakDupr: number | null;
+  readonly peakDupr?: number | null;
   readonly ranges?: Record<string, ProfileRangeStats>;
   readonly defaultRange?: "7d" | "30d" | "90d" | "all";
 }) {
@@ -266,19 +265,6 @@ export function ProfileInsightsTab({
   const hasAnyAllTimeGames = (ranges?.all?.gamesPlayed ?? 0) > 0;
   const activeMeta = STAT_RANGES.find((r) => r.key === selectedRange) ?? STAT_RANGES[3];
 
-  const ratingPoints = [...history].reverse().map((h) => h.ratingAfter);
-  const chartPoints = (() => {
-    if (ratingPoints.length < 2) return null;
-    const min = Math.min(...ratingPoints) - 0.05;
-    const max = Math.max(...ratingPoints) + 0.05;
-    const span = Math.max(0.1, max - min);
-    return ratingPoints.map((val, idx) => ({
-      x: 16 + (idx / (ratingPoints.length - 1)) * 268,
-      y: 88 - ((val - min) / span) * 70,
-      val,
-    }));
-  })();
-
   const winBarPercent = Math.min(100, Math.max(0, stats?.winRate ?? 0));
   const expectedPercent =
     stats?.expectedWinRate != null ? Math.min(98, Math.max(2, stats.expectedWinRate)) : null;
@@ -286,50 +272,7 @@ export function ProfileInsightsTab({
   return (
     <View style={styles.stack}>
       {/* RATING OVER TIME (`score-history-chart.tsx`) */}
-      <Card style={styles.sectionCard}>
-        <View style={styles.headerRow}>
-          <RellyText variant="display" style={styles.sectionTitle}>
-            RATING OVER TIME
-          </RellyText>
-          {peakDupr ? (
-            <View style={styles.peakPill}>
-              <RellyText variant="mono" style={styles.peakText}>
-                PEAK {peakDupr.toFixed(2)}
-              </RellyText>
-            </View>
-          ) : null}
-        </View>
-        {chartPoints ? (
-          <View style={styles.chartWrap}>
-            <Svg width="100%" height={106} viewBox="0 0 300 106">
-              <Line x1={12} y1={24} x2={288} y2={24} stroke="#E5E5E0" strokeDasharray="3,3" />
-              <Line x1={12} y1={56} x2={288} y2={56} stroke="#E5E5E0" strokeDasharray="3,3" />
-              <Line x1={12} y1={88} x2={288} y2={88} stroke="#E5E5E0" strokeDasharray="3,3" />
-              <Polyline
-                points={chartPoints.map((p) => `${p.x},${p.y}`).join(" ")}
-                fill="none"
-                stroke="#000000"
-                strokeWidth={2.5}
-              />
-              {chartPoints.map((pt, idx) => (
-                <Circle
-                  key={idx}
-                  cx={pt.x}
-                  cy={pt.y}
-                  r={4.2}
-                  fill="#CCFF00"
-                  stroke="#000000"
-                  strokeWidth={1.8}
-                />
-              ))}
-            </Svg>
-          </View>
-        ) : (
-          <RellyText variant="body" style={styles.bodyCopy}>
-            Your rating history will appear after your first session.
-          </RellyText>
-        )}
-      </Card>
+      <RatingHistoryChart history={history} />
 
       {/* STATS (`personal-stats-dashboard.tsx`) */}
       <Card style={styles.sectionCard}>
@@ -578,16 +521,6 @@ const styles = StyleSheet.create({
   },
   calDayNum: { fontSize: 12, color: colors.ink },
   calBar: { width: 14, height: 3, borderRadius: 2, backgroundColor: colors.ink },
-  peakPill: {
-    backgroundColor: colors.accentSoft,
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-    borderRadius: radii.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  peakText: { fontSize: 11, color: colors.ink },
-  chartWrap: { paddingVertical: 4 },
   rangeBar: {
     flexDirection: "row",
     alignItems: "center",
