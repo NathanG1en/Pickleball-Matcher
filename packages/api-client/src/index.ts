@@ -60,6 +60,85 @@ export type OAuthExchangeResponse =
       readonly suggestedName: string | null;
     };
 
+export interface ProfileSessionHistoryItem {
+  readonly sessionId: string;
+  readonly groupId: string;
+  readonly groupName: string;
+  readonly sessionName: string | null;
+  readonly sessionType: "regular" | "open_play";
+  readonly startedAt: string;
+  readonly endedAt: string | null;
+  readonly wins: number;
+  readonly losses: number;
+  readonly ratingBefore: number;
+  readonly ratingAfter: number;
+}
+
+export interface ProfilePartnerSummary {
+  readonly accountId: string;
+  readonly username: string;
+  readonly name: string;
+  readonly matchesPlayed: number;
+  readonly wins: number;
+  readonly winRate: number;
+  readonly synergyScore: number | null;
+}
+
+export interface ProfileRivalSummary {
+  readonly accountId: string;
+  readonly username: string;
+  readonly name: string;
+  readonly matchesPlayed: number;
+  readonly wins: number;
+  readonly losses: number;
+  readonly winRate: number;
+}
+
+export interface ProfileRangeStats {
+  readonly totalGames: number;
+  readonly wins: number;
+  readonly losses: number;
+  readonly winRate: number | null;
+  readonly ratingDeltaDupr: number | null;
+}
+
+export interface ProfileOverviewResponse {
+  readonly account: ApiSelfAccount;
+  readonly stats: {
+    readonly sessionCount: number;
+    readonly wins: number;
+    readonly losses: number;
+    readonly winRatePercent: number;
+  };
+  readonly bestPartner: {
+    readonly username: string;
+    readonly synergyScore: number;
+    readonly matchesPlayed: number;
+  } | null;
+  readonly history: readonly ProfileSessionHistoryItem[];
+  readonly recentForm: {
+    readonly results: readonly ("W" | "L")[];
+    readonly currentStreak: { readonly type: "W" | "L"; readonly count: number } | null;
+    readonly longestWinStreak: number;
+    readonly ratingDelta30dDupr: number | null;
+  };
+  readonly ratingMilestones: {
+    readonly peakDupr: number | null;
+    readonly bestSessionGainDupr: number | null;
+  };
+  readonly dashboard: {
+    readonly ranges?: Record<string, ProfileRangeStats>;
+  };
+  readonly matchups: {
+    readonly topChemistryPartners: readonly ProfilePartnerSummary[];
+    readonly mostPlayedPartners: readonly ProfilePartnerSummary[];
+    readonly rivals: {
+      readonly mostFaced?: readonly ProfileRivalSummary[];
+      readonly nemesis?: ProfileRivalSummary | null;
+    };
+  };
+}
+
 export interface GroupSummary {
   readonly id: string;
   readonly name: string;
@@ -222,7 +301,7 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
     },
 
     profile: {
-      get: () => request<{ account: ApiSelfAccount }>("GET", "/api/v1/profile"),
+      get: () => request<ProfileOverviewResponse>("GET", "/api/v1/profile"),
       update: (input: {
         name?: string;
         gender?: PlayerGender;

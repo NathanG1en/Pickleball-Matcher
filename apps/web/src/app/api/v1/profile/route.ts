@@ -9,6 +9,8 @@ import {
   serializeSelfAccount,
   withApiV1,
 } from "@/app/api/v1/_lib/http";
+import { eloToDupr } from "@/lib/domain/rating-display";
+import { loadProfileInsights } from "@/lib/players/load-profile-insights";
 
 const updateProfileSchema = z.object({
   name: z.string().trim().min(1).max(48).optional(),
@@ -21,9 +23,73 @@ const updateProfileSchema = z.object({
 export async function GET(request: Request) {
   return withApiV1(async () => {
     const accountId = await requireApiPlayer(request);
-    const account = await getActionRepository().getPlayerAccount(accountId);
+    const repository = getActionRepository();
+    const [account, history, bestPartner] = await Promise.all([
+      repository.getPlayerAccount(accountId),
+      repository.listPlayerSessionHistory(accountId),
+      repository.getBestPartner(accountId),
+    ]);
     if (!account) throw new ApiHttpError(401, "unauthorized", "Sign in required.");
-    return apiOk({ account: serializeSelfAccount(account) });
+
+    const { insights, dashboard } = await loadProfileInsights({
+      repository,
+      accountId,
+      history,
+      startingRating: account.initialRating,
+      includeMatches: true,
+      includeSynergies: true,
+    });
+
+    const wins = history.reduce((total, session) => total + session.wins, 0);
+    const losses = history.reduce((total, session) => total + session.losses, 0);
+    const sessionCount = new Set(history.map((item) => item.sessionId)).size;
+    const totalGames = wins + losses;
+    const winRatePercent = totalGames > 0 ? Number(((wins / totalGames) * 100).toFixed(1)) : 0;
+
+    return apiOk({
+      account: serializeSelfAccount(account),
+      stats: {
+        sessionCount,
+        wins,
+        losses,
+        winRatePercent,
+      },
+      bestPartner: bestPartner
+        ? {
+            username: bestPartner.username,
+            synergyScore: bestPartner.synergyScore,
+            matchesPlayed: bestPartner.matchesPlayed,
+          }
+        : null,
+      history: history.map((item, idx) => {
+        const prevRating =
+          idx < history.length - 1 ? history[idx + 1]!.rating : account.initialRating;
+        return {
+          sessionId: item.sessionId,
+          groupId: item.groupId,
+          groupName: item.groupName,
+          sessionName: item.sessionName ?? null,
+          sessionType: item.type ?? "regular",
+          startedAt: item.startedAt.toISOString(),
+          endedAt: null,
+          wins: item.wins,
+          losses: item.losses,
+          ratingBefore: eloToDupr(prevRating),
+          ratingAfter: eloToDupr(item.rating),
+        };
+      }),
+      recentForm: insights.recentForm,
+      ratingMilestones: {
+        peakDupr: insights.ratingMilestones.peakDupr,
+        bestSessionGainDupr: insights.ratingMilestones.bestSessionGainDupr,
+      },
+      dashboard,
+      matchups: {
+        topChemistryPartners: insights.topChemistryPartners,
+        mostPlayedPartners: insights.mostPlayedPartners,
+        rivals: insights.rivals,
+      },
+    });
   });
 }
 
