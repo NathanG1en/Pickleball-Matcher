@@ -1,6 +1,6 @@
-import {
-  getActionSessionService,
-} from "@/app/actions/action-context";
+import { randomUUID } from "node:crypto";
+
+import { getActionSessionService } from "@/app/actions/action-context";
 import { startSessionSchema } from "@relly/core/validation/session";
 import {
   apiOk,
@@ -17,7 +17,18 @@ export async function POST(
     const { groupId } = await context.params;
     await requireApiGroupAction(request, groupId, "organize");
     const raw = (await parseJsonBody(request)) as Record<string, unknown>;
-    const input = startSessionSchema.parse({ ...raw, groupId });
+    const idempotencyKey =
+      typeof raw.idempotencyKey === "string" && raw.idempotencyKey.trim().length > 0
+        ? raw.idempotencyKey.trim()
+        : randomUUID();
+    const input = startSessionSchema.parse({
+      groupId,
+      courtCount: raw.courtCount,
+      courtPlayerCounts: raw.courtPlayerCounts,
+      playerIds: raw.playerIds,
+      stayTogetherPairs: raw.stayTogetherPairs,
+      idempotencyKey,
+    });
     const session = await getActionSessionService().startSession({
       ...input,
       courtPlayerCounts: input.courtPlayerCounts as readonly (2 | 3 | 4)[] | undefined,
