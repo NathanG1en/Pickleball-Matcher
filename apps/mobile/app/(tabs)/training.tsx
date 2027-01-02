@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { RellyText as Text } from "@/components/ui/relly-text";
 
-import { colors, spacing } from "@relly/design-tokens";
-import { Card, Screen } from "@/components/ui";
+import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { Card, RellyMascot, RellyText, Screen } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
 export default function TrainingTabScreen() {
@@ -18,7 +17,17 @@ export default function TrainingTabScreen() {
 
   return (
     <Screen>
-      <Text style={styles.title}>Training</Text>
+      <View style={styles.heroRow}>
+        <RellyMascot pose="training" size="sm" />
+        <View style={styles.flex}>
+          <RellyText variant="display" style={styles.title}>
+            TRAINING HUB
+          </RellyText>
+          <RellyText variant="body" style={styles.meta}>
+            Drills, personal bests, and practice plans.
+          </RellyText>
+        </View>
+      </View>
 
       {trainingQuery.isLoading ? (
         <View style={styles.center}>
@@ -28,26 +37,52 @@ export default function TrainingTabScreen() {
 
       {data ? (
         <>
-          <Card style={styles.card}>
-            <Text style={styles.sectionTitle}>Your Activity</Text>
-            <Text style={styles.meta}>
-              {data.plans.length} active {data.plans.length === 1 ? "plan" : "plans"} ·{" "}
-              {data.recentResults.length} recent drill logs
-            </Text>
-          </Card>
+          <View style={styles.statRow}>
+            <Card style={styles.statCard}>
+              <RellyText variant="mono" style={styles.statNumber}>
+                {data.plans.length}
+              </RellyText>
+              <RellyText variant="bold" style={styles.statLabel}>
+                Active Plans
+              </RellyText>
+            </Card>
+            <Card style={styles.statCard}>
+              <RellyText variant="mono" style={styles.statNumber}>
+                {data.recentResults.length}
+              </RellyText>
+              <RellyText variant="bold" style={styles.statLabel}>
+                Recent Logs
+              </RellyText>
+            </Card>
+          </View>
 
-          <Text style={styles.sectionTitle}>Drill Library</Text>
+          <RellyText variant="display" style={styles.sectionTitle}>
+            DRILL LIBRARY
+          </RellyText>
+
           {data.drills.length === 0 ? (
             <Card>
-              <Text style={styles.meta}>No drills available yet.</Text>
+              <RellyText variant="body" style={styles.meta}>
+                No drills available yet.
+              </RellyText>
             </Card>
           ) : (
-            data.drills.slice(0, 20).map((drill) => (
-              <Card key={drill.id} style={styles.drillCard}>
-                <Text style={styles.drillTitle}>{drill.title}</Text>
-                <Text style={styles.meta}>{drill.category}</Text>
-              </Card>
-            ))
+            <View style={styles.drillList}>
+              {data.drills.slice(0, 20).map((drill) => (
+                <Card key={drill.id} style={styles.drillCard}>
+                  <View style={styles.drillRow}>
+                    <RellyText variant="bold" style={styles.drillTitle}>
+                      {drill.title}
+                    </RellyText>
+                    <View style={styles.catPill}>
+                      <RellyText variant="extrabold" style={styles.catText}>
+                        {drill.category.toUpperCase()}
+                      </RellyText>
+                    </View>
+                  </View>
+                </Card>
+              ))}
+            </View>
           )}
         </>
       ) : null}
@@ -56,11 +91,32 @@ export default function TrainingTabScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 28, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
+  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  flex: { flex: 1 },
+  title: { fontSize: 34, lineHeight: 36, color: colors.ink },
   center: { paddingVertical: spacing.xxl, alignItems: "center" },
-  card: { gap: spacing.xs },
-  sectionTitle: { fontSize: 18, fontFamily: "BarlowCondensed_800ExtraBold", color: colors.ink },
-  drillCard: { gap: 2 },
-  drillTitle: { fontSize: 16, fontFamily: "PlusJakartaSans_700Bold", color: colors.ink },
-  meta: { fontSize: 14, fontFamily: "PlusJakartaSans_600SemiBold", color: colors.mutedStrong },
+  statRow: { flexDirection: "row", gap: spacing.sm },
+  statCard: { flex: 1, alignItems: "center", gap: 2, paddingVertical: spacing.md },
+  statNumber: { fontSize: 28, color: colors.ink },
+  statLabel: { fontSize: 12, color: colors.mutedStrong },
+  sectionTitle: { fontSize: 22, color: colors.ink },
+  drillList: { gap: spacing.sm },
+  drillCard: { paddingVertical: 12 },
+  drillRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  drillTitle: { flex: 1, fontSize: 15, color: colors.ink },
+  catPill: {
+    backgroundColor: colors.accentSoft,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    borderRadius: radii.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  catText: { fontSize: 10, color: colors.ink, letterSpacing: 0.5 },
+  meta: { fontSize: 13, color: colors.mutedStrong },
 });
