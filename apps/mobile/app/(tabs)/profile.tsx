@@ -157,6 +157,7 @@ export default function ProfileScreen() {
               <PlayerAvatar
                 name={account.name}
                 color={account.avatarColor}
+                avatarIcon={account.avatarIcon}
                 size={58}
                 showEditBadge
               />
