@@ -421,6 +421,18 @@ describe("Tournament Server Actions", () => {
       expect(newLine.type).toBe("singles");
       expect(newLine.team1PlayerIds).toEqual(["p1"]);
       expect(newLine.team2PlayerIds).toEqual(["p3"]);
+
+      // The "Add Match Line" form asks for no players, so a line can start without them.
+      const emptyRes = await addTeamTournamentLineAction({
+        tournamentId: tourney.id,
+        groupId: "g1",
+        name: "Line 3 - Tiebreaker",
+        type: "doubles",
+        team1PlayerIds: [],
+        team2PlayerIds: [],
+      });
+      expect(emptyRes.ok).toBe(true);
+      if (emptyRes.ok) expect(emptyRes.data.teamData!.lines).toHaveLength(3);
     });
   });
 });
