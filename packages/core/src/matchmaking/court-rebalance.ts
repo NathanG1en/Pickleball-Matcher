@@ -110,3 +110,21 @@ export function getCourtRebalanceChoices(
 
   return [choice1, choice2];
 }
+
+/** A preset's short name by the formats it mixes, such as "Doubles + Singles". */
+export function getChoiceDisplayTitle(choice: CourtChoice, presentCount: number): string {
+  if (choice.id === "doubles_rotate") {
+    return presentCount >= 4 ? "Doubles" : choice.title;
+  }
+
+  const hasDoubles = choice.courts.includes(4);
+  const hasTwoVOne = choice.courts.includes(3);
+  const hasSingles = choice.courts.includes(2);
+
+  const labels: string[] = [];
+  if (hasDoubles) labels.push("Doubles");
+  if (hasTwoVOne) labels.push("2v1");
+  if (hasSingles) labels.push("Singles");
+
+  return labels.length > 0 ? labels.join(" + ") : choice.title;
+}

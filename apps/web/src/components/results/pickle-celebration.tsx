@@ -3,9 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RellyMascot } from "@/components/ui/relly-mascot";
 
-export function isPickleScore(team1Score: number | null, team2Score: number | null): boolean {
-  return (team1Score === 11 && team2Score === 0) || (team1Score === 0 && team2Score === 11);
-}
+export { isPickleScore } from "@/lib/rounds/score-entry";
 
 /** Mount only after a successful score save; historical scores never trigger it. */
 export function PickleCelebration() {
