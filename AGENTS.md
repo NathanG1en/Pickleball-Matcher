@@ -127,7 +127,7 @@ The running PWA is the reference. Do not port a screen from its source code alon
 7. **Open each pair of screenshots and compare them.** Check layout, spacing, fonts, colors, icons, copy and data, then whether each action had the same result. Fix the differences and capture again until only native ones remain, such as the status bar, keyboard and share sheet.
 8. **Record the result** in `docs/mobile-visual-parity.md`: the states you compared, the device, and any difference left. Write "Verified" only for states you compared. Update `MIGRATIONS.md` if a gap opened or closed.
 
-`PARITY_USERNAME=... PARITY_PASSWORD=... node scripts/capture-mobile-parity-refs.mjs`, run from `apps/web/`, captures first views of sign-in and the five tabs. Capture other screens and states yourself. If you cannot run the simulator, say the screen is not compared.
+`PARITY_USERNAME=... PARITY_PASSWORD=... node scripts/capture-mobile-parity-refs.mjs`, run from `apps/web/`, captures sign-in and the five tabs, at rest and scrolled. Add other screens with `PARITY_ROUTES`, and capture other states yourself. If you cannot run the simulator, say the screen is not compared.
 
 Repo screenshots are public: commit only ones showing made-up players, groups and ratings. Put working captures outside the repo.
 
