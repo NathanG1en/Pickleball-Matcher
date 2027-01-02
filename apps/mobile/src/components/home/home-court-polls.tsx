@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import type { HomeCourtPoll } from "@relly/api-client";
-import { formatRelativePollDate } from "@relly/core/utils/relative-poll-date";
+import { formatRelativePollDate } from "@relly/core/polls/format";
 import { colors } from "@relly/design-tokens";
 import { RellyText } from "@/components/ui";
 import { HomeBanner, HomeBannerRow } from "./home-banner";

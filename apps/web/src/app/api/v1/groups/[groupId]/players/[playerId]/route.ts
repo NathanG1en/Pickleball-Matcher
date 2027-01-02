@@ -1,71 +1,50 @@
 import { z } from "zod";
 
-import { getActionRepository, getRosterService } from "@/app/actions/action-context";
+import { getGroupAdminService, getRosterService } from "@/app/actions/action-context";
 import {
   ApiHttpError,
   apiOk,
   parseJsonBody,
   requireApiGroupAction,
+  requireApiGroupPlayer,
   withApiV1,
 } from "@/app/api/v1/_lib/http";
+import { updatePlayerSchema } from "@/lib/validation/group";
 
-const patchPlayerSchema = z.object({
+type Context = { params: Promise<{ groupId: string; playerId: string }> };
+
+const actionSchema = z.object({
   pinned: z.boolean().optional(),
-  name: z.string().trim().min(1).max(48).optional(),
-  gender: z.enum(["male", "female"]).nullable().optional(),
   organizerAction: z.enum(["promote", "demote"]).optional(),
 });
 
-export async function PATCH(
-  request: Request,
-  context: { params: Promise<{ groupId: string; playerId: string }> },
-) {
+/** Pins a player, changes whether they organize, or edits a guest's name, gender and starting rating. */
+export async function PATCH(request: Request, context: Context) {
   return withApiV1(async () => {
     const { groupId, playerId } = await context.params;
     const { access } = await requireApiGroupAction(request, groupId, "organize");
-    const body = patchPlayerSchema.parse(await parseJsonBody(request));
-    const repository = getActionRepository();
-    const players = await repository.listPlayers(groupId, { includeInactive: true });
-    const target = players.find((p) => p.id === playerId);
-    if (!target) throw new ApiHttpError(404, "not_found", "Player not found.");
+    const raw = await parseJsonBody(request);
+    if (!raw || typeof raw !== "object") throw new ApiHttpError(422, "invalid", "Invalid player update data");
+    const { pinned, organizerAction, ...edits } = raw as Record<string, unknown>;
+    const actions = actionSchema.parse({ pinned, organizerAction });
 
-    if (body.pinned !== undefined || body.name !== undefined || body.gender !== undefined) {
-      await repository.updatePlayer({
-        id: playerId,
-        groupId,
-        ...(body.pinned !== undefined ? { pinned: body.pinned } : {}),
-        ...(body.name !== undefined ? { name: body.name } : {}),
-        ...(body.gender !== undefined ? { gender: body.gender } : {}),
-      });
+    if (Object.keys(edits).length > 0) {
+      const update = updatePlayerSchema.parse({ ...edits, groupId, playerId, idempotencyKey: "api" });
+      await getRosterService().updatePlayer(update);
     }
-
-    if (body.organizerAction) {
-      const isHost = await access.isHost();
-      if (!isHost) {
-        throw new ApiHttpError(403, "not_allowed", "Only the host can change organizers.");
-      }
-      if (!target.accountId) {
-        throw new ApiHttpError(400, "invalid", "Only registered accounts can be organizers.");
-      }
-      if (body.organizerAction === "promote") {
-        await repository.addGroupOrganizer(groupId, target.accountId);
-      } else {
-        await repository.removeGroupOrganizer(groupId, target.accountId);
-      }
-    }
-
-    return apiOk({ updated: true });
+    const admin = getGroupAdminService();
+    if (actions.pinned !== undefined) await admin.setPinned(access, playerId, actions.pinned);
+    if (actions.organizerAction === "promote") await admin.addOrganizer(access, playerId);
+    if (actions.organizerAction === "demote") await admin.removeOrganizer(access, playerId);
+    return apiOk({ updated: true as const });
   });
 }
 
-export async function DELETE(
-  request: Request,
-  context: { params: Promise<{ groupId: string; playerId: string }> },
-) {
+export async function DELETE(request: Request, context: Context) {
   return withApiV1(async () => {
     const { groupId, playerId } = await context.params;
-    await requireApiGroupAction(request, groupId, "organize");
-    await getRosterService().deletePlayer(groupId, playerId);
-    return apiOk({ deleted: true });
+    const { access } = await requireApiGroupPlayer(request, groupId);
+    await getGroupAdminService().removePlayer(access, playerId);
+    return apiOk({ deleted: true as const });
   });
 }

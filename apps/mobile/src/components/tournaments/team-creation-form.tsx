@@ -118,8 +118,13 @@ export function TeamCreationForm({
     formatDupr(ids.reduce((sum, id) => sum + (byId.get(id)?.rating ?? 1000), 0) / ids.length);
   const paired = new Set(setup.pairs.flat());
   const unpaired = selected.filter((player) => !paired.has(player.id));
+  const toRated = (list: readonly { readonly id: string; readonly rating: number | null }[]) =>
+    list.map((player) => ({ id: player.id, rating: player.rating ?? 1000 }));
   const balance = (current: TeamSetup) =>
-    applyBalance(current, autoBalanceTeams(selected, current.pairs.map(([a, b]): [string, string] => [a, b]), current.teams.length));
+    applyBalance(
+      current,
+      autoBalanceTeams(toRated(selected), current.pairs.map(([a, b]): [string, string] => [a, b]), current.teams.length),
+    );
 
   function removeFromTournament(playerId: string) {
     roster.toggle(playerId);
@@ -199,7 +204,7 @@ export function TeamCreationForm({
               >
                 <View style={[styles.chip, active && styles.chipActive]}>
                   <RellyText variant="extrabold" style={[styles.chipText, active && styles.ink]}>
-                    {player.name} ({player.dupr})
+                    {player.dupr ? `${player.name} (${player.dupr})` : player.name}
                   </RellyText>
                   {active ? (
                     <View style={styles.chipRemove}>
@@ -255,7 +260,10 @@ export function TeamCreationForm({
                   { value: "", label: `Select Partner ${index + 1}...` },
                   ...unpaired
                     .filter((player) => player.id !== partners[1 - index])
-                    .map((player) => ({ value: player.id, label: `${player.name} (${player.dupr})` })),
+                    .map((player) => ({
+                      value: player.id,
+                      label: player.dupr ? `${player.name} (${player.dupr})` : player.name,
+                    })),
                 ]}
               />
             ))}
@@ -278,7 +286,7 @@ export function TeamCreationForm({
                 size="sm"
                 variant="secondary"
                 onPress={() => {
-                  setSetup((old) => addPairs(old, autoPairs(unpaired)));
+                  setSetup((old) => addPairs(old, autoPairs(toRated(unpaired))));
                   setPartners(["", ""]);
                 }}
                 style={styles.smallButton}

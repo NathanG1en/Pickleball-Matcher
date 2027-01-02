@@ -22,6 +22,7 @@ import { PlayerAccountService } from "@/lib/domain/player-account-service";
 import { McpConnectionService } from "@/lib/mcp/connection-service";
 import { QuickSessionService } from "@/lib/domain/quick-session-service";
 import { RosterService } from "@/lib/domain/roster-service";
+import { GroupAdminService } from "@/lib/domain/group-admin-service";
 import { SessionAdminService } from "@/lib/domain/session-admin-service";
 import type {
   GroupRecord,
@@ -90,6 +91,10 @@ export function getQuickSessionService(): QuickSessionService {
     now: () => serverDependencies().session.now(),
     nextId: (prefix) => `${prefix}_${serverDependencies().uuid().replace(/-/g, "").slice(0, 12)}`,
   });
+}
+
+export function getGroupAdminService(): GroupAdminService {
+  return new GroupAdminService(getActionRepository());
 }
 
 export function getSessionAdminService(): SessionAdminService {

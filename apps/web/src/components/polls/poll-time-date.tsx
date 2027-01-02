@@ -1,15 +1,15 @@
 "use client";
 
 import React from "react";
-import { formatRelativePollDate } from "@relly/core/utils/relative-poll-date";
+import { formatRelativePollDate } from "@relly/core/polls/format";
 import { useHydrated } from "@/lib/utils/hydration";
+
+export { formatRelativePollDate };
 
 const TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   hour: "numeric",
   minute: "2-digit",
 };
-
-export { formatRelativePollDate };
 
 export interface PollTimeDateProps {
   readonly date: Date | string | number;

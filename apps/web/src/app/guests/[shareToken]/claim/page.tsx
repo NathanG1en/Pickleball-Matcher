@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { formatDupr } from "@/lib/domain/rating-display";
 import { loadGuestProfileData } from "../load-guest-profile";
 import { ClaimGuestClient } from "./claim-guest-client";
 
@@ -19,25 +18,17 @@ export default async function ClaimGuestPage({
   params: Promise<{ shareToken: string }>;
 }) {
   const { shareToken } = await params;
-  const { repository, guest, activeGuestGroups, stats, viewerAccountId } =
-    await loadGuestProfileData(shareToken);
-
-  const viewerAccount = viewerAccountId
-    ? await repository.getPlayerAccount(viewerAccountId)
-    : null;
-
-  const groupCount = activeGuestGroups.length;
-  const totalGames = stats.wins + stats.losses;
+  const { guest, stats, viewerUsername } = await loadGuestProfileData(shareToken);
 
   return (
     <main className="min-h-dvh p-4 sm:p-6 flex items-center justify-center text-black">
       <ClaimGuestClient
         shareToken={guest.shareToken}
         guestName={guest.name}
-        guestRating={formatDupr(guest.rating)}
-        totalGames={totalGames}
-        groupCount={groupCount}
-        viewerUsername={viewerAccount?.username ?? null}
+        guestRating={guest.dupr}
+        totalGames={stats.wins + stats.losses}
+        groupCount={guest.groupCount}
+        viewerUsername={viewerUsername}
       />
     </main>
   );

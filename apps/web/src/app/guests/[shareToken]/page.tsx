@@ -10,7 +10,6 @@ import {
 import { OverallStatsCard } from "@/components/players/profile-sections";
 import { BackButton } from "@/components/ui/back-button";
 import { ChevronRightIcon, LockIcon } from "@/components/ui/icons";
-import { eloToDupr, formatDupr, getSkillTier } from "@/lib/domain/rating-display";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -36,35 +35,10 @@ export default async function GuestProfilePage({
     redirect(`/guests/${encodeURIComponent(shareToken)}/claim`);
   }
   const fromGroupId = queryParams?.fromGroup?.trim() || null;
-  const { repository, guest, activeGuestGroups, stats, viewerAccountId } =
+  const { guest, stats, sharedGroups, organizableGroups, canShare, viewerUsername, viewerAccountId } =
     await loadGuestProfileData(shareToken);
-  const activeGuestGroupIds = new Set(activeGuestGroups.map((g) => g.groupId));
-
-  const [viewerGroups, viewerAccount] = viewerAccountId
-    ? await Promise.all([
-        repository.listAccountGroups(viewerAccountId),
-        repository.getPlayerAccount(viewerAccountId),
-      ])
-    : [[], null];
-  const viewerGroupIds = new Set(viewerGroups.map((g) => g.id));
-
-  const sharedGroups = activeGuestGroups.filter((g) => viewerGroupIds.has(g.groupId));
-  const canShareGuest = Boolean(
-    viewerAccountId &&
-      viewerGroups.some((g) => (g.isHost || g.isOrganizer) && activeGuestGroupIds.has(g.id)),
-  );
-  const organizableGroups = viewerGroups
-    .filter((g) => (g.isHost || g.isOrganizer) && !activeGuestGroupIds.has(g.id))
-    .map((g) => ({ id: g.id, name: g.name }));
-
-  const tier = getSkillTier(eloToDupr(guest.rating));
-  const groupCount = activeGuestGroups.length;
-  const totalGames = stats.wins + stats.losses;
-  const winRatePercent = totalGames > 0 ? Number(((stats.wins / totalGames) * 100).toFixed(1)) : 0;
-
-  const canReturnToFromGroup = Boolean(
-    fromGroupId && viewerGroupIds.has(fromGroupId) && activeGuestGroupIds.has(fromGroupId),
-  );
+  const { groupCount } = guest;
+  const canReturnToFromGroup = Boolean(fromGroupId && sharedGroups.some((g) => g.id === fromGroupId));
 
   return (
     <main className="min-h-dvh p-4 sm:p-6 lg:p-8 pb-24">
@@ -92,7 +66,7 @@ export default async function GuestProfilePage({
               >
                 {getInitials(guest.name)}
               </div>
-              {canShareGuest && (
+              {canShare && (
                 <GuestShareButton guestName={guest.name} shareToken={guest.shareToken} />
               )}
             </div>
@@ -130,7 +104,7 @@ export default async function GuestProfilePage({
                     Skill Tier
                   </span>
                   <span className="text-sm sm:text-base font-black text-neutral-900">
-                    {tier.name}
+                    {guest.skillTier}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -138,7 +112,7 @@ export default async function GuestProfilePage({
                     Rating
                   </span>
                   <span className="rounded-full border-2 border-black bg-neutral-200 px-3 py-0.5 font-mono text-sm sm:text-base font-black text-black">
-                    {formatDupr(guest.rating)}
+                    {guest.dupr}
                   </span>
                 </div>
               </div>
@@ -148,10 +122,10 @@ export default async function GuestProfilePage({
 
         {/* Overall Stats Card (mirrors normal player profile in muted gray) */}
         <OverallStatsCard
-          sessionCount={stats.sessions}
+          sessionCount={stats.sessionCount}
           wins={stats.wins}
           losses={stats.losses}
-          winRatePercent={winRatePercent}
+          winRatePercent={stats.winRatePercent}
           tone="neutral"
         />
 
@@ -203,13 +177,13 @@ export default async function GuestProfilePage({
               ) : (
                 <ul className="space-y-2.5">
                   {sharedGroups.map((group) => (
-                    <li key={group.groupId}>
+                    <li key={group.id}>
                       <Link
-                        href={`/g/${group.groupId}`}
+                        href={`/g/${group.id}`}
                         className="group flex items-center justify-between gap-3 rounded-xl border-2 border-black bg-white px-4 py-3 text-sm font-bold shadow-[2px_2px_0px_0px_#000] hover:bg-neutral-50 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-[transform,background-color,box-shadow,border-color,color,opacity] cursor-pointer"
                       >
                         <span className="truncate font-black text-black group-hover:underline">
-                          {group.groupName}
+                          {group.name}
                         </span>
                         <ChevronRightIcon className="w-4 h-4 shrink-0 text-black" />
                       </Link>
@@ -220,7 +194,7 @@ export default async function GuestProfilePage({
             </section>
 
             <GuestAddToGroupCard
-              guestAccountId={guest.id}
+              guestAccountId={guest.guestAccountId}
               shareToken={guest.shareToken}
               guestName={guest.name}
               organizableGroups={organizableGroups}
@@ -229,7 +203,7 @@ export default async function GuestProfilePage({
             <GuestClaimCard
               guestName={guest.name}
               shareToken={guest.shareToken}
-              viewerUsername={viewerAccount?.username ?? null}
+              viewerUsername={viewerUsername}
               autoConfirm={autoConfirmClaim}
             />
           </div>
