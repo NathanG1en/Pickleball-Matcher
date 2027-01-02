@@ -19,11 +19,14 @@ import type { PlayerGender } from "@relly/core";
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
 import {
   BackButton,
+  BoltIcon,
   BottomSheet,
   Button,
+  CalendarIcon,
   Card,
   ChevronRightIcon,
   GroupPaddleBadgeIcon,
+  GroupsIcon,
   PlayCircleIcon,
   PlayerAvatar,
   RellyText,
@@ -57,6 +60,7 @@ export default function GroupDashboardScreen() {
   const [tab, setTab] = useState<GroupTab>("roster");
   const [rosterSearch, setRosterSearch] = useState("");
   const [addPlayerSheetOpen, setAddPlayerSheetOpen] = useState(false);
+  const [startSessionSheetOpen, setStartSessionSheetOpen] = useState(false);
   const [pollSheetOpen, setPollSheetOpen] = useState(false);
   const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [groupSettingsTab, setGroupSettingsTab] = useState<"General" | "Permissions" | "Info">("General");
@@ -94,6 +98,25 @@ export default function GroupDashboardScreen() {
       setNewName("");
       setAddPlayerSheetOpen(false);
       void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
+    },
+  });
+
+  const startOpenPlay = useMutation({
+    mutationFn: async () => {
+      const res = await api.openPlay.start(groupId, {});
+      return (res.session as { id: string }).id;
+    },
+    onSuccess: (sessionId) => {
+      setStartSessionSheetOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
+      void queryClient.invalidateQueries({ queryKey: ["groups"] });
+      router.push({
+        pathname: "/g/[groupId]/sessions/[sessionId]",
+        params: { groupId, sessionId },
+      });
+    },
+    onError: () => {
+      Alert.alert("Could not start Open Play", "Please try again.");
     },
   });
 
@@ -279,17 +302,22 @@ export default function GroupDashboardScreen() {
               </Pressable>
             ) : data.permissions.canStartSession ? (
               <View style={styles.ctaStack}>
-                <Button
-                  label="Start New Session"
-                  size="lg"
-                  leftIcon={<PlayCircleIcon size={22} color={colors.ink} />}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/g/[groupId]/sessions/new",
-                      params: { groupId },
-                    })
-                  }
-                />
+                {data.permissions.canOrganize ? (
+                  <Button
+                    label="Start New Session"
+                    size="lg"
+                    leftIcon={<PlayCircleIcon size={22} color={colors.ink} />}
+                    onPress={() => setStartSessionSheetOpen(true)}
+                  />
+                ) : (
+                  <Button
+                    label="Start Open Play"
+                    size="lg"
+                    loading={startOpenPlay.isPending}
+                    leftIcon={<PlayCircleIcon size={22} color={colors.ink} />}
+                    onPress={() => startOpenPlay.mutate()}
+                  />
+                )}
                 <Button
                   label="+ Create a Poll"
                   variant="secondary"
@@ -672,6 +700,66 @@ export default function GroupDashboardScreen() {
           </>
         ) : null}
       </ScrollView>
+
+      {/* BOTTOM SHEET 0: Start New Session (2-format sheet for hosts/organizers) */}
+      <BottomSheet
+        visible={startSessionSheetOpen}
+        onClose={() => setStartSessionSheetOpen(false)}
+        title="CHOOSE SESSION FORMAT"
+      >
+        <Card style={styles.sectionCard}>
+          <View style={styles.iconTitleRow}>
+            <View style={styles.limeIconBox}>
+              <BoltIcon size={18} color={colors.ink} strokeWidth={2.4} />
+            </View>
+            <RellyText variant="display" style={styles.sectionTitle}>
+              PREDETERMINED MATCHMAKING
+            </RellyText>
+          </View>
+          <RellyText variant="body" style={styles.meta}>
+            Auto-paired rounds with fair sit-outs.
+          </RellyText>
+          <Button
+            label="Start Matchmaking →"
+            variant="dark"
+            size="lg"
+            onPress={() => {
+              setStartSessionSheetOpen(false);
+              router.push({
+                pathname: "/g/[groupId]/sessions/new",
+                params: { groupId, step: "2" },
+              });
+            }}
+          />
+        </Card>
+
+        <Card style={styles.sectionCard}>
+          <View style={styles.iconTitleRow}>
+            <View style={[styles.limeIconBox, { backgroundColor: colors.sky }]}>
+              <GroupsIcon size={18} color={colors.ink} strokeWidth={2.4} />
+            </View>
+            <RellyText variant="display" style={styles.sectionTitle}>
+              OPEN PLAY
+            </RellyText>
+          </View>
+          <RellyText variant="body" style={styles.meta}>
+            Pick your own teams and log games.
+          </RellyText>
+          <View style={styles.openPlayDateRow}>
+            <CalendarIcon size={16} color={colors.ink} />
+            <RellyText variant="bold" style={styles.playerName}>
+              Today ({new Date().toLocaleDateString()})
+            </RellyText>
+          </View>
+          <Button
+            label="Start Open Play →"
+            variant="dark"
+            size="lg"
+            loading={startOpenPlay.isPending}
+            onPress={() => startOpenPlay.mutate()}
+          />
+        </Card>
+      </BottomSheet>
 
       {/* BOTTOM SHEET 1: Player Account Preview */}
       <BottomSheet
@@ -1212,4 +1300,15 @@ const styles = StyleSheet.create({
   underlineText: { fontSize: 14, color: colors.ink },
   underlineTextMuted: { color: colors.mutedStrong },
   sheetStack: { gap: 12, paddingTop: 4 },
+  openPlayDateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.divider,
+    backgroundColor: colors.canvas,
+  },
 });
