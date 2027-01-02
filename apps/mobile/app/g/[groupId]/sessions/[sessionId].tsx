@@ -1,5 +1,5 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, View } from "react-native";
@@ -7,8 +7,8 @@ import { ActivityIndicator, Alert, BackHandler, StyleSheet, View } from "react-n
 import type { SessionSnapshotResponse } from "@relly/api-client";
 import { colors, spacing } from "@relly/design-tokens";
 import { StructuredLiveView } from "@/components/sessions/live/structured-live-view";
-import { OpenPlayLiveView } from "@/components/sessions/open-play-live-view";
-import { SessionSummaryView } from "@/components/sessions/session-summary-view";
+import { OpenPlaySessionView } from "@/components/sessions/open-play/open-play-session-view";
+import { RegularSessionSummary } from "@/components/sessions/summary/regular-session-summary";
 import { BackButton, PageHeader, RellyText, Screen } from "@/components/ui";
 import { useForegroundRefetchInterval } from "@/hooks/use-foreground-polling";
 import { useNetworkStatus } from "@/hooks/use-network-status";
@@ -28,28 +28,24 @@ export default function LiveSessionScreen() {
     sessionId: string;
   }>();
   const router = useRouter();
-  const { api, account } = useAuth();
+  const { api } = useAuth();
   const queryClient = useQueryClient();
 
   const [drafts, setDrafts] = useState<SessionScoreDraftMap>({});
-  const [keepAwake, setKeepAwake] = useState(false);
+  const [keepAwake] = useState(false);
   const { isOnline } = useNetworkStatus();
   const [isActive, setIsActive] = useState(true);
   const refetchInterval = useForegroundRefetchInterval(isActive, 5_000);
 
   const snapshotQuery = useQuery({
     queryKey: ["session", groupId, sessionId],
-    queryFn: () =>
-      api.sessions.get<SessionSnapshotResponse>(groupId, sessionId),
+    queryFn: () => api.sessions.get<SessionSnapshotResponse>(groupId, sessionId),
     enabled: Boolean(groupId && sessionId),
     refetchInterval,
   });
 
-  const snapshot = useMemo(
-    () => (snapshotQuery.data ? reviveSnapshot(snapshotQuery.data) : null),
-    [snapshotQuery.data],
-  );
-  const session = snapshot?.session;
+  const data = snapshotQuery.data;
+  const session = data?.session;
 
   const sessionActive = session ? session.status === "active" : isActive;
   if (sessionActive !== isActive) setIsActive(sessionActive);
@@ -110,90 +106,24 @@ export default function LiveSessionScreen() {
     [sessionId],
   );
 
-  function invalidateAll() {
-    void queryClient.invalidateQueries({ queryKey: ["session", groupId, sessionId] });
-    void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
-    void queryClient.invalidateQueries({ queryKey: ["groups"] });
+  const liveSnapshot = useMemo(
+    () => (data && session?.type !== "open_play" && session?.status !== "completed" ? reviveSnapshot(data) : null),
+    [data, session?.type, session?.status],
+  );
+
+  if (data && session?.type === "open_play") {
+    return <OpenPlaySessionView groupId={groupId} data={data} />;
   }
 
-  const endOpenPlay = useMutation({
-    mutationFn: () => api.openPlay.end(groupId, sessionId),
-    onSuccess: () => invalidateAll(),
-  });
-
-  const joinOpenPlaySelf = useMutation({
-    mutationFn: () => api.openPlay.join(groupId, sessionId),
-    onSuccess: () => invalidateAll(),
-  });
-
-  const addPlayerToOpenPlay = useMutation({
-    mutationFn: (playerId: string) => api.openPlay.addPlayer(groupId, sessionId, { playerId }),
-    onSuccess: () => invalidateAll(),
-  });
-
-  const addGuestToOpenPlay = useMutation({
-    mutationFn: async (input: { name: string; gender: "male" | "female" }) => {
-      const created = await api.groups.addPlayer(groupId, input);
-      await api.openPlay.addPlayer(groupId, sessionId, { playerId: created.player.id });
-    },
-    onSuccess: () => invalidateAll(),
-  });
-
-  const recordOpenPlayGame = useMutation({
-    mutationFn: (input: {
-      team1Ids: string[];
-      team2Ids: string[];
-      team1Score: number;
-      team2Score: number;
-    }) =>
-      api.openPlay.submitGame(groupId, sessionId, {
-        team1PlayerIds: input.team1Ids,
-        team2PlayerIds: input.team2Ids,
-        team1Score: input.team1Score,
-        team2Score: input.team2Score,
-      }),
-    onSuccess: () => invalidateAll(),
-  });
-
-  if (snapshot && session && session.status === "completed") {
-    return (
-      <SessionSummaryView
-        groupId={groupId}
-        session={session}
-        players={snapshot.players}
-        startedRounds={snapshot.startedRounds}
-        games={snapshot.games ?? []}
-        viewerAccountId={account?.id ?? null}
-      />
-    );
+  if (data && session?.status === "completed") {
+    return <RegularSessionSummary groupId={groupId} data={data} />;
   }
 
-  if (snapshot && session && session.type === "open_play" && session.status === "active") {
-    return (
-      <OpenPlayLiveView
-        session={session}
-        players={snapshot.players}
-        attendance={snapshot.attendance}
-        games={snapshot.games ?? []}
-        viewerAccountId={account?.id ?? null}
-        keepAwake={keepAwake}
-        onToggleKeepAwake={() => setKeepAwake((v) => !v)}
-        onJoinSelf={() => joinOpenPlaySelf.mutate()}
-        onAddPlayerToSession={(playerId) => addPlayerToOpenPlay.mutate(playerId)}
-        onAddGuest={(input) => addGuestToOpenPlay.mutate(input)}
-        onRecordGame={(input) => recordOpenPlayGame.mutate(input)}
-        onEndSession={() => endOpenPlay.mutate()}
-        submittingGame={recordOpenPlayGame.isPending}
-        endingSession={endOpenPlay.isPending}
-      />
-    );
-  }
-
-  if (snapshot && session) {
+  if (liveSnapshot) {
     return (
       <StructuredLiveView
         groupId={groupId}
-        snapshot={snapshot}
+        snapshot={liveSnapshot}
         isOnline={isOnline}
         drafts={drafts}
         changeDrafts={changeDrafts}

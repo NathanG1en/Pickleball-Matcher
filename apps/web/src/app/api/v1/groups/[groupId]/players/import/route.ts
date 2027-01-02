@@ -10,6 +10,8 @@ import {
 } from "@/app/api/v1/_lib/http";
 
 const importSchema = z.object({
+  /** Also checks everyone in to this session. */
+  sessionId: z.string().min(1).optional(),
   entries: z
     .array(
       z.object({
@@ -28,9 +30,20 @@ export async function POST(
 ) {
   return withApiV1(async () => {
     const { groupId } = await context.params;
-    await requireApiGroupAction(request, groupId, "organize");
+    const { accountId } = await requireApiGroupAction(request, groupId, "organize");
     const body = importSchema.parse(await parseJsonBody(request));
     const service = getRosterService();
+
+    if (body.sessionId) {
+      const entries = body.entries.map((entry) => ({
+        kind: "guest" as const,
+        name: entry.name,
+        gender: entry.gender ?? null,
+        initialRating: normalizeInitialRating(entry.rating ?? 3.5),
+      }));
+      const { addedCount, skippedCount, errors } = await service.importPlayers(groupId, body.sessionId, entries, accountId);
+      return apiOk({ addedCount, skippedCount, errors }, 201);
+    }
 
     let addedCount = 0;
     for (const entry of body.entries) {

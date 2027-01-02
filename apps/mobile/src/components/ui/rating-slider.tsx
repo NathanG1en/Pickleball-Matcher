@@ -1,15 +1,14 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
 
 import { getSkillTier } from "@relly/core";
 import { borders, colors, radii } from "@relly/design-tokens";
+import { RATING_MAX, RATING_MIN, RATING_STEP, ratingAtPosition, snapRating } from "@/lib/rating-steps";
 import { RellyText } from "./relly-text";
 
-const MIN = 2;
-const MAX = 6;
-const STEP = 0.25;
-const INSET = 10;
-const clamp = (value: number) => Math.min(MAX, Math.max(MIN, value));
+const INSET = 12;
+const DRAG_THRESHOLD = 4;
+const LABELS = [2, 3, 4, 5, 6];
 
 export interface RatingSliderProps {
   readonly label: string;
@@ -17,78 +16,61 @@ export interface RatingSliderProps {
   readonly onChange: (value: number) => void;
 }
 
-/** DUPR slider matching the compact `RatingSlider` on web: drag it, or tap a point or a number. */
+/** Rating picker matching web's compact `RatingSlider`: tap or drag from 2.0 to 6.0 by quarters. */
 export function RatingSlider({ label, value, onChange }: RatingSliderProps) {
-  const width = useRef(0);
-  const grab = useRef({ x: 0, pageX: 0, pageY: 0 });
-
-  /** How far the finger has gone since it touched the slider. */
-  const travelled = ({ nativeEvent }: GestureResponderEvent) => ({
-    dx: nativeEvent.pageX - grab.current.pageX,
-    dy: nativeEvent.pageY - grab.current.pageY,
-  });
-  function moveBy(dx: number) {
-    const track = width.current - INSET * 2;
-    if (track <= 0) return;
-    const raw = MIN + ((grab.current.x + dx - INSET) / track) * (MAX - MIN);
-    onChange(clamp(Math.round(raw / STEP) * STEP));
-  }
-
-  const ratio = (value - MIN) / (MAX - MIN);
+  const [width, setWidth] = useState(0);
+  const startX = useRef(0);
+  const originX = useRef(0);
+  const dragging = useRef(false);
   const tier = getSkillTier(value);
+  const ratio = (value - RATING_MIN) / (RATING_MAX - RATING_MIN);
+  const leftFor = (share: number) => INSET + Math.max(0, width - INSET * 2) * share;
+
+  const moveTo = (pageX: number) => {
+    const next = ratingAtPosition(pageX - originX.current, width, INSET);
+    if (next !== value) onChange(next);
+  };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.topRow}>
-        <RellyText variant="extrabold" style={styles.label}>
-          {label.toUpperCase()}
-        </RellyText>
-        <View style={styles.valuePill}>
-          <RellyText variant="mono" style={styles.value}>
-            {value.toFixed(2)}
-          </RellyText>
+    <View style={styles.group}>
+      <View style={styles.labels}>
+        <RellyText variant="extrabold" style={styles.label}>{label}</RellyText>
+        <View style={styles.value}>
+          <RellyText variant="mono" style={styles.valueText}>{value.toFixed(2)}</RellyText>
         </View>
       </View>
-
       <View
-        onStartShouldSetResponder={() => true}
-        onResponderGrant={({ nativeEvent }) => {
-          grab.current = { x: nativeEvent.locationX, pageX: nativeEvent.pageX, pageY: nativeEvent.pageY };
-        }}
-        onResponderMove={(event) => {
-          const { dx, dy } = travelled(event);
-          if (Math.abs(dx) > Math.abs(dy)) moveBy(dx);
-        }}
-        onResponderRelease={(event) => {
-          const { dx, dy } = travelled(event);
-          if (Math.abs(dx) >= Math.abs(dy)) moveBy(dx);
-        }}
-        // Vertical drags are handed over to scroll the page.
-        onResponderTerminationRequest={(event) => {
-          const { dx, dy } = travelled(event);
-          return Math.abs(dy) > Math.abs(dx);
-        }}
-        style={styles.touchArea}
-        onLayout={(event) => {
-          width.current = event.nativeEvent.layout.width;
-        }}
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={label}
-        accessibilityValue={{ text: `${value.toFixed(2)}, ${tier.name}` }}
+        accessibilityValue={{ min: RATING_MIN, max: RATING_MAX, now: value, text: `${value.toFixed(2)}, ${tier.name}` }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={({ nativeEvent }) =>
-          onChange(clamp(value + (nativeEvent.actionName === "increment" ? STEP : -STEP)))
+          onChange(snapRating(value + (nativeEvent.actionName === "increment" ? RATING_STEP : -RATING_STEP)))
         }
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={({ nativeEvent }: GestureResponderEvent) => {
+          startX.current = nativeEvent.pageX;
+          originX.current = nativeEvent.pageX - nativeEvent.locationX;
+          dragging.current = false;
+        }}
+        onResponderMove={({ nativeEvent }: GestureResponderEvent) => {
+          if (Math.abs(nativeEvent.pageX - startX.current) > DRAG_THRESHOLD) dragging.current = true;
+          if (dragging.current) moveTo(nativeEvent.pageX);
+        }}
+        onResponderRelease={({ nativeEvent }: GestureResponderEvent) => moveTo(nativeEvent.pageX)}
+        // A vertical swipe that starts here still scrolls the sheet.
+        onResponderTerminationRequest={() => !dragging.current}
+        style={styles.touch}
       >
-        <View pointerEvents="none" style={styles.track} />
-        <View pointerEvents="none" style={styles.thumbRail}>
-          <View style={[styles.thumb, { left: `${ratio * 100}%` }]} />
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <View style={styles.track} />
+          <View style={[styles.thumb, { left: leftFor(ratio) - 12 }]} />
         </View>
       </View>
-
       <View style={styles.ticks}>
-        {[2, 3, 4, 5, 6].map((tick) => (
+        {LABELS.map((tick) => (
           <Pressable
             key={tick}
             onPress={() => onChange(tick)}
@@ -102,12 +84,9 @@ export function RatingSlider({ label, value, onChange }: RatingSliderProps) {
           </Pressable>
         ))}
       </View>
-
-      <RellyText style={styles.info}>
-        <RellyText variant="extrabold" style={styles.infoStrong}>
-          {value.toFixed(2)} · {tier.name}
-        </RellyText>
-        {"  —  "}
+      <RellyText style={styles.tier}>
+        <RellyText variant="extrabold" style={styles.tierName}>{value.toFixed(2)} · {tier.name}</RellyText>
+        {" — "}
         {tier.shortDescription}
       </RellyText>
     </View>
@@ -115,33 +94,40 @@ export function RatingSlider({ label, value, onChange }: RatingSliderProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 6 },
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  label: { fontSize: 12, letterSpacing: 0.3, color: colors.ink },
-  valuePill: {
+  group: { gap: 6 },
+  labels: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  label: { fontSize: 12, letterSpacing: 0.3, textTransform: "uppercase", color: colors.ink },
+  value: {
+    paddingHorizontal: 10,
+    paddingVertical: 2,
     borderRadius: radii.pill,
     borderWidth: borders.default,
     borderColor: colors.ink,
     backgroundColor: colors.accent,
-    paddingHorizontal: 10,
-    paddingVertical: 2,
   },
-  value: { fontSize: 12, color: colors.ink },
-  touchArea: { height: 32, justifyContent: "center" },
-  track: { height: 8, marginHorizontal: 8, borderRadius: radii.pill, backgroundColor: colors.ink },
-  thumbRail: { position: "absolute", top: 4, left: INSET, right: INSET, height: 24 },
+  valueText: { fontSize: 12, lineHeight: 16, color: colors.ink },
+  touch: { height: 28 },
+  track: {
+    position: "absolute",
+    top: 10,
+    left: 8,
+    right: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.ink,
+  },
   thumb: {
     position: "absolute",
+    top: 2,
     width: 24,
     height: 24,
-    marginLeft: -12,
-    borderRadius: radii.pill,
+    borderRadius: 12,
     borderWidth: 2.5,
     borderColor: colors.ink,
     backgroundColor: colors.accent,
   },
   ticks: { flexDirection: "row", justifyContent: "space-between" },
   tick: { fontSize: 12, color: colors.muted },
-  info: { marginTop: 14, fontSize: 12, lineHeight: 17, color: colors.mutedStrong },
-  infoStrong: { fontSize: 12, color: colors.ink },
+  tier: { fontSize: 12, lineHeight: 17, color: colors.mutedStrong },
+  tierName: { fontSize: 12, color: colors.ink },
 });

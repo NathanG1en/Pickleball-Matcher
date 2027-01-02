@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { borders, colors, radii, spacing, tones, touchTargets } from "@relly/design-tokens";
+import { borders, colors, radii, spacing, tints, touchTargets } from "@relly/design-tokens";
 import { AlertBanner } from "./alert-banner";
 import { Button, type ButtonVariant } from "./button";
 import { PressBox } from "./press-box";
@@ -48,7 +48,7 @@ export function DialogFrame({
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={close}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Close dialog" />
+        <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Dismiss dialog" />
         <View style={[styles.card, style]} accessibilityViewIsModal>
           {children}
         </View>
@@ -68,7 +68,7 @@ export interface DialogProps {
   readonly children?: ReactNode;
 }
 
-/** The PWA's `Modal`: title, one line of help, a close button and a scrolling body. */
+/** Centered dialog matching web's `Modal`: cream surface, heavy border, display title and scrolling body. */
 export function Dialog({
   visible,
   onClose,
@@ -76,7 +76,7 @@ export function Dialog({
   description,
   showClose,
   showCloseButton,
-  dismissable,
+  dismissable = true,
   children,
 }: DialogProps) {
   const renderClose = showClose ?? showCloseButton ?? true;
@@ -113,13 +113,15 @@ export interface ConfirmDialogProps {
   readonly cancelLabel?: string;
   readonly confirmVariant?: ButtonVariant;
   readonly variant?: ButtonVariant;
+  readonly stackedActions?: boolean;
+  readonly busy?: boolean;
   readonly pending?: boolean;
   readonly confirmDisabled?: boolean;
   readonly error?: string | null;
   readonly children?: ReactNode;
 }
 
-/** Asks before something that can't be taken back. `Alert` does nothing in a browser build. */
+/** Asks before something that can't be undone, or that starts something new. */
 export function ConfirmDialog({
   visible,
   onClose,
@@ -131,6 +133,8 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   confirmVariant,
   variant,
+  stackedActions = false,
+  busy = false,
   pending = false,
   confirmDisabled = false,
   error,
@@ -138,11 +142,12 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const body = message ?? description ?? "";
   const buttonVariant = confirmVariant ?? variant ?? "danger";
+  const isBusy = busy || pending;
   const close = () => {
-    if (!pending) onClose();
+    if (!isBusy) onClose();
   };
   return (
-    <Dialog visible={visible} onClose={close} title={title} showClose={false} dismissable={!pending}>
+    <Dialog visible={visible} onClose={close} title={title} showClose={false} dismissable={!isBusy}>
       {body ? (
         <RellyText variant="bold" style={styles.message}>
           {body}
@@ -150,16 +155,23 @@ export function ConfirmDialog({
       ) : null}
       {children}
       {error ? <AlertBanner message={error} /> : null}
-      <View style={styles.actions}>
-        <Button label={cancelLabel} variant="secondary" size="sm" disabled={pending} onPress={close} style={styles.action} />
+      <View style={[styles.actions, stackedActions && styles.actionsStacked]}>
+        <Button
+          label={cancelLabel}
+          variant="secondary"
+          size="md"
+          disabled={isBusy}
+          onPress={close}
+          style={[styles.action, stackedActions && styles.actionFull]}
+        />
         <Button
           label={confirmLabel}
           variant={buttonVariant}
-          size="sm"
+          size="md"
           loading={pending}
-          disabled={confirmDisabled}
+          disabled={isBusy || confirmDisabled}
           onPress={onConfirm}
-          style={styles.action}
+          style={[styles.action, stackedActions && styles.actionFull]}
         />
       </View>
     </Dialog>
@@ -168,7 +180,7 @@ export function ConfirmDialog({
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.lg },
-  backdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: tones.scrim },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: tints.scrim },
   card: {
     width: "100%",
     maxWidth: 448,
@@ -179,14 +191,16 @@ const styles = StyleSheet.create({
     borderRadius: radii.sheet,
     backgroundColor: colors.surface,
   },
-  body: { padding: 24, gap: spacing.lg },
+  body: { padding: spacing.xl, gap: spacing.lg },
   header: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
   flex: { flex: 1, gap: 4 },
   title: { fontSize: 24, lineHeight: 28, color: colors.ink },
-  description: { fontSize: 12, lineHeight: 16, color: colors.mutedStrong },
-  message: { fontSize: 14, lineHeight: 20, color: tones.neutral700 },
-  actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.md },
+  description: { fontSize: 12, lineHeight: 17, color: colors.mutedStrong },
+  message: { fontSize: 14, lineHeight: 20, color: colors.mutedStrong },
+  actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.md, paddingTop: 4 },
+  actionsStacked: { flexDirection: "column", flexWrap: "nowrap", justifyContent: "flex-start" },
   action: { minHeight: touchTargets.md, paddingHorizontal: 16 },
+  actionFull: { width: "100%" },
   close: { width: 36, height: 36, borderRadius: radii.pill },
   closeText: { fontSize: 20, lineHeight: 22, color: colors.ink },
 });

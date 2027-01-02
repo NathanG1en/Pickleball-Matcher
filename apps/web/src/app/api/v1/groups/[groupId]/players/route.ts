@@ -64,15 +64,15 @@ export async function POST(
       "accountId" in body
         ? await getRosterService().addAccount(groupId, body.accountId)
         : "guestAccountId" in body
-        ? await getRosterService().addGuestProfile(groupId, body.guestAccountId, { accountId })
-        : await getRosterService().createGuest(groupId, {
-            name: body.name,
-            gender: body.gender ?? null,
-            initialRating:
-              body.initialRating !== undefined
-                ? normalizeInitialRating(body.initialRating)
-                : 1000,
-          });
+          ? await getRosterService().addGuestProfile(groupId, body.guestAccountId, { accountId })
+          : await getRosterService().createGuest(groupId, {
+              name: body.name,
+              gender: body.gender ?? null,
+              initialRating:
+                body.initialRating !== undefined
+                  ? normalizeInitialRating(body.initialRating)
+                  : 1000,
+            });
 
     if (!player) throw new ApiHttpError(400, "invalid", "Unable to add player.");
 

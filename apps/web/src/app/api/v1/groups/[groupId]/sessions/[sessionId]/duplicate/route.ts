@@ -6,6 +6,7 @@ export async function POST(request: Request, context: SessionRouteContext) {
   return withApiV1(async () => {
     const { groupId, sessionId } = await context.params;
     await requireApiSessionOrganizer(request, groupId, sessionId);
-    return apiOk({ session: await getSessionAdminService().duplicate(groupId, sessionId) }, 201);
+    const session = await getSessionAdminService().duplicate(groupId, sessionId);
+    return apiOk({ session }, 201);
   });
 }

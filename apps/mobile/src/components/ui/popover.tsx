@@ -1,8 +1,7 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
-import { borders, colors } from "@relly/design-tokens";
+import { colors, spacing } from "@relly/design-tokens";
 
 export interface PopoverAnchor {
   readonly x: number;
@@ -11,75 +10,123 @@ export interface PopoverAnchor {
   readonly height: number;
 }
 
-/** Opens a popover beside a control: put `ref` on a `View` with `collapsable={false}` around it. */
+/** Opens a popover next to the view attached to `bindAnchor` (also aliased as `ref`). */
 export function usePopover() {
-  const ref = useRef<ComponentRef<typeof View>>(null);
+  const anchorNode = useRef<ComponentRef<typeof View> | null>(null);
   const [anchor, setAnchor] = useState<PopoverAnchor | null>(null);
-  return {
-    ref,
-    anchor,
-    open: () => ref.current?.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height })),
-    close: () => setAnchor(null),
-  };
+  const bindAnchor = useCallback((node: ComponentRef<typeof View> | null) => {
+    anchorNode.current = node;
+  }, []);
+  const open = useCallback(() => {
+    anchorNode.current?.measureInWindow((x: number, y: number, width: number, height: number) =>
+      setAnchor({ x, y, width, height }),
+    );
+  }, []);
+  const close = useCallback(() => setAnchor(null), []);
+  return { bindAnchor, ref: bindAnchor, anchor, open, close };
 }
 
-/** A floating list below its anchor, or above when there is more room there. */
+const GAP = 6;
+
+/**
+ * Menu box anchored to a control, like web's dropdowns. It opens below its anchor, or above when
+ * there is no room, and stays clear of the keyboard. `onClosed` runs once it has gone: iOS can't
+ * present a dialog while this one is still being dismissed.
+ */
 export function Popover({
   anchor,
   onClose,
-  align = "left",
+  onClosed,
   width,
-  maxHeight = 240,
+  maxHeight,
+  align = "left",
   label,
   children,
 }: {
   readonly anchor: PopoverAnchor | null;
   readonly onClose: () => void;
-  readonly align?: "left" | "right";
-  /** Defaults to the anchor's own width. */
+  readonly onClosed?: () => void;
+  /** Defaults to the anchor's width. */
   readonly width?: number;
   readonly maxHeight?: number;
+  readonly align?: "left" | "right";
   readonly label: string;
   readonly children: ReactNode;
 }) {
   const screen = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  if (!anchor) return null;
+  const [height, setHeight] = useState<number | null>(null);
+  const [keyboard, setKeyboard] = useState(0);
+  const wasOpen = useRef(false);
 
-  const boxWidth = Math.min(width ?? anchor.width, screen.width - 32);
-  const wantedLeft = align === "right" ? anchor.x + anchor.width - boxWidth : anchor.x;
-  const left = Math.min(Math.max(16, wantedLeft), screen.width - boxWidth - 16);
-  const below = screen.height - insets.bottom - (anchor.y + anchor.height) - 16;
-  const above = anchor.y - insets.top - 16;
-  const opensUp = below < Math.min(maxHeight, 200) && above > below;
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", (event) => setKeyboard(event.endCoordinates.height));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setKeyboard(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (anchor) {
+      wasOpen.current = true;
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    if (Platform.OS !== "ios") onClosed?.();
+  }, [anchor, onClosed]);
+
+  const boxWidth = Math.min(width ?? anchor?.width ?? 0, screen.width - spacing.md * 2);
+  const measuredHeight = height ?? 0;
+  const bottom = screen.height - keyboard - spacing.sm;
+  const below = anchor ? anchor.y + anchor.height + GAP : 0;
+  const above = anchor ? anchor.y - GAP - measuredHeight : 0;
+  const top =
+    below + measuredHeight <= bottom
+      ? below
+      : Math.max(spacing.sm, Math.min(above, bottom - measuredHeight));
+  const wantedLeft = anchor ? (align === "right" ? anchor.x + anchor.width - boxWidth : anchor.x) : 0;
+  const left = Math.min(Math.max(spacing.sm, wantedLeft), Math.max(spacing.sm, screen.width - boxWidth - spacing.sm));
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close menu" />
+    <Modal
+      visible={anchor !== null}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}
+      onDismiss={Platform.OS === "ios" ? onClosed : undefined}
+    >
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={`Close ${label}`} />
       <View
-        accessibilityLabel={label}
+        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
         style={[
           styles.box,
-          { left, width: boxWidth, maxHeight: Math.min(maxHeight, opensUp ? above : below) },
-          opensUp ? { bottom: screen.height - anchor.y + 4 } : { top: anchor.y + anchor.height + 4 },
+          maxHeight ? { maxHeight } : null,
+          { top, left, width: boxWidth, opacity: height === null ? 0 : 1 },
         ]}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
+        {maxHeight ? (
+          <ScrollView keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        ) : (
+          children
+        )}
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  backdrop: StyleSheet.absoluteFill,
   box: {
     position: "absolute",
     overflow: "hidden",
-    borderWidth: borders.default,
+    borderRadius: 20,
+    borderWidth: 2.5,
     borderColor: colors.ink,
-    borderRadius: 14,
     backgroundColor: colors.surface,
+    padding: 8,
   },
-  content: { padding: 4 },
 });

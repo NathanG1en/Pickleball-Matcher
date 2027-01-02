@@ -36,7 +36,15 @@ export function reviveDates(value: unknown): unknown {
 }
 
 export function reviveSnapshot(response: SessionSnapshotResponse): LiveSnapshot {
-  return reviveDates(response) as LiveSnapshot;
+  const revived = reviveDates(response) as LiveSnapshot;
+  return {
+    ...revived,
+    players: revived.players.map((player) => ({
+      ...player,
+      rating: player.rating ?? 0,
+      initialRating: player.initialRating ?? 0,
+    })),
+  };
 }
 
 /** The response with one match replaced, so a saved score shows before the next poll. */
