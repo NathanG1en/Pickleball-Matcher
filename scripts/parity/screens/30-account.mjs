@@ -34,6 +34,14 @@ const googleAnswers = (status, body) => async (page, app) => {
   await press(page, "Continue with Google");
 };
 
+async function openSettings(page, app) {
+  if (app === "web") await page.getByRole("button", { name: /options/i }).first().click();
+  else await page.getByRole("button", { name: "···" }).click();
+  await settle(page);
+  await page.getByText("Settings", { exact: true }).last().click();
+  await settle(page);
+}
+
 const GOOGLE_EMAIL_UNVERIFIED =
   "An account already uses this email but hasn't verified it. Sign in with your username and password (or reset your password), verify the email, then use Google.";
 
@@ -79,12 +87,14 @@ export default (data) => [
   { name: "profile-add-email", web: "/players", mobile: "/profile", steps: (page, app) => press(page, app === "web" ? "Add email →" : "Add email") },
   { name: "profile-email-unverified", web: "/players", mobile: "/profile", as: UNVERIFIED },
   { name: "profile-change-email", web: "/players", mobile: "/profile", as: UNVERIFIED, steps: (page) => press(page, "Change email") },
-  { name: "settings-email", web: "/players", mobile: "/profile", as: UNVERIFIED, steps: async (page, app) => {
-    if (app === "web") await page.getByRole("button", { name: /options/i }).first().click();
-    else await page.getByRole("button", { name: "···" }).click();
-    await settle(page);
-    await page.getByText("Settings", { exact: true }).last().click();
-    await settle(page);
+  { name: "settings-email", web: "/players", mobile: "/profile", as: UNVERIFIED, steps: openSettings },
+  { name: "settings-password-wrong", web: "/players", mobile: "/profile", steps: async (page, app) => {
+    await openSettings(page, app);
+    await page.getByPlaceholder("Enter current password").fill("not-the-password");
+    await page.getByPlaceholder("At least 10 characters").fill("nimbus-two-thousand");
+    await page.getByPlaceholder("Re-enter new password").fill("nimbus-two-thousand");
+    await press(page, "Update Password");
+    await page.getByText("Current password is incorrect.").waitFor();
   } },
   // The PWA reads the Google sign-in from a signed cookie only Neon Auth can start, so its side stays on Sign In.
   { name: "google-finish-signup", web: "/player-login", mobile: "/login", as: null, steps: googleAnswers(200, { ok: true, data: {

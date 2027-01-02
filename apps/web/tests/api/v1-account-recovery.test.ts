@@ -16,6 +16,7 @@ import { PUT as emailPut } from "@/app/api/v1/auth/email/route";
 import { POST as forgotPost } from "@/app/api/v1/auth/forgot-password/route";
 import { POST as loginPost } from "@/app/api/v1/auth/login/route";
 import { GET as meGet } from "@/app/api/v1/auth/me/route";
+import { PUT as passwordPut } from "@/app/api/v1/auth/password/route";
 import { POST as resetPost } from "@/app/api/v1/auth/reset-password/route";
 import { POST as signupPost } from "@/app/api/v1/auth/signup/route";
 import { POST as verifyPost } from "@/app/api/v1/auth/verify-email/route";
@@ -145,6 +146,47 @@ describe("/api/v1/auth password reset", () => {
     }
     expect(await guess()).toEqual(tooMany(15));
     expect((await login(PASSWORD)).status).toBe(200);
+  });
+});
+
+describe("/api/v1/auth/password", () => {
+  const change = (currentPassword: string, token?: string, confirmPassword = NEW_PASSWORD) =>
+    call(passwordPut, { currentPassword, newPassword: NEW_PASSWORD, confirmPassword }, { token });
+
+  it("changes the password, keeping this device signed in and signing out the others", async () => {
+    const token = await signUp();
+    const { status, json } = await change(PASSWORD, token);
+    expect(status).toBe(200);
+    expect(json.data.account).toMatchObject({ username: "rally_player", hasPassword: true });
+    expect((await call(meGet as Handler, undefined, { token })).status).toBe(401);
+    expect((await call(meGet as Handler, undefined, { token: json.data.token })).status).toBe(200);
+    expect((await login(PASSWORD)).status).toBe(401);
+    expect((await login(NEW_PASSWORD)).status).toBe(200);
+  });
+
+  it("refuses a wrong or missing current password without signing the player out", async () => {
+    const token = await signUp();
+    for (const [current, error] of [["not-my-password", "Current password is incorrect."], ["", "Current password is required."]]) {
+      const { status, json } = await change(current, token);
+      expect(status).not.toBe(401);
+      expect(json).toMatchObject({ ok: false, error, field: "currentPassword" });
+    }
+    expect((await call(meGet as Handler, undefined, { token })).status).toBe(200);
+  });
+
+  it("needs a signed-in player and matching passwords", async () => {
+    expect((await change(PASSWORD)).status).toBe(401);
+    expect((await change(PASSWORD, await signUp(), "something-else-1")).status).toBe(422);
+    expect((await login(PASSWORD)).status).toBe(200);
+  });
+
+  it("sets a first password for an account that has none", async () => {
+    const token = await signUp();
+    const withoutPassword = { ...(await account())!, passwordHash: null };
+    const lookup = vi.spyOn(repository, "getPlayerAccount").mockResolvedValue(withoutPassword);
+    expect((await change("", token)).status).toBe(200);
+    lookup.mockRestore();
+    expect((await login(NEW_PASSWORD)).status).toBe(200);
   });
 });
 

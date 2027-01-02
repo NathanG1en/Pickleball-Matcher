@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Switch, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import {
   ApiClientError,
@@ -15,17 +15,15 @@ import { borders, colors, radii, spacing, typography } from "@relly/design-token
 import {
   BellIcon,
   BellOffIcon,
-  BottomSheet,
   Button,
   Card,
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  LockIcon,
   RellyText,
   TrainingIcon,
 } from "@/components/ui";
-import { useAlertPreferences } from "@/hooks/use-alert-preferences";
+import { GroupAlertsSheet } from "@/components/notifications/alert-preferences";
 import { useDeviceAlerts } from "@/hooks/use-device-alerts";
 import { useAuth } from "@/lib/auth-context";
 import { hardShadow } from "@/lib/hard-shadow";
@@ -54,7 +52,6 @@ function formatPollCommaTime(iso: string): string {
 /**
  * 1:1 match of `GroupPollsCard` + `GroupNotificationsTrigger` +
  * `PollNotificationPreferencesCard` in `apps/web/src/components/polls/`.
- * Push notification switch logic is left untouched (owned by PR 360).
  */
 export function GroupPollsView({
   groupId,
@@ -72,9 +69,7 @@ export function GroupPollsView({
   const router = useRouter();
   const [notifOpen, setNotifOpen] = useState(false);
   const device = useDeviceAlerts();
-  const alerts = useAlertPreferences({ groupId });
   const pushEnabled = device.enabled;
-  const pushMsg = device.message;
 
   return (
     <>
@@ -257,95 +252,7 @@ export function GroupPollsView({
         )}
       </Card>
 
-      {/* Group Notification Preferences Sheet (push switch logic preserved for PR 360) */}
-      <BottomSheet
-        visible={notifOpen}
-        onClose={() => setNotifOpen(false)}
-        title={`${groupName.toUpperCase()} ALERTS`}
-        subtitle={
-          pushEnabled
-            ? (alerts.error ?? "On for this device · Group settings")
-            : "Notifications are off on this device"
-        }
-      >
-        {!pushEnabled ? (
-          <View style={styles.notifOffCard}>
-            <RellyText variant="extrabold" style={styles.notifTitle}>
-              Notifications are off on this device
-            </RellyText>
-            <RellyText variant="body" style={styles.mutedCopy}>
-              Turn them on to receive poll updates and confirmations.
-            </RellyText>
-            <Button label={device.enableLabel} size="md" loading={device.busy} onPress={device.enable} />
-            {pushMsg ? (
-              <RellyText variant="bold" style={styles.pollSubMeta}>
-                {pushMsg}
-              </RellyText>
-            ) : null}
-          </View>
-        ) : (
-          <View style={styles.dividedList}>
-            <View style={styles.prefRow}>
-              <View style={styles.flex}>
-                <RellyText variant="extrabold" style={styles.notifTitle}>
-                  New courts
-                </RellyText>
-                <RellyText variant="body" style={styles.pollSubMeta}>
-                  When someone suggests a spot
-                </RellyText>
-              </View>
-              <Switch
-                value={alerts.preferences.notifyNewCourtProposals}
-                disabled={alerts.busy}
-                onValueChange={() => alerts.toggle("notifyNewCourtProposals")}
-                trackColor={{ false: colors.divider, true: colors.ink }}
-                thumbColor={alerts.preferences.notifyNewCourtProposals ? colors.accent : colors.white}
-              />
-            </View>
-            <View style={[styles.prefRow, styles.rowBorder]}>
-              <View style={styles.flex}>
-                <RellyText variant="extrabold" style={styles.notifTitle}>
-                  Votes
-                </RellyText>
-                <RellyText variant="body" style={styles.pollSubMeta}>
-                  Vote updates & changes
-                </RellyText>
-              </View>
-              <Switch
-                value={alerts.preferences.notifyPollVotes}
-                disabled={alerts.busy}
-                onValueChange={() => alerts.toggle("notifyPollVotes")}
-                trackColor={{ false: colors.divider, true: colors.ink }}
-                thumbColor={alerts.preferences.notifyPollVotes ? colors.accent : colors.white}
-              />
-            </View>
-            <View style={[styles.prefRow, styles.rowBorder]}>
-              <View style={styles.flex}>
-                <RellyText variant="extrabold" style={styles.notifTitle}>
-                  New times
-                </RellyText>
-                <RellyText variant="body" style={styles.pollSubMeta}>
-                  Alternate play time ideas
-                </RellyText>
-              </View>
-              <Switch
-                value={alerts.preferences.notifyNewTimeProposals}
-                disabled={alerts.busy}
-                onValueChange={() => alerts.toggle("notifyNewTimeProposals")}
-                trackColor={{ false: colors.divider, true: colors.ink }}
-                thumbColor={alerts.preferences.notifyNewTimeProposals ? colors.accent : colors.white}
-              />
-            </View>
-          </View>
-        )}
-
-        <View style={styles.lockFooter}>
-          <LockIcon size={13} color={colors.mutedStrong} />
-          <RellyText variant="bold" style={styles.pollSubMeta}>
-            Final court confirmations are always sent.
-          </RellyText>
-        </View>
-      </BottomSheet>
+      <GroupAlertsSheet visible={notifOpen} onClose={() => setNotifOpen(false)} groupId={groupId} groupName={groupName} />
     </>
   );
 }
@@ -987,32 +894,9 @@ const styles = StyleSheet.create({
   },
   barFill: { height: "100%", borderRadius: 4 },
 
-  notifOffCard: {
-    borderRadius: 14,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    backgroundColor: colors.white,
-    padding: 14,
-    gap: 10,
-  },
   notifTitle: { fontSize: 14, color: colors.ink },
   dividedList: { borderTopWidth: 1, borderTopColor: colors.divider },
   rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
-  prefRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    paddingVertical: 11,
-  },
-  lockFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-    paddingTop: 10,
-  },
 
   emptyCard: { alignItems: "center", gap: 6, paddingVertical: spacing.lg, borderRadius: 20 },
   leaderboardBox: {

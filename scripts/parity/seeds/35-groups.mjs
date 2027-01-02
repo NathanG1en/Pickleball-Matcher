@@ -35,13 +35,13 @@ export default async function seed({ api, sql, data }) {
   }
 
   async function createPoll(host, groupId, input) {
-    const { poll } = await api("POST", `/groups/${groupId}/polls`, { publish: true, ...input }, tokens[host]);
+    const { poll } = await api("POST", `/groups/${groupId}/polls`, { publishImmediately: true, ...input }, tokens[host]);
     return poll;
   }
 
   const vote = (username, groupId, poll, courts, cantMakeIt = false) =>
     api("POST", `/groups/${groupId}/polls/${poll.id}/vote`, {
-      optionIds: poll.options.filter((option) => courts.includes(option.courtName)).map((option) => option.id),
+      selectedOptionIds: poll.options.filter((option) => courts.includes(option.courtName)).map((option) => option.id),
       cantMakeIt,
     }, tokens[username]);
 

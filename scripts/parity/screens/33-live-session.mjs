@@ -81,8 +81,10 @@ export default (data) => [
   {
     name: "live-player-view",
     path: data.liveRoundTwo,
-    as: "hermione",
+    as: data.livePlayer,
   },
+  // Absent when the one sitting out is the host or a guest.
+  ...(data.liveSitter ? [{ name: "live-player-sitting", path: data.liveRoundTwo, as: data.liveSitter }] : []),
   {
     name: "live-waiting-player",
     path: data.liveProposal,

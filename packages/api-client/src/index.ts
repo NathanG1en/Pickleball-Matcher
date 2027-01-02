@@ -60,6 +60,8 @@ export interface ApiSelfAccount {
   readonly gender: PlayerGender | null;
   readonly email: string | null;
   readonly emailVerified: boolean;
+  /** False for an account made with Google or Apple that never set one. */
+  readonly hasPassword: boolean;
   readonly skillLevel: PlayerSkillLevel;
   readonly rating: number;
   readonly dupr: string;
@@ -543,6 +545,9 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
       changeEmail: (input: { email: string }) =>
         request<{ email: string }>("PUT", "/api/v1/auth/email", input),
       resendEmailCode: () => request<{ email: string }>("POST", "/api/v1/auth/email/resend"),
+      /** Leave `currentPassword` out when the account has none. The answer replaces this device's session. */
+      updatePassword: (input: { currentPassword?: string; newPassword: string; confirmPassword: string }) =>
+        request<AuthSessionResponse>("PUT", "/api/v1/auth/password", input),
       deleteAccount: () => request<{ deleted: true }>("DELETE", "/api/v1/auth/account"),
       oauthApple: (input: {
         idToken: string;

@@ -34,7 +34,8 @@ if (!(await isUp(info.webUrl))) {
 if (!(await isUp(info.mobileUrl))) {
   state.mobilePid = startDetached("npx", ["expo", "start", "--web", "--offline", "--port", `31${slot}1`], {
     cwd: path.join(ROOT, "apps/mobile"),
-    env: { ...process.env, CI: "1", BROWSER: "none", EXPO_PUBLIC_API_BASE_URL: info.webUrl, EXPO_PUBLIC_EAS_PROJECT_ID: "parity-preview", EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: "parity.apps.googleusercontent.com" },
+    // Metro caches EXPO_PUBLIC_ values in the temporary folder, so another app run from this checkout would leak its own in.
+    env: { ...process.env, TMPDIR: info.dir, CI: "1", BROWSER: "none", EXPO_PUBLIC_API_BASE_URL: info.webUrl, EXPO_PUBLIC_EAS_PROJECT_ID: "parity-preview", EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: "parity.apps.googleusercontent.com" },
     log: path.join(info.dir, "mobile.log"),
   });
 }
