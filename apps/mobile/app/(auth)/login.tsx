@@ -1,19 +1,30 @@
 import * as AppleAuthentication from "expo-apple-authentication";
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { useState } from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { ApiClientError } from "@relly/api-client";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
-import { Button, RellyMascot, RellyText, Screen, TextField } from "@/components/ui";
+import {
+  AppleIcon,
+  BackButton,
+  Button,
+  EyeIcon,
+  EyeOffIcon,
+  RellyText,
+  Screen,
+  TextField,
+} from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
 /**
- * Mirrors `apps/web/src/components/players/auth-split-layout.tsx` + `player-login-form.tsx`:
- * form sits directly on the dot-grid canvas with uppercase Barlow Condensed display title,
- * white bordered inputs, password visibility toggle, lime primary CTA, and `or` divider.
+ * Mirrors `apps/web/src/app/(auth)/players/login/page.tsx` (`01-login.png`):
+ * top-left `< Back` pill, vertically centered uppercase `PLAYER SIGN IN`,
+ * shadowed `rounded-2xl` inputs with eye toggle, `Forgot password?`,
+ * `Sign In`, `— or —`, white bordered OAuth button, and `New player? Create an account`.
  */
 export default function LoginScreen() {
+  const router = useRouter();
   const { api, apiBaseUrl, setSession } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -72,106 +83,133 @@ export default function LoginScreen() {
 
   return (
     <Screen>
-      <View style={styles.hero}>
-        <RellyMascot pose="wave" size="sm" />
+      <BackButton
+        label="Back"
+        onPress={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace("/(auth)/welcome");
+        }}
+      />
+
+      <View style={styles.centerWrap}>
         <RellyText variant="display" style={styles.title}>
           PLAYER SIGN IN
         </RellyText>
-      </View>
 
-      {error ? (
-        <View style={styles.alert}>
-          <RellyText variant="bold" style={styles.alertText}>
-            {error}
-          </RellyText>
-        </View>
-      ) : null}
+        {error ? (
+          <View style={styles.alert}>
+            <RellyText variant="bold" style={styles.alertText}>
+              {error}
+            </RellyText>
+          </View>
+        ) : null}
 
-      <View style={styles.form}>
-        <TextField
-          label="Username or Email"
-          value={identifier}
-          onChangeText={setIdentifier}
-          autoCapitalize="none"
-          autoCorrect={false}
-          placeholder="e.g. rally_champ or you@example.com"
-        />
-
-        <View style={styles.passwordWrap}>
+        <View style={styles.form}>
           <TextField
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry={!passwordVisible}
-            placeholder="Enter password"
-            style={styles.passwordInput}
+            label="Username or Email"
+            value={identifier}
+            onChangeText={setIdentifier}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="e.g. rally_champ or you@example.com"
           />
-          <Pressable
-            onPress={() => setPasswordVisible((v) => !v)}
-            style={styles.toggleBtn}
-            accessibilityRole="button"
-          >
-            <RellyText variant="bold" style={styles.toggleText}>
-              {passwordVisible ? "Hide" : "Show"}
-            </RellyText>
-          </Pressable>
-        </View>
 
-        <Button
-          label={submitting ? "Signing in…" : "Sign In"}
-          size="lg"
-          onPress={handleLogin}
-          loading={submitting}
-          disabled={!identifier.trim() || !password}
-        />
-      </View>
-
-      {Platform.OS === "ios" ? (
-        <>
-          <View style={styles.dividerRow}>
-            <View style={styles.dividerLine} />
-            <RellyText variant="bold" style={styles.dividerText}>
-              or
-            </RellyText>
-            <View style={styles.dividerLine} />
+          <View style={styles.passwordGroup}>
+            <TextField
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!passwordVisible}
+              rightElement={
+                <Pressable
+                  onPress={() => setPasswordVisible((v) => !v)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={passwordVisible ? "Hide password" : "Show password"}
+                >
+                  {passwordVisible ? (
+                    <EyeOffIcon size={20} color={colors.ink} />
+                  ) : (
+                    <EyeIcon size={20} color={colors.ink} />
+                  )}
+                </Pressable>
+              }
+            />
+            <Pressable
+              onPress={() =>
+                Alert.alert(
+                  "Reset Password",
+                  "Use Forgot Password on the Relly web app to reset your password via recovery email.",
+                )
+              }
+              style={styles.forgotWrap}
+              accessibilityRole="button"
+            >
+              <RellyText variant="bold" style={styles.forgotText}>
+                Forgot password?
+              </RellyText>
+            </Pressable>
           </View>
 
           <Button
-            label="Continue with Apple"
-            variant="dark"
+            label={submitting ? "Signing in…" : "Sign In"}
             size="lg"
-            onPress={handleAppleSignIn}
+            onPress={handleLogin}
+            loading={submitting}
+            disabled={!identifier.trim() || !password}
           />
-        </>
-      ) : null}
+        </View>
 
-      <View style={styles.footer}>
-        <RellyText variant="bold" style={styles.footerText}>
-          New player?{" "}
-        </RellyText>
-        <Link href="/(auth)/signup" asChild>
-          <Pressable accessibilityRole="link">
-            <RellyText variant="extrabold" style={styles.footerLink}>
-              Create account
-            </RellyText>
-          </Pressable>
-        </Link>
+        {Platform.OS === "ios" ? (
+          <>
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <RellyText variant="bold" style={styles.dividerText}>
+                or
+              </RellyText>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <Button
+              label="Continue with Apple"
+              variant="secondary"
+              size="lg"
+              leftIcon={<AppleIcon size={18} color={colors.ink} />}
+              onPress={handleAppleSignIn}
+            />
+          </>
+        ) : null}
+
+        <View style={styles.footer}>
+          <RellyText variant="bold" style={styles.footerText}>
+            New player?{" "}
+          </RellyText>
+          <Link href="/(auth)/signup" asChild>
+            <Pressable accessibilityRole="link">
+              <RellyText variant="extrabold" style={styles.footerLink}>
+                Create an account
+              </RellyText>
+            </Pressable>
+          </Link>
+        </View>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    marginTop: spacing.xl,
-    alignItems: "center",
-    gap: spacing.sm,
+  centerWrap: {
+    flex: 1,
+    paddingTop: 56,
+    gap: 18,
   },
   title: {
-    fontSize: 40,
-    lineHeight: 42,
+    fontSize: 38,
+    lineHeight: 40,
+    letterSpacing: -0.5,
     color: colors.ink,
     textAlign: "center",
+    marginBottom: 4,
   },
   alert: {
     backgroundColor: colors.danger,
@@ -186,22 +224,15 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   form: {
-    gap: spacing.md,
+    gap: 16,
   },
-  passwordWrap: {
-    position: "relative",
+  passwordGroup: {
+    gap: 8,
   },
-  passwordInput: {
-    paddingRight: 64,
+  forgotWrap: {
+    alignSelf: "flex-end",
   },
-  toggleBtn: {
-    position: "absolute",
-    right: 12,
-    bottom: 10,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-  },
-  toggleText: {
+  forgotText: {
     fontSize: 13,
     color: colors.mutedStrong,
   },
@@ -209,6 +240,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
+    marginVertical: 2,
   },
   dividerLine: {
     flex: 1,
@@ -216,14 +248,14 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.14)",
   },
   dividerText: {
-    fontSize: 12,
+    fontSize: 13,
     color: colors.mutedStrong,
   },
   footer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: spacing.xs,
+    marginTop: 2,
   },
   footerText: {
     fontSize: 14,

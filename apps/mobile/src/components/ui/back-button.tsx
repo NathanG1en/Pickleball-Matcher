@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { borders, colors, radii, touchTargets } from "@relly/design-tokens";
@@ -21,30 +21,38 @@ export function BackButton({ label = "Back", onPress }: BackButtonProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Back to ${label}`}
+      style={styles.pressable}
       onPress={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         if (onPress) onPress();
         else router.back();
       }}
-      style={({ pressed }) => [
-        styles.pill,
-        {
-          boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
-          transform: pressed
-            ? [{ translateX: 1 }, { translateY: 1 }]
-            : [{ translateX: 0 }, { translateY: 0 }],
-        },
-      ]}
     >
-      <Text style={styles.chevron}>‹</Text>
-      <Text style={styles.label}>{label}</Text>
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.pill,
+            {
+              boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+              transform: pressed
+                ? [{ translateX: 1 }, { translateY: 1 }]
+                : [{ translateX: 0 }, { translateY: 0 }],
+            },
+          ]}
+        >
+          <Text style={styles.chevron}>‹</Text>
+          <Text style={styles.label}>{label}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  pill: {
+  pressable: {
     alignSelf: "flex-start",
+  },
+  pill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
