@@ -4,17 +4,16 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Line, Polygon } from "react-native-svg";
 
-import type { ChallengeTemplateRecord } from "@relly/core";
 import { borders, colors, spacing } from "@relly/design-tokens";
 import { DrillLibraryView } from "@/components/training/drill-library-view";
+import { ThisWeekCard } from "@/components/training/this-week-card";
+import { TrainingPlanCard } from "@/components/training/training-plan-card";
 import {
   Button,
-  CalendarIcon,
   Card,
   RellyMascot,
   RellyText,
   Screen,
-  TrainingIcon,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
@@ -26,8 +25,6 @@ const SKILLS = [
   "Serving",
   "Strategy",
 ] as const;
-
-const DAYS = ["S", "M", "T", "W", "T", "F", "S"] as const;
 
 /**
  * 1:1 match of `apps/web/src/app/(app)/training/page.tsx` (`05-training.png`):
@@ -53,8 +50,18 @@ export default function TrainingTabScreen() {
   });
 
   const data = trainingQuery.data;
-  const todayIdx = new Date().getDay();
-  const todayDate = new Date().getDate();
+  const drills = data?.drills ?? [];
+  const plans = data?.plans ?? [];
+  const recentResults = data?.recentResults ?? [];
+  const personalBests = data?.personalBests ?? {};
+  const streakWeeks = data?.streakWeeks ?? 0;
+  const now = new Date();
+  const currentYear = data?.currentYear ?? now.getFullYear();
+  const currentWeekNumber = data?.currentWeekNumber ?? 1;
+  const activePlan = plans.find(
+    (p) => p.plan.year === currentYear && p.plan.weekNumber === currentWeekNumber,
+  );
+  const inWeekChallengeIds = (activePlan?.items ?? []).map((i) => i.challengeId);
 
   return (
     <Screen>
@@ -215,71 +222,29 @@ export default function TrainingTabScreen() {
           </Card>
 
           {/* TRAINING PLAN */}
-          <Card style={styles.sectionCard}>
-            <View style={styles.cardHeaderRow}>
-              <View style={styles.iconTitleRow}>
-                <View style={styles.limeIconBox}>
-                  <TrainingIcon size={18} color={colors.ink} />
-                </View>
-                <RellyText variant="display" style={styles.cardTitle}>
-                  TRAINING PLAN
-                </RellyText>
-              </View>
-              <Button label="Edit" variant="secondary" size="sm" onPress={() => setTab("library")} />
-            </View>
-
-            <View style={styles.dashedEmpty}>
-              <RellyMascot pose="confused" size={84} />
-              <RellyText variant="extrabold" style={styles.emptyTitle}>
-                No drills in this week yet
-              </RellyText>
-              <RellyText variant="body" style={styles.emptyDesc}>
-                Pick up to 6 focus drills to practice this week.
-              </RellyText>
-              <Button
-                label="+ Pick Focus Drills"
-                size="sm"
-                onPress={() => setTab("library")}
-              />
-            </View>
-          </Card>
+          <TrainingPlanCard
+            plans={plans}
+            drills={drills}
+            recentResults={recentResults}
+            personalBests={personalBests}
+            currentYear={currentYear}
+            currentWeekNumber={currentWeekNumber}
+          />
 
           {/* THIS WEEK */}
-          <Card style={styles.sectionCard}>
-            <View style={styles.cardHeaderRow}>
-              <View style={styles.iconTitleRow}>
-                <View style={styles.limeIconBox}>
-                  <CalendarIcon size={16} color={colors.ink} />
-                </View>
-                <RellyText variant="display" style={styles.cardTitle}>
-                  THIS WEEK
-                </RellyText>
-              </View>
-            </View>
-
-            <View style={styles.weekRow}>
-              {DAYS.map((day, idx) => {
-                const isToday = idx === todayIdx;
-                const num = todayDate - (todayIdx - idx);
-                return (
-                  <View key={idx} style={styles.dayCol}>
-                    <RellyText variant="bold" style={styles.dayLabel}>
-                      {day}
-                    </RellyText>
-                    <View style={[styles.dayCircle, isToday && styles.dayCircleActive]}>
-                      <RellyText variant="extrabold" style={styles.dayNum}>
-                        {num > 0 ? num : 1}
-                      </RellyText>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          </Card>
+          <ThisWeekCard
+            recentResults={recentResults}
+            drills={drills}
+            personalBests={personalBests}
+            streakWeeks={streakWeeks}
+          />
         </>
       ) : (
         <DrillLibraryView
-          drills={(data?.drills ?? []) as readonly ChallengeTemplateRecord[]}
+          drills={drills}
+          recentResults={recentResults}
+          personalBests={personalBests}
+          inWeekChallengeIds={inWeekChallengeIds}
         />
       )}
     </Screen>

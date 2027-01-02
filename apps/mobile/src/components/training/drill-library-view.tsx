@@ -1,8 +1,11 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Alert, Linking, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Linking, Pressable, StyleSheet, TextInput, View } from "react-native";
 
+import type { TrainingResultItem } from "@relly/api-client";
 import type { ChallengeTemplateRecord } from "@relly/core";
-import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
+import { borders, colors, radii, typography } from "@relly/design-tokens";
+import { DrillLogSheet } from "@/components/training/drill-log-sheet";
 import {
   BottomSheet,
   Button,
@@ -13,6 +16,7 @@ import {
   RellyText,
   TrophyIcon,
 } from "@/components/ui";
+import { useAuth } from "@/lib/auth-context";
 
 const CATEGORY_LABELS: Record<string, string> = {
   dinking: "Dinking",
@@ -37,6 +41,9 @@ function formatSkillRange(levels?: readonly string[]): string {
 
 export interface DrillLibraryViewProps {
   readonly drills: readonly ChallengeTemplateRecord[];
+  readonly recentResults?: readonly TrainingResultItem[];
+  readonly personalBests?: Readonly<Record<string, number>>;
+  readonly inWeekChallengeIds?: readonly string[];
 }
 
 /**
@@ -45,16 +52,41 @@ export interface DrillLibraryViewProps {
  * - Search bar + filter button + `Showing N of N drills`
  * - White rounded-2xl drill cards with uppercase title, skill/level subtitle,
  *   lime `+ Add to Week` pill, split Target/Best box, expandable `About this drill`,
- *   `▶ Watch` pill, and full-width lime `+ Log Attempt` CTA.
+ *   `▶ Watch` pill, and full-width lime `+ Log Attempt` CTA opening `DrillLogSheet`.
  */
-export function DrillLibraryView({ drills }: DrillLibraryViewProps) {
+export function DrillLibraryView({
+  drills,
+  recentResults = [],
+  personalBests = {},
+  inWeekChallengeIds = [],
+}: DrillLibraryViewProps) {
+  const { api } = useAuth();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [logDrill, setLogDrill] = useState<ChallengeTemplateRecord | null>(null);
-  const [attemptScore, setAttemptScore] = useState(10);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-  const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
+  const inWeekSet = useMemo(() => new Set(inWeekChallengeIds), [inWeekChallengeIds]);
+
+  const toggleWeekMutation = useMutation({
+    mutationFn: async ({
+      challengeId,
+      currentlyInWeek,
+    }: {
+      challengeId: string;
+      currentlyInWeek: boolean;
+    }) => {
+      if (currentlyInWeek) {
+        await api.training.removePlanDrill({ challengeId });
+      } else {
+        await api.training.addPlanDrill({ challengeId });
+      }
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["training"] });
+    },
+  });
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -134,11 +166,12 @@ export function DrillLibraryView({ drills }: DrillLibraryViewProps) {
         <View style={styles.list}>
           {filtered.map((drill) => {
             const expanded = Boolean(expandedIds[drill.id]);
-            const inWeek = Boolean(addedIds[drill.id]);
+            const inWeek = inWeekSet.has(drill.id);
             const category = CATEGORY_LABELS[drill.skillCategory] ?? drill.skillCategory;
             const range = formatSkillRange(drill.skillLevels);
             const targetValue = drill.defaultTargetGoal ?? 10;
             const unit = drill.scoreUnit || "reps";
+            const pb = personalBests[drill.id];
 
             return (
               <Card key={drill.id} style={styles.drillCard}>
@@ -155,8 +188,12 @@ export function DrillLibraryView({ drills }: DrillLibraryViewProps) {
 
                   <Pressable
                     accessibilityRole="button"
+                    disabled={toggleWeekMutation.isPending}
                     onPress={() =>
-                      setAddedIds((prev) => ({ ...prev, [drill.id]: !prev[drill.id] }))
+                      toggleWeekMutation.mutate({
+                        challengeId: drill.id,
+                        currentlyInWeek: inWeek,
+                      })
                     }
                   >
                     {({ pressed }) => (
@@ -205,7 +242,7 @@ export function DrillLibraryView({ drills }: DrillLibraryViewProps) {
                         Best
                       </RellyText>
                       <RellyText variant="extrabold" style={styles.bestValue}>
-                        —
+                        {pb !== undefined ? pb : "—"}
                       </RellyText>
                     </View>
                   </View>
@@ -268,10 +305,7 @@ export function DrillLibraryView({ drills }: DrillLibraryViewProps) {
                 <Button
                   label="+ Log Attempt"
                   size="md"
-                  onPress={() => {
-                    setAttemptScore(targetValue);
-                    setLogDrill(drill);
-                  }}
+                  onPress={() => setLogDrill(drill)}
                 />
               </Card>
             );
@@ -306,54 +340,16 @@ export function DrillLibraryView({ drills }: DrillLibraryViewProps) {
         </View>
       </BottomSheet>
 
-      {/* Log Attempt Drawer BottomSheet */}
-      <BottomSheet
+      {/* 1:1 Drill Log & History BottomSheet */}
+      <DrillLogSheet
         visible={logDrill !== null}
         onClose={() => setLogDrill(null)}
-        title={logDrill?.title.toUpperCase() ?? "LOG ATTEMPT"}
-        subtitle={
-          logDrill
-            ? `Target: ${logDrill.defaultTargetGoal ?? 10} ${logDrill.scoreUnit || "reps"}`
-            : undefined
+        challenge={logDrill}
+        personalBest={logDrill ? (personalBests[logDrill.id] ?? null) : null}
+        recentResults={
+          logDrill ? recentResults.filter((r) => r.challengeId === logDrill.id) : []
         }
-        footer={
-          <Button
-            label="Save Attempt"
-            size="lg"
-            onPress={() => {
-              const title = logDrill?.title ?? "Drill";
-              const unit = logDrill?.scoreUnit || "reps";
-              setLogDrill(null);
-              Alert.alert("Attempt Logged", `Recorded ${attemptScore} ${unit} for ${title}.`);
-            }}
-          />
-        }
-      >
-        <View style={styles.stepperRow}>
-          <Pressable onPress={() => setAttemptScore((v) => Math.max(0, v - 1))}>
-            <View style={styles.stepperBtn}>
-              <RellyText variant="display" style={styles.stepperSymbol}>
-                −
-              </RellyText>
-            </View>
-          </Pressable>
-          <View style={styles.stepperCenter}>
-            <RellyText variant="mono" style={styles.stepperVal}>
-              {attemptScore}
-            </RellyText>
-            <RellyText variant="body" style={styles.drillMeta}>
-              {logDrill?.scoreUnit || "reps"}
-            </RellyText>
-          </View>
-          <Pressable onPress={() => setAttemptScore((v) => v + 1)}>
-            <View style={styles.stepperBtn}>
-              <RellyText variant="display" style={styles.stepperSymbol}>
-                +
-              </RellyText>
-            </View>
-          </Pressable>
-        </View>
-      </BottomSheet>
+      />
     </View>
   );
 }
