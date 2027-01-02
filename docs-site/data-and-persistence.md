@@ -60,7 +60,7 @@ All 46 live application tables in `public`, grouped by domain and verified acros
     | `court_poll_response_options` | `202612050001` | Per-option availability selections for each response. |
     | `court_poll_time_suggestions` | `202612190003` | Member-proposed alternative play times on a poll. |
     | `court_poll_time_votes` | `202612190003` | Votes cast on member time suggestions. |
-    | `push_subscriptions` | `202612050001` | Browser Web Push VAPID subscriptions (`endpoint`, `p256dh`, `auth`) per account. |
+    | `push_subscriptions` | `202612050001` | Devices that get alerts, per account: browsers (`endpoint`, `p256dh`, `auth`) and, since `202701020001`, the mobile app's Expo tokens (`transport = 'expo'`). |
     | `poll_notification_events` | `202612050001` | Idempotent notification event records for poll lifecycle changes. |
     | `poll_notification_deliveries` | `202612050001` | Per-subscription delivery audit log for Web Push fan-out. |
     | `poll_notification_preferences` | `202612190004` | Account-level global default notification settings. |

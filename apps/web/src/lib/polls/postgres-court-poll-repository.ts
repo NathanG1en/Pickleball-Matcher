@@ -1,5 +1,5 @@
 import { makeId, mapSubscriptionRow, mapEventRow, mapDeliveryRow } from "./postgres-poll-rows";
-import type { UpsertPushSubscriptionParams, CourtPollRepository } from "./repository";
+import type { CourtPollRepository, SaveExpoPushTokenParams, UpsertPushSubscriptionParams } from "./repository";
 import {
   DEFAULT_POLL_NOTIFICATION_PREFERENCES,
   type PollActivityNotificationType,
@@ -44,6 +44,34 @@ export class PostgresCourtPollRepository extends PostgresPollRepository implemen
     return mapSubscriptionRow(rows[0] as Record<string, unknown>);
   }
 
+  async saveExpoPushToken(params: SaveExpoPushTokenParams, now = new Date()): Promise<PushSubscriptionRecord> {
+    return this.sql.begin(async (tx) => {
+      await tx`
+        delete from push_subscriptions
+        where device_id = ${params.deviceId} and endpoint <> ${params.token}
+      `;
+      const rows = await tx`
+        insert into push_subscriptions (
+          id, account_id, transport, endpoint, device_id, user_agent, device_label, created_at, updated_at, last_seen_at
+        )
+        values (
+          ${makeId("psub")}, ${params.accountId}, 'expo', ${params.token}, ${params.deviceId},
+          ${params.userAgent ?? null}, ${params.deviceLabel ?? null},
+          ${now.toISOString()}, ${now.toISOString()}, ${now.toISOString()}
+        )
+        on conflict (endpoint) do update set
+          account_id = excluded.account_id,
+          device_id = excluded.device_id,
+          user_agent = excluded.user_agent,
+          device_label = coalesce(excluded.device_label, push_subscriptions.device_label),
+          updated_at = excluded.updated_at,
+          last_seen_at = excluded.last_seen_at
+        returning *
+      `;
+      return mapSubscriptionRow(rows[0] as Record<string, unknown>);
+    });
+  }
+
   async deletePushSubscription(accountId: string, endpoint?: string): Promise<number> {
     const rows = endpoint
       ? await this.sql`
@@ -53,7 +81,7 @@ export class PostgresCourtPollRepository extends PostgresPollRepository implemen
         `
       : await this.sql`
           delete from push_subscriptions
-          where account_id = ${accountId}
+          where account_id = ${accountId} and transport = 'web'
           returning id
         `;
     return rows.length;

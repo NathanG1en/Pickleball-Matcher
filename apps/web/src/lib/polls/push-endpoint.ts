@@ -25,3 +25,8 @@ export function isPushServiceEndpoint(endpoint: string): boolean {
   return PUSH_SERVICE_HOSTS.includes(url.hostname)
     || PUSH_SERVICE_SUFFIXES.some((suffix) => url.hostname.endsWith(suffix));
 }
+
+/** What `getExpoPushTokenAsync` returns in the mobile app. */
+export function isExpoPushToken(token: string): boolean {
+  return /^Expo(nent)?PushToken\[[\w-]{1,100}\]$/.test(token);
+}
