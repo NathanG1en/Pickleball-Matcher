@@ -218,6 +218,55 @@ export interface PublicPlayerProfileResponse {
   }[];
 }
 
+export interface PollSummaryItem {
+  readonly id: string;
+  readonly groupId: string;
+  readonly pollType: "vote" | "open_signup";
+  readonly title: string | null;
+  readonly status: "draft" | "published" | "confirmed" | "closed";
+  readonly playAt: string;
+  readonly votingDeadline: string;
+  readonly confirmedOptionId: string | null;
+  readonly createdAt: string;
+}
+
+export interface SerializedPollOptionItem {
+  readonly id: string;
+  readonly courtName: string;
+  readonly address: string | null;
+  readonly mapUrl: string | null;
+  readonly playAt: string | null;
+  readonly voteCount: number;
+  readonly voters: readonly {
+    readonly accountId: string;
+    readonly name: string;
+    readonly avatarColor: string | null;
+  }[];
+}
+
+export interface SerializedPollDetail {
+  readonly id: string;
+  readonly groupId: string;
+  readonly pollType: "vote" | "open_signup";
+  readonly title: string | null;
+  readonly status: "draft" | "published" | "confirmed" | "closed";
+  readonly playAt: string;
+  readonly votingDeadline: string;
+  readonly confirmedOptionId: string | null;
+  readonly canConfirm?: boolean;
+  readonly canDelete?: boolean;
+  readonly votingOpen?: boolean;
+  readonly viewerOptionIds?: readonly string[];
+  readonly viewerCantMakeIt?: boolean;
+  readonly cantMakeItCount?: number;
+  readonly cantMakeItVoters?: readonly {
+    readonly accountId: string;
+    readonly name: string;
+    readonly avatarColor: string | null;
+  }[];
+  readonly options: readonly SerializedPollOptionItem[];
+}
+
 export interface GroupSummary {
   readonly id: string;
   readonly name: string;
@@ -574,7 +623,58 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
 
     polls: {
       list: (groupId: string) =>
-        request<{ polls: readonly unknown[] }>("GET", `/api/v1/groups/${groupId}/polls`),
+        request<{ polls: readonly PollSummaryItem[] }>(
+          "GET",
+          `/api/v1/groups/${groupId}/polls`,
+        ),
+      create: (
+        groupId: string,
+        input: {
+          pollType: "vote" | "open_signup";
+          title?: string | null;
+          playAt: string;
+          votingDeadline?: string;
+          publish?: boolean;
+          audienceMode?: "all_group" | "selected";
+          audienceAccountIds?: readonly string[];
+          options: readonly { courtName: string; address?: string | null; playAt?: string | null }[];
+        },
+      ) =>
+        request<{ poll: SerializedPollDetail }>(
+          "POST",
+          `/api/v1/groups/${groupId}/polls`,
+          input,
+        ),
+      get: (groupId: string, pollId: string) =>
+        request<{ poll: SerializedPollDetail }>(
+          "GET",
+          `/api/v1/groups/${groupId}/polls/${pollId}`,
+        ),
+      vote: (
+        groupId: string,
+        pollId: string,
+        input: { optionIds: readonly string[]; cantMakeIt: boolean },
+      ) =>
+        request<{ poll: SerializedPollDetail }>(
+          "POST",
+          `/api/v1/groups/${groupId}/polls/${pollId}/vote`,
+          input,
+        ),
+      confirm: (
+        groupId: string,
+        pollId: string,
+        input: { optionId: string; playAt?: string },
+      ) =>
+        request<{ poll: SerializedPollDetail }>(
+          "POST",
+          `/api/v1/groups/${groupId}/polls/${pollId}/confirm`,
+          input,
+        ),
+      delete: (groupId: string, pollId: string) =>
+        request<{ deleted: true }>(
+          "DELETE",
+          `/api/v1/groups/${groupId}/polls/${pollId}`,
+        ),
     },
 
     training: {

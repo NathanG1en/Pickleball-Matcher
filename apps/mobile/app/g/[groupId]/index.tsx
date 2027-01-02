@@ -577,16 +577,48 @@ export default function GroupDashboardScreen() {
                     Create a court poll or open signup before your next session.
                   </RellyText>
                 ) : (
-                  (pollsQuery.data?.polls as Array<{ id: string; title: string; status: string }> ?? []).map((poll) => (
-                    <View key={poll.id} style={styles.inlineRow}>
-                      <RellyText variant="bold" style={styles.playerName}>
-                        {poll.title}
-                      </RellyText>
-                      <RellyText variant="body" style={styles.subMeta}>
-                        {poll.status}
-                      </RellyText>
-                    </View>
-                  ))
+                  <View style={styles.sessionList}>
+                    {(pollsQuery.data?.polls ?? []).map((poll) => (
+                      <Pressable
+                        key={poll.id}
+                        accessibilityRole="button"
+                        onPress={() =>
+                          router.push({
+                            pathname: "/g/[groupId]/polls/[pollId]",
+                            params: { groupId, pollId: poll.id },
+                          })
+                        }
+                      >
+                        {({ pressed }) => (
+                          <View
+                            style={[
+                              styles.sessionRow,
+                              {
+                                boxShadow: pressed
+                                  ? "1px 1px 0px #000000"
+                                  : "2px 2px 0px #000000",
+                                transform: pressed
+                                  ? [{ translateX: 1 }, { translateY: 1 }]
+                                  : [{ translateX: 0 }, { translateY: 0 }],
+                              },
+                            ]}
+                          >
+                            <View style={styles.flex}>
+                              <RellyText variant="extrabold" style={styles.playerName}>
+                                {poll.title ||
+                                  (poll.pollType === "open_signup" ? "Open Signup" : "Court Poll")}
+                              </RellyText>
+                              <RellyText variant="body" style={styles.subMeta}>
+                                {poll.status.toUpperCase()} ·{" "}
+                                {new Date(poll.playAt).toLocaleDateString()}
+                              </RellyText>
+                            </View>
+                            <ChevronRightIcon size={18} color={colors.ink} />
+                          </View>
+                        )}
+                      </Pressable>
+                    ))}
+                  </View>
                 )}
               </Card>
             ) : null}
@@ -730,8 +762,10 @@ export default function GroupDashboardScreen() {
             size="md"
             onPress={() => {
               setPollSheetOpen(false);
-              setTab("polls");
-              Alert.alert("Court Vote", "Publish multi-court polls with weather & maps on Relly web.");
+              router.push({
+                pathname: "/g/[groupId]/polls/new",
+                params: { groupId, type: "vote" },
+              });
             }}
           />
         </Card>
@@ -748,8 +782,10 @@ export default function GroupDashboardScreen() {
             size="md"
             onPress={() => {
               setPollSheetOpen(false);
-              setTab("polls");
-              Alert.alert("Open Signup", "Post Open Signup slots on Relly web.");
+              router.push({
+                pathname: "/g/[groupId]/polls/new",
+                params: { groupId, type: "open_signup" },
+              });
             }}
           />
         </Card>
