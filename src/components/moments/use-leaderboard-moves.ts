@@ -24,10 +24,10 @@ export function slideRows(list: HTMLElement, previousIds: readonly string[]) {
 }
 
 /** Shows who moved since this device last saw the leaderboard. */
-export function useLeaderboardMoves(ref: RefObject<HTMLElement | null>, groupId: string | undefined, order: string) {
+export function useLeaderboardMoves(ref: RefObject<HTMLElement | null>, groupId: string, order: string) {
   useEffect(() => {
     const list = ref.current;
-    if (!list || !groupId || !order) return;
+    if (!list || !order) return;
     return whenVisible(list, () => {
       try {
         const key = `pickleball:leaderboard:${groupId}`;

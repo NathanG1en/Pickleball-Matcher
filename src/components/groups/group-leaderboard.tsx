@@ -25,7 +25,7 @@ export function GroupLeaderboard({
   currentAccountId?: string | null;
   isGroupMember?: boolean;
   /** Remembers the order last seen on this device, so rows can slide to their new places. */
-  groupId?: string;
+  groupId: string;
 }) {
   const playerPreview = usePlayerPreview();
   const sortedPlayers = useMemo(() => getGroupLeaderboardPlayers(players), [players]);
