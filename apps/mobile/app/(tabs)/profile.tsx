@@ -6,6 +6,10 @@ import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-na
 import { AVATAR_COLORS, getSkillTier, type PlayerGender } from "@relly/core";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
 import {
+  ChemistrySpotlightCard,
+  ProfileMatchupsTab,
+} from "@/components/profile/profile-matchups-and-chemistry";
+import {
   ProfileActivityTab,
   ProfileInsightsTab,
 } from "@/components/profile/profile-tabs-content";
@@ -77,7 +81,7 @@ export default function ProfileScreen() {
   const matchups = profileQuery.data?.matchups ?? {
     topChemistryPartners: [],
     mostPlayedPartners: [],
-    rivals: {},
+    rivals: { toughest: null, favorite: null },
   };
 
   const updateProfile = useMutation({
@@ -139,10 +143,6 @@ export default function ProfileScreen() {
   const duprNum = Number(account?.dupr ?? 3.5);
   const tier = getSkillTier(Number.isFinite(duprNum) ? duprNum : 3.5);
   const groups = groupsQuery.data?.groups ?? [];
-  const hasMatchups =
-    matchups.topChemistryPartners.length > 0 ||
-    matchups.mostPlayedPartners.length > 0 ||
-    (matchups.rivals.mostFaced?.length ?? 0) > 0;
 
   return (
     <Screen>
@@ -321,32 +321,7 @@ export default function ProfileScreen() {
             </Pressable>
           </View>
 
-          <Card style={styles.sectionCard}>
-            <RellyText variant="display" style={styles.sectionTitle}>
-              CHEMISTRY SPOTLIGHT
-            </RellyText>
-            {bestPartner ? (
-              <View style={styles.partnerSpotlightRow}>
-                <View style={styles.flex}>
-                  <RellyText variant="extrabold" style={styles.groupName}>
-                    @{bestPartner.username}
-                  </RellyText>
-                  <RellyText variant="body" style={styles.username}>
-                    {bestPartner.matchesPlayed} doubles games together
-                  </RellyText>
-                </View>
-                <View style={styles.ratingPill}>
-                  <RellyText variant="mono" style={styles.ratingPillText}>
-                    {Math.round(bestPartner.synergyScore)}
-                  </RellyText>
-                </View>
-              </View>
-            ) : (
-              <RellyText variant="body" style={styles.bodyCopy}>
-                Play with registered players to see who you click with.
-              </RellyText>
-            )}
-          </Card>
+          <ChemistrySpotlightCard bestPartner={bestPartner} />
 
           <Card style={styles.groupsCard}>
             <View style={styles.groupsHeader}>
@@ -434,68 +409,11 @@ export default function ProfileScreen() {
 
       {/* TAB 4: MATCHUPS */}
       {activeTab === "Matchups" ? (
-        !hasMatchups ? (
-          <View style={styles.dashedCard}>
-            <RellyText variant="display" style={styles.matchupTitle}>
-              NO MATCHUP HISTORY YET
-            </RellyText>
-            <RellyText variant="body" style={styles.matchupDesc}>
-              Play doubles with registered players to unlock partner & rival stats.
-            </RellyText>
-          </View>
-        ) : (
-          <View style={styles.groupList}>
-            {matchups.topChemistryPartners.length > 0 ? (
-              <Card style={styles.sectionCard}>
-                <RellyText variant="display" style={styles.sectionTitle}>
-                  TOP CHEMISTRY PARTNERS
-                </RellyText>
-                {matchups.topChemistryPartners.slice(0, 5).map((p) => (
-                  <View key={p.accountId} style={styles.matchupRow}>
-                    <View style={styles.flex}>
-                      <RellyText variant="extrabold" style={styles.groupName}>
-                        {p.name}
-                      </RellyText>
-                      <RellyText variant="body" style={styles.username}>
-                        @{p.username} · {p.wins}W / {p.matchesPlayed}G ({Math.round(p.winRate)}%)
-                      </RellyText>
-                    </View>
-                    {p.synergyScore !== null ? (
-                      <View style={styles.ratingPill}>
-                        <RellyText variant="mono" style={styles.ratingPillText}>
-                          {Math.round(p.synergyScore)}
-                        </RellyText>
-                      </View>
-                    ) : null}
-                  </View>
-                ))}
-              </Card>
-            ) : null}
-
-            {(matchups.rivals.mostFaced?.length ?? 0) > 0 ? (
-              <Card style={styles.sectionCard}>
-                <RellyText variant="display" style={styles.sectionTitle}>
-                  RIVALS
-                </RellyText>
-                {(matchups.rivals.mostFaced ?? []).slice(0, 5).map((r) => (
-                  <View key={r.accountId} style={styles.matchupRow}>
-                    <View style={styles.flex}>
-                      <RellyText variant="extrabold" style={styles.groupName}>
-                        {r.name}
-                      </RellyText>
-                      <RellyText variant="body" style={styles.username}>
-                        @{r.username} · {r.matchesPlayed} games
-                      </RellyText>
-                    </View>
-                    <RellyText variant="mono" style={styles.ratingPillText}>
-                      {r.wins}W–{r.losses}L
-                    </RellyText>
-                  </View>
-                ))}
-              </Card>
-            ) : null}
-          </View>
-        )
+        <ProfileMatchupsTab
+          topChemistryPartners={matchups.topChemistryPartners}
+          mostPlayedPartners={matchups.mostPlayedPartners}
+          rivals={matchups.rivals}
+        />
       ) : null}
 
       {/* BOTTOM SHEET 1: Customize Avatar (pencil badge on avatar) */}
