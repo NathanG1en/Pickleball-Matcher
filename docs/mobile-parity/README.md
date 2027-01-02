@@ -13,6 +13,7 @@ Screenshots of the PWA (left) and the mobile app (right) on the same account and
 | [Open play and session summaries](open-play.md) | 39 |
 | [Tournaments](tournaments.md) | 24 |
 | [Push alert settings](push.md) | 8 |
+| [Offline scores and Quick Session](offline-and-quick-play.md) | 14 |
 
 To take them again, or add a screen, see [scripts/parity](../../scripts/parity/README.md). For the status of each screen, see the [parity tracker](../mobile-visual-parity.md).
 
@@ -43,3 +44,7 @@ To take them again, or add a screen, see [scripts/parity](../../scripts/parity/R
 ## Push alert settings
 
 ![Push alert settings: PWA and mobile](images/push-settings-on.png)
+
+## Offline scores and Quick Session
+
+![Offline scores and Quick Session: PWA and mobile](images/offline-round.png)
