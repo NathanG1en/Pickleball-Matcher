@@ -570,7 +570,7 @@ export default function GroupDashboardScreen() {
                       label="+ Create Tournament"
                       size="sm"
                       onPress={() =>
-                        Alert.alert("Tournaments", "Tournament creation is available on Relly web.")
+                        router.push(`/g/${groupId}/tournaments/new`)
                       }
                     />
                   </View>
@@ -582,15 +582,21 @@ export default function GroupDashboardScreen() {
                       </RellyText>
                     </View>
                   ) : (
-                    (tournamentsQuery.data?.tournaments as { id: string; name: string; status: string }[] ?? []).map((t) => (
-                      <View key={t.id} style={styles.inlineRow}>
-                        <RellyText variant="bold" style={styles.playerName}>
-                          {t.name}
-                        </RellyText>
-                        <RellyText variant="body" style={styles.subMeta}>
-                          {t.status}
-                        </RellyText>
-                      </View>
+                    (tournamentsQuery.data?.tournaments ?? []).map((t) => (
+                      <Pressable
+                        key={t.id}
+                        accessibilityRole="button"
+                        onPress={() => router.push(`/g/${groupId}/tournaments/${t.id}`)}
+                      >
+                        <View style={styles.inlineRow}>
+                          <RellyText variant="bold" style={styles.playerName}>
+                            {t.name}
+                          </RellyText>
+                          <RellyText variant="body" style={styles.subMeta}>
+                            {t.status}
+                          </RellyText>
+                        </View>
+                      </Pressable>
                     ))
                   )}
                 </Card>
