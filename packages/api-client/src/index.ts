@@ -162,6 +162,62 @@ export interface ProfileOverviewResponse {
   };
 }
 
+export interface PublicPlayerProfileResponse {
+  readonly isOwner: boolean;
+  readonly canViewProfile: boolean;
+  readonly isRestrictedByGroup: boolean;
+  readonly permissions?: {
+    readonly canViewRatingStats: boolean;
+    readonly canViewActivities: boolean;
+    readonly canViewChemistry: boolean;
+    readonly canViewGroups: boolean;
+  };
+  readonly player: {
+    readonly id: string;
+    readonly username: string;
+    readonly name: string;
+    readonly gender?: PlayerGender | null;
+    readonly avatarColor?: string | null;
+    readonly avatarIcon?: string | null;
+    readonly dupr?: string | null;
+    readonly visibilityLabel?: string;
+  };
+  readonly stats?: {
+    readonly sessionCount: number;
+    readonly wins: number;
+    readonly losses: number;
+    readonly winRatePercent: number;
+  } | null;
+  readonly bestPartner?: {
+    readonly username: string;
+    readonly synergyScore: number;
+    readonly matchesPlayed: number;
+  } | null;
+  readonly history?: readonly ProfileSessionHistoryItem[];
+  readonly ratingMilestones?: {
+    readonly peakDupr: number | null;
+    readonly bestSessionGainDupr: number | null;
+  } | null;
+  readonly dashboard?: {
+    readonly defaultRange?: "7d" | "30d" | "90d" | "all";
+    readonly recentGames?: readonly ProfileRecentGameItem[];
+    readonly ranges?: Record<string, ProfileRangeStats>;
+  } | null;
+  readonly matchups?: {
+    readonly topChemistryPartners: readonly ProfilePartnerSummary[];
+    readonly mostPlayedPartners: readonly ProfilePartnerSummary[];
+    readonly rivals: {
+      readonly mostFaced?: readonly ProfileRivalSummary[];
+      readonly nemesis?: ProfileRivalSummary | null;
+    };
+  } | null;
+  readonly groups?: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly playerCount: number;
+  }[];
+}
+
 export interface GroupSummary {
   readonly id: string;
   readonly name: string;
@@ -534,15 +590,19 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
       discover: (query = "") =>
         request<{
           players: readonly {
-            id: string;
-            username: string;
-            name: string;
-            dupr: string;
-            ratedGamesPlayed: number;
-            avatarColor: string | null;
-            avatarIcon: string | null;
+            readonly id: string;
+            readonly username: string;
+            readonly name: string;
+            readonly gender: PlayerGender | null;
+            readonly dupr: string | null;
+            readonly ratingBand: number;
           }[];
         }>("GET", `/api/v1/players/discover?q=${encodeURIComponent(query)}`),
+      getByUsername: (username: string) =>
+        request<PublicPlayerProfileResponse>(
+          "GET",
+          `/api/v1/players/${encodeURIComponent(username.replace(/^@/, ""))}`,
+        ),
     },
   };
 }

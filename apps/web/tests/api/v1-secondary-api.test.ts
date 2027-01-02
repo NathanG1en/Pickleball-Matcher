@@ -7,6 +7,8 @@ import { POST as groupsPost } from "@/app/api/v1/groups/route";
 import { GET as tournamentsGet } from "@/app/api/v1/groups/[groupId]/tournaments/route";
 import { GET as trainingGet } from "@/app/api/v1/training/route";
 import { GET as discoverGet } from "@/app/api/v1/players/discover/route";
+import { GET as publicProfileGet } from "@/app/api/v1/players/[username]/route";
+import { PATCH as profilePatch } from "@/app/api/v1/profile/route";
 
 function req(url: string, method: string, body?: unknown, token?: string) {
   const headers: Record<string, string> = {};
@@ -80,5 +82,56 @@ describe("/api/v1 secondary routes (tournaments, training, player discovery)", (
     const discData = (await discRes.json()).data;
     expect(discData.players).toHaveLength(1);
     expect(discData.players[0].username).toBe("paddle_pro");
+  });
+
+  it("includes private players in discovery without leaking rating/gender and blocks private profile details", async () => {
+    const privateSignup = await signupPost(
+      req("https://example.test/api/v1/auth/signup", "POST", {
+        username: "secret_dinker",
+        name: "Casey Private",
+        gender: "male",
+        password: "test-password-1",
+      }),
+    );
+    const privateToken: string = (await privateSignup.json()).data.token;
+
+    await profilePatch(
+      req("https://example.test/api/v1/profile", "PATCH", { isPublic: false }, privateToken),
+    );
+
+    const viewerSignup = await signupPost(
+      req("https://example.test/api/v1/auth/signup", "POST", {
+        username: "viewer_one",
+        name: "Jordan Viewer",
+        gender: "female",
+        password: "test-password-1",
+      }),
+    );
+    const viewerToken: string = (await viewerSignup.json()).data.token;
+
+    const discRes = await discoverGet(
+      req("https://example.test/api/v1/players/discover?q=secret", "GET", undefined, viewerToken),
+    );
+    expect(discRes.status).toBe(200);
+    const found = (await discRes.json()).data.players;
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      username: "secret_dinker",
+      name: "Casey Private",
+      gender: null,
+      dupr: null,
+      ratingBand: 0,
+    });
+
+    const profileRes = await publicProfileGet(
+      req("https://example.test/api/v1/players/secret_dinker", "GET", undefined, viewerToken),
+      { params: Promise.resolve({ username: "secret_dinker" }) },
+    );
+    expect(profileRes.status).toBe(200);
+    const profileData = (await profileRes.json()).data;
+    expect(profileData.canViewProfile).toBe(false);
+    expect(profileData.player.username).toBe("secret_dinker");
+    expect(profileData.stats).toBeUndefined();
+    expect(profileData.player.dupr).toBeUndefined();
   });
 });
