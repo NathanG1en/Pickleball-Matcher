@@ -5,6 +5,7 @@ import {
   BarlowCondensed_800ExtraBold,
   BarlowCondensed_900Black,
 } from "@expo-google-fonts/barlow-condensed";
+import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque";
 import {
   JetBrainsMono_400Regular,
   JetBrainsMono_700Bold,
@@ -70,6 +71,7 @@ export default function RootLayout() {
     BarlowCondensed_700Bold,
     BarlowCondensed_800ExtraBold,
     BarlowCondensed_900Black,
+    BricolageGrotesque_800ExtraBold,
     JetBrainsMono_400Regular,
     JetBrainsMono_700Bold,
     JetBrainsMono_800ExtraBold,

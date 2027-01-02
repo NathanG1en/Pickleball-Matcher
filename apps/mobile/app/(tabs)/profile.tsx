@@ -268,8 +268,8 @@ export default function ProfileScreen() {
 
           {/* YOUR 2026 RECAP banner with animated peeking Relly */}
           <View style={styles.recapWrap}>
-            <View pointerEvents="none" style={styles.recapMascot}>
-              <RellyMascot pose="peek" size={76} />
+            <View style={styles.recapMascot}>
+              <RellyMascot pose="peek" size={76} hideExclamation />
             </View>
             <Pressable
               accessibilityRole="button"

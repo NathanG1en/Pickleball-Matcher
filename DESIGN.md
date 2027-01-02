@@ -36,11 +36,17 @@ Defined in `src/app/globals.css` (`@theme` and `:root`). Prefer semantic token u
 
 ## 3. Typography
 
-- **Display headings (`.font-display`):** `Barlow Condensed` (weights 600–900), `letter-spacing: -0.02em`, `text-wrap: balance`.
-- **Relly wordmark (`.relly-wordmark`):** `Plus Jakarta Sans` ExtraBold (800), lowercase, `letter-spacing: -0.04em`.
+- **Display headings (`.font-display`):** `Barlow Condensed` Bold (`700` default in `globals.css`; weights 600–900 available), `letter-spacing: -0.02em`, `text-wrap: balance`.
+- **Relly wordmark (`.relly-wordmark`):** `Bricolage Grotesque` ExtraBold (`800`), lowercase (`text-transform: lowercase`), `letter-spacing: -0.04em`.
 - **UI & body (`.font-sans`):** `Plus Jakarta Sans` (weights 600–800), `text-wrap: pretty`.
 - **Scores, ratings, & tabular data (`.font-mono`):** `JetBrains Mono` (weights 400–800), `font-variant-numeric: tabular-nums`.
 - **Inputs:** Minimum `16px` (`max(16px, 1rem)`) to prevent iOS Safari auto-zoom.
+
+### Relly Mascot Motion & Asset Rules
+- **Source animations:** Use the `.lottie` animations in `apps/web/public/mascot-lottie/` (and extracted JSON equivalents in `apps/mobile/src/assets/mascot-lottie/`), never static-only SVGs when motion is enabled.
+- **Unclipped bounds (`overflow: visible`):** Relly's limbs, paddle swings, and jumps must be allowed to extend past the nominal layout box without clipping (on web, `svg.style.overflow = "visible"` and strip `clip-path`; on React Native, pad the Lottie canvas with bleed margin inside an `overflow: "visible"` wrapper).
+- **Idle blinking & tap-to-replay:** Tapping/clicking Relly replays the pose from frame `0`. Hero `wave` poses play once on mount and then loop the idle blink segment (`[45, 96]`). Default playback modes: `once` (`wave`, `peek`, `celebrate`, `hyped`), `loop` (`running`, `training`, `confused`, `tired`, `sad`), and `hover` (`short`).
+- **Header corner mascot:** Always use `pose="peek"` with `hideExclamation` (strips the `"Exclamation"` Lottie layer) and `playbackMode="hover"` (rests at frame `21` above the edge and plays on hover/tap).
 
 ## 4. Borders, Radii & Shadows
 

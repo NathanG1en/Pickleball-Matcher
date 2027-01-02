@@ -13,6 +13,9 @@ importers:
       '@expo-google-fonts/barlow-condensed':
         specifier: ^0.4.1
         version: 0.4.1
+      '@expo-google-fonts/bricolage-grotesque':
+        specifier: ^0.4.2
+        version: 0.4.2
       '@expo-google-fonts/jetbrains-mono':
         specifier: ^0.4.1
         version: 0.4.1
@@ -1273,6 +1276,9 @@ packages:
 
   '@expo-google-fonts/barlow-condensed@0.4.1':
     resolution: {integrity: sha512-9yuXU1MpI4Dw/8rR4pj2EXcT4/31H5+DrrT47auF8IzD9r7SZPRoNVq8clRq7zxOTh7v1gJk3pBhydDVf2x/dA==}
+
+  '@expo-google-fonts/bricolage-grotesque@0.4.2':
+    resolution: {integrity: sha512-3GubQsba64icub09CnJJgpgMGjHKRfUuGNzeGZfX9TNLDJMiMXxt6FpeqkbRq5PuizFUHDBwKgsnRp4zxff4iA==}
 
   '@expo-google-fonts/jetbrains-mono@0.4.1':
     resolution: {integrity: sha512-CslACrtMOcRwoWXCO7OMEI+9w3fukWSoBtvNz46OqPoogEuuoY0tkDY1O8sFumk8t0pC6Cx0Xr95O0TOQhpkug==}
@@ -8064,6 +8070,8 @@ snapshots:
       levn: 0.4.1
 
   '@expo-google-fonts/barlow-condensed@0.4.1': {}
+
+  '@expo-google-fonts/bricolage-grotesque@0.4.2': {}
 
   '@expo-google-fonts/jetbrains-mono@0.4.1': {}
 

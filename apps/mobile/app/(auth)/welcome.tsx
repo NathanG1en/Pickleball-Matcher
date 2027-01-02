@@ -18,12 +18,12 @@ export default function WelcomeScreen() {
     <Screen scroll={false}>
       <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
         <View style={styles.mascotWrap}>
-          <RellyMascot pose="wave" size={176} />
+          <RellyMascot pose="wave" size={176} idleLoopSegment={[45, 96]} />
         </View>
 
         <View style={styles.bottomBlock}>
           <View style={styles.brandBlock}>
-            <RellyText variant="extrabold" style={styles.wordmark}>
+            <RellyText variant="wordmark" style={styles.wordmark}>
               relly
             </RellyText>
             <RellyText variant="bold" style={styles.tagline}>

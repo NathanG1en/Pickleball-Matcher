@@ -4,8 +4,8 @@ const FONT_FAMILY: Record<RellyTextVariant, string> = {
   body: "PlusJakartaSans_600SemiBold",
   bold: "PlusJakartaSans_700Bold",
   extrabold: "PlusJakartaSans_800ExtraBold",
-  display: "BarlowCondensed_800ExtraBold",
-  wordmark: "PlusJakartaSans_800ExtraBold",
+  display: "BarlowCondensed_700Bold",
+  wordmark: "BricolageGrotesque_800ExtraBold",
   mono: "JetBrainsMono_700Bold",
 };
 

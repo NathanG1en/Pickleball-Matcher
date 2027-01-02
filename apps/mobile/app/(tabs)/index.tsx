@@ -69,7 +69,7 @@ export default function HomeScreen() {
       {showStickyHeader ? (
         <View style={[styles.stickyBar, { paddingTop: insets.top }]}>
           <View style={styles.stickyInner}>
-            <RellyMascot pose="peek" size="xs" />
+            <RellyMascot pose="peek" size="xs" hideExclamation playbackMode="hover" />
             <RellyText variant="wordmark" style={styles.stickyWordmark}>
               relly
             </RellyText>
@@ -134,7 +134,7 @@ export default function HomeScreen() {
         {/* 2. Centered Relly Hero Card with compact account status footer */}
         <View style={styles.heroCard}>
           <View style={styles.heroCenter}>
-            <RellyMascot pose="wave" size="lg" />
+            <RellyMascot pose="wave" size="lg" idleLoopSegment={[45, 96]} />
             <RellyText variant="bold" style={styles.heroPrompt}>
               Fair rounds. Fresh partners.
             </RellyText>
