@@ -1,18 +1,23 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
-import { RellyText as Text } from "@/components/ui/relly-text";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { ApiClientError } from "@relly/api-client";
-import { colors, spacing } from "@relly/design-tokens";
-import { Button, Card, RellyMascot, RellyText, Screen, TextField } from "@/components/ui";
+import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { Button, RellyMascot, RellyText, Screen, TextField } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
+/**
+ * Mirrors `apps/web/src/components/players/auth-split-layout.tsx` + `player-login-form.tsx`:
+ * form sits directly on the dot-grid canvas with uppercase Barlow Condensed display title,
+ * white bordered inputs, password visibility toggle, lime primary CTA, and `or` divider.
+ */
 export default function LoginScreen() {
   const { api, apiBaseUrl, setSession } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -57,7 +62,7 @@ export default function LoginScreen() {
       if (res.status === "signed_in") {
         await setSession(res.token, res.account);
       } else {
-        setError("Complete your profile in Sign Up to finish Apple Sign-In.");
+        setError("Complete your profile in Create Account to finish Apple Sign-In.");
       }
     } catch (err) {
       if ((err as { code?: string })?.code === "ERR_REQUEST_CANCELED") return;
@@ -67,56 +72,89 @@ export default function LoginScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <View style={styles.brandRow}>
-          <RellyMascot pose="wave" size="sm" />
-          <RellyText variant="wordmark" style={styles.wordmark}>
-            relly
-          </RellyText>
-        </View>
-        <RellyText variant="body" style={styles.subtitle}>
-          Sign in to your courtside groups.
+      <View style={styles.hero}>
+        <RellyMascot pose="wave" size="sm" />
+        <RellyText variant="display" style={styles.title}>
+          PLAYER SIGN IN
         </RellyText>
       </View>
 
-      <Card style={styles.card}>
+      {error ? (
+        <View style={styles.alert}>
+          <RellyText variant="bold" style={styles.alertText}>
+            {error}
+          </RellyText>
+        </View>
+      ) : null}
+
+      <View style={styles.form}>
         <TextField
-          label="Username or email"
+          label="Username or Email"
           value={identifier}
           onChangeText={setIdentifier}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="player@example.com"
+          placeholder="e.g. rally_champ or you@example.com"
         />
-        <TextField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          placeholder="••••••••"
-        />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        <View style={styles.passwordWrap}>
+          <TextField
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry={!passwordVisible}
+            placeholder="Enter password"
+            style={styles.passwordInput}
+          />
+          <Pressable
+            onPress={() => setPasswordVisible((v) => !v)}
+            style={styles.toggleBtn}
+            accessibilityRole="button"
+          >
+            <RellyText variant="bold" style={styles.toggleText}>
+              {passwordVisible ? "Hide" : "Show"}
+            </RellyText>
+          </Pressable>
+        </View>
 
         <Button
-          label="Sign In"
+          label={submitting ? "Signing in…" : "Sign In"}
+          size="lg"
           onPress={handleLogin}
           loading={submitting}
           disabled={!identifier.trim() || !password}
         />
+      </View>
 
-        {Platform.OS === "ios" ? (
+      {Platform.OS === "ios" ? (
+        <>
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <RellyText variant="bold" style={styles.dividerText}>
+              or
+            </RellyText>
+            <View style={styles.dividerLine} />
+          </View>
+
           <Button
             label="Continue with Apple"
             variant="dark"
+            size="lg"
             onPress={handleAppleSignIn}
           />
-        ) : null}
-      </Card>
+        </>
+      ) : null}
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>New to Relly?</Text>
+        <RellyText variant="bold" style={styles.footerText}>
+          New player?{" "}
+        </RellyText>
         <Link href="/(auth)/signup" asChild>
-          <Button label="Create Account" variant="secondary" size="sm" />
+          <Pressable accessibilityRole="link">
+            <RellyText variant="extrabold" style={styles.footerLink}>
+              Create account
+            </RellyText>
+          </Pressable>
         </Link>
       </View>
     </Screen>
@@ -124,39 +162,76 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
+  hero: {
     marginTop: spacing.xl,
-    gap: spacing.xs,
-  },
-  brandRow: {
-    flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
   },
-  wordmark: {
-    fontSize: 42,
+  title: {
+    fontSize: 40,
+    lineHeight: 42,
     color: colors.ink,
+    textAlign: "center",
   },
-  subtitle: {
-    fontSize: 16,
-    color: colors.mutedStrong,
+  alert: {
+    backgroundColor: colors.danger,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    borderRadius: radii.control,
+    padding: spacing.md,
   },
-  card: {
+  alertText: {
+    fontSize: 14,
+    color: colors.ink,
+    textAlign: "center",
+  },
+  form: {
     gap: spacing.md,
   },
-  error: {
-    fontFamily: "PlusJakartaSans_700Bold",
-    fontSize: 14,
-    color: colors.dangerText,
+  passwordWrap: {
+    position: "relative",
+  },
+  passwordInput: {
+    paddingRight: 64,
+  },
+  toggleBtn: {
+    position: "absolute",
+    right: 12,
+    bottom: 10,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+  },
+  toggleText: {
+    fontSize: 13,
+    color: colors.mutedStrong,
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 2,
+    backgroundColor: "rgba(0,0,0,0.14)",
+  },
+  dividerText: {
+    fontSize: 12,
+    color: colors.mutedStrong,
   },
   footer: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
+    marginTop: spacing.xs,
   },
   footerText: {
-    fontFamily: "PlusJakartaSans_600SemiBold",
-    fontSize: 15,
+    fontSize: 14,
     color: colors.mutedStrong,
+  },
+  footerLink: {
+    fontSize: 14,
+    color: colors.ink,
+    textDecorationLine: "underline",
   },
 });
