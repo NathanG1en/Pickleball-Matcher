@@ -21,3 +21,4 @@ export {
   type SegmentedTabsProps,
 } from "./segmented-tabs";
 export { TextField, type TextFieldProps } from "./text-field";
+export { Toggle, type ToggleProps } from "./toggle";

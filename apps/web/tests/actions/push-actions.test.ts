@@ -134,6 +134,15 @@ describe("GET /api/push/* routes (#324)", () => {
     const subRes = await getPushSubscriptions();
     expect(subRes.status).toBe(200);
     expect(subRes.headers.get("cache-control")).toContain("no-store");
+
+    // A phone's token is never sent to a browser (#354).
+    repo.listPushSubscriptionsForAccount.mockResolvedValue([
+      { transport: "expo", endpoint: "ExponentPushToken[made-up]" },
+      { transport: "web", endpoint: subscription.endpoint },
+    ]);
+    expect(await (await getPushSubscriptions()).json()).toMatchObject({
+      subscriptionCount: 1, endpoints: [subscription.endpoint],
+    });
   });
 });
 

@@ -389,6 +389,30 @@ export interface GroupDashboardResponse {
   }[];
 }
 
+/** Which poll alerts a player gets. Final court confirmations are always sent. */
+export interface PollAlertPreferences {
+  readonly notifyNewCourtProposals: boolean;
+  readonly notifyPollVotes: boolean;
+  readonly notifyNewTimeProposals: boolean;
+}
+
+/** Nothing set means the account's defaults; a poll's settings win over its group's. */
+export interface PollAlertScope {
+  readonly groupId?: string;
+  readonly pollId?: string;
+}
+
+export interface ScopedPollAlertPreferences {
+  readonly preferences: PollAlertPreferences;
+  readonly source: "poll" | "group" | "global" | "default";
+  readonly hasOverride: boolean;
+}
+
+function pollAlertScopeQuery(scope: PollAlertScope): string {
+  const parts = Object.entries(scope).flatMap(([key, id]) => (id ? [`${key}=${encodeURIComponent(id)}`] : []));
+  return parts.length > 0 ? `?${parts.join("&")}` : "";
+}
+
 export interface RellyApiClientOptions {
   readonly baseUrl: string;
   readonly getToken?: () => string | null | Promise<string | null>;
@@ -767,6 +791,21 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
           "DELETE",
           `/api/v1/groups/${groupId}/polls/${pollId}`,
         ),
+    },
+
+    push: {
+      registerToken: (
+        input: { token: string; deviceId: string; deviceLabel?: string | null },
+        reqOptions?: RequestOptions,
+      ) => request<{ registered: true }>("PUT", "/api/v1/push/tokens", input, reqOptions),
+      removeToken: (token: string, reqOptions?: RequestOptions) =>
+        request<{ removed: boolean }>("DELETE", "/api/v1/push/tokens", { token }, reqOptions),
+      getPreferences: (scope: PollAlertScope = {}) =>
+        request<ScopedPollAlertPreferences>("GET", `/api/v1/push/preferences${pollAlertScopeQuery(scope)}`),
+      savePreferences: (preferences: PollAlertPreferences, scope: PollAlertScope = {}) =>
+        request<ScopedPollAlertPreferences>("PUT", "/api/v1/push/preferences", { ...preferences, ...scope }),
+      resetPreferences: (scope: PollAlertScope) =>
+        request<ScopedPollAlertPreferences>("DELETE", `/api/v1/push/preferences${pollAlertScopeQuery(scope)}`),
     },
 
     training: {

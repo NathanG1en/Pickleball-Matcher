@@ -53,6 +53,16 @@ export interface UpsertPushSubscriptionParams {
   readonly userAgent?: string | null;
   readonly deviceLabel?: string | null;
 }
+
+export interface SaveExpoPushTokenParams {
+  readonly accountId: string;
+  readonly token: string;
+  /** One app install. A new token for it replaces the old one. */
+  readonly deviceId: string;
+  readonly deviceLabel?: string | null;
+  readonly userAgent?: string | null;
+}
+
 /** Polls, their options, time suggestions and responses, and the publish and confirm events. */
 export interface PollRepository {
   createPoll(params: CreatePollParams, now?: Date): Promise<CourtPollDetails>;
@@ -123,6 +133,9 @@ export interface PollRepository {
 /** Push subscriptions, notification preferences and per-subscription deliveries. */
 export interface PollNotificationRepository {
   upsertPushSubscription(params: UpsertPushSubscriptionParams, now?: Date): Promise<PushSubscriptionRecord>;
+  /** Gives the device to this account: an account that had it before gets no more alerts on it. */
+  saveExpoPushToken(params: SaveExpoPushTokenParams, now?: Date): Promise<PushSubscriptionRecord>;
+  /** Removes one device by its endpoint or Expo token, or every browser when none is given. */
   deletePushSubscription(accountId: string, endpoint?: string): Promise<number>;
   deletePushSubscriptionByEndpoint(endpoint: string): Promise<void>;
   listPushSubscriptionsForAccount(accountId: string): Promise<readonly PushSubscriptionRecord[]>;
