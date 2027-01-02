@@ -20,7 +20,10 @@ import type {
   TournamentStatus,
   UiPreferencesPatch,
 } from "@relly/core";
+import { groupsApi, guestsApi, placesApi, pollsApi, type RosterPlayerSummary } from "./groups";
 import type { PlayerRecapData } from "@relly/core/recap/pages";
+
+export * from "./groups";
 
 export interface ApiSuccessEnvelope<T> {
   readonly ok: true;
@@ -326,59 +329,6 @@ export interface TrainingSummaryResponse {
   readonly personalBests: Readonly<Record<string, number>>;
 }
 
-export interface PollSummaryItem {
-  readonly id: string;
-  readonly groupId: string;
-  readonly pollType: "vote" | "open_signup";
-  readonly title: string | null;
-  readonly status: "draft" | "published" | "confirmed" | "closed";
-  readonly playAt: string;
-  readonly votingDeadline: string;
-  readonly confirmedOptionId: string | null;
-  readonly createdAt: string;
-  readonly votingOpen?: boolean;
-  readonly totalResponded?: number;
-  readonly audienceCount?: number;
-  readonly options?: readonly SerializedPollOptionItem[];
-}
-
-export interface SerializedPollOptionItem {
-  readonly id: string;
-  readonly courtName: string;
-  readonly address: string | null;
-  readonly mapUrl: string | null;
-  readonly playAt: string | null;
-  readonly voteCount: number;
-  readonly voters: readonly {
-    readonly accountId: string;
-    readonly name: string;
-    readonly avatarColor: string | null;
-  }[];
-}
-
-export interface SerializedPollDetail {
-  readonly id: string;
-  readonly groupId: string;
-  readonly pollType: "vote" | "open_signup";
-  readonly title: string | null;
-  readonly status: "draft" | "published" | "confirmed" | "closed";
-  readonly playAt: string;
-  readonly votingDeadline: string;
-  readonly confirmedOptionId: string | null;
-  readonly canConfirm?: boolean;
-  readonly canDelete?: boolean;
-  readonly votingOpen?: boolean;
-  readonly viewerOptionIds?: readonly string[];
-  readonly viewerCantMakeIt?: boolean;
-  readonly cantMakeItCount?: number;
-  readonly cantMakeItVoters?: readonly {
-    readonly accountId: string;
-    readonly name: string;
-    readonly avatarColor: string | null;
-  }[];
-  readonly options: readonly SerializedPollOptionItem[];
-}
-
 export interface GroupSummary {
   readonly id: string;
   readonly name: string;
@@ -393,58 +343,6 @@ export interface GroupSummary {
     readonly startedAt: string;
   } | null;
   readonly createdAt: string;
-}
-
-export interface RosterPlayerSummary {
-  readonly id: string;
-  readonly name: string;
-  readonly username?: string | null;
-  readonly gender?: PlayerGender | null;
-  readonly accountId: string | null;
-  readonly guestShareToken?: string | null;
-  readonly rating: number;
-  readonly dupr: string;
-  readonly ratedGamesPlayed: number;
-  readonly avatarColor?: string | null;
-  readonly avatarIcon?: string | null;
-  readonly pinned?: boolean;
-  readonly isHost?: boolean;
-  readonly isOrganizer?: boolean;
-  readonly rank?: number | null;
-}
-
-export interface GroupDashboardResponse {
-  readonly group: {
-    readonly id: string;
-    readonly name: string;
-    readonly isPublic: boolean;
-    readonly createdAt: string;
-  };
-  readonly permissions: {
-    readonly isHost: boolean;
-    readonly canOrganize: boolean;
-    readonly canManageRoster: boolean;
-    readonly canStartSession: boolean;
-  };
-  readonly activeSession: {
-    readonly id: string;
-    readonly name: string | null;
-    readonly type: "structured" | "open_play";
-    readonly courtCount: number;
-    readonly currentRoundNumber: number;
-    readonly startedAt: string;
-  } | null;
-  readonly roster: readonly RosterPlayerSummary[];
-  readonly recentSessions: readonly {
-    readonly id: string;
-    readonly name: string | null;
-    readonly type: "structured" | "open_play";
-    readonly status: string;
-    readonly courtCount: number;
-    readonly currentRoundNumber: number;
-    readonly startedAt: string;
-    readonly endedAt: string | null;
-  }[];
 }
 
 /** A record as JSON carries it: dates arrive as ISO strings. */
@@ -559,7 +457,6 @@ function pollAlertScopeQuery(scope: PollAlertScope): string {
   const parts = Object.entries(scope).flatMap(([key, id]) => (id ? [`${key}=${encodeURIComponent(id)}`] : []));
   return parts.length > 0 ? `?${parts.join("&")}` : "";
 }
-
 export interface RellyApiClientOptions {
   readonly baseUrl: string;
   readonly getToken?: () => string | null | Promise<string | null>;
@@ -700,17 +597,11 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
       list: () => request<{ groups: readonly GroupSummary[] }>("GET", "/api/v1/groups"),
       create: (input: { name: string; isPublic?: boolean }) =>
         request<{ group: GroupSummary }>("POST", "/api/v1/groups", input),
-      get: (groupId: string) =>
-        request<GroupDashboardResponse>("GET", `/api/v1/groups/${groupId}`),
+      ...groupsApi(request),
       join: (groupId: string) =>
         request<{ joined: true; groupId: string }>("POST", `/api/v1/groups/${groupId}/join`),
       listPlayers: (groupId: string) =>
         request<{ players: readonly RosterPlayerSummary[] }>("GET", `/api/v1/groups/${groupId}/players`),
-      addPlayer: (
-        groupId: string,
-        input: { name: string; gender?: PlayerGender | null; initialRating?: number },
-      ) =>
-        request<{ player: RosterPlayerSummary }>("POST", `/api/v1/groups/${groupId}/players`, input),
       addAccount: (groupId: string, accountId: string) =>
         request<{ player: RosterPlayerSummary }>("POST", `/api/v1/groups/${groupId}/players`, {
           accountId,
@@ -733,38 +624,8 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
           "GET",
           `/api/v1/groups/${groupId}/players/candidates?q=${encodeURIComponent(query)}`,
         ),
-      updatePlayer: (
-        groupId: string,
-        playerId: string,
-        input: {
-          pinned?: boolean;
-          name?: string;
-          gender?: PlayerGender | null;
-          organizerAction?: "promote" | "demote";
-        },
-      ) =>
-        request<{ updated: true }>(
-          "PATCH",
-          `/api/v1/groups/${groupId}/players/${playerId}`,
-          input,
-        ),
       removePlayer: (groupId: string, playerId: string) =>
         request<{ deleted: true }>("DELETE", `/api/v1/groups/${groupId}/players/${playerId}`),
-      importPlayers: (
-        groupId: string,
-        entries: readonly {
-          name: string;
-          gender?: PlayerGender | null;
-          rating?: number;
-        }[],
-        /** Also checks everyone in to this session, skipping those already there. */
-        sessionId?: string,
-      ) =>
-        request<{ addedCount: number; skippedCount?: number; errors?: readonly string[] }>(
-          "POST",
-          `/api/v1/groups/${groupId}/players/import`,
-          { entries, ...(sessionId ? { sessionId } : {}) },
-        ),
     },
 
     sessions: {
@@ -1114,61 +975,9 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         ),
     },
 
-    polls: {
-      list: (groupId: string) =>
-        request<{ polls: readonly PollSummaryItem[] }>(
-          "GET",
-          `/api/v1/groups/${groupId}/polls`,
-        ),
-      create: (
-        groupId: string,
-        input: {
-          pollType: "vote" | "open_signup";
-          title?: string | null;
-          playAt: string;
-          votingDeadline?: string;
-          publish?: boolean;
-          audienceMode?: "all_group" | "selected";
-          audienceAccountIds?: readonly string[];
-          options: readonly { courtName: string; address?: string | null; playAt?: string | null }[];
-        },
-      ) =>
-        request<{ poll: SerializedPollDetail }>(
-          "POST",
-          `/api/v1/groups/${groupId}/polls`,
-          input,
-        ),
-      get: (groupId: string, pollId: string) =>
-        request<{ poll: SerializedPollDetail }>(
-          "GET",
-          `/api/v1/groups/${groupId}/polls/${pollId}`,
-        ),
-      vote: (
-        groupId: string,
-        pollId: string,
-        input: { optionIds: readonly string[]; cantMakeIt: boolean },
-      ) =>
-        request<{ poll: SerializedPollDetail }>(
-          "POST",
-          `/api/v1/groups/${groupId}/polls/${pollId}/vote`,
-          input,
-        ),
-      confirm: (
-        groupId: string,
-        pollId: string,
-        input: { optionId: string; playAt?: string },
-      ) =>
-        request<{ poll: SerializedPollDetail }>(
-          "POST",
-          `/api/v1/groups/${groupId}/polls/${pollId}/confirm`,
-          input,
-        ),
-      delete: (groupId: string, pollId: string) =>
-        request<{ deleted: true }>(
-          "DELETE",
-          `/api/v1/groups/${groupId}/polls/${pollId}`,
-        ),
-    },
+    polls: pollsApi(request),
+    guests: guestsApi(request),
+    places: placesApi(request),
 
     push: {
       registerToken: (

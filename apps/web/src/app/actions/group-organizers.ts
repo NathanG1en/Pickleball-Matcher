@@ -1,14 +1,9 @@
 "use server";
 
 import { can, getGroupAccess } from "@/app/actions/group-access";
-import { runAction } from "@/app/actions/action-result";
+import { domainRefusal, runAction } from "@/app/actions/action-result";
 import { revalidatePath } from "next/cache";
-import {
-  getActionRepository,
-  requireGroupPermission,
-  requireOrganizer,
-  requirePlayer,
-} from "@/app/actions/action-context";
+import { getActionRepository, getGroupAdminService, requirePlayer } from "@/app/actions/action-context";
 import {
   addGroupOrganizerSchema,
   addGroupPlayerSchema,
@@ -18,6 +13,8 @@ import {
   transferGroupHostSchema,
   updateGroupOrganizersSchema,
 } from "@/lib/validation/group";
+
+// The rules live in lib/domain/group-admin-service.ts (#354), shared with /api/v1.
 
 export async function addGroupPlayerByUsernameAction(input: unknown): Promise<{ ok: boolean; error?: string }> {
   return runAction(input, {
@@ -53,16 +50,11 @@ export async function addGroupOrganizerAction(input: unknown): Promise<{ ok: boo
     schema: addGroupOrganizerSchema,
     invalid: "Enter a valid player username.",
     fallback: "Unable to add this organizer.",
-    unauthorized: "Only the host can add organizers.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (data) => {
-    const { group } = await requireGroupPermission(data.groupId, "manage_organizers");
-    const repository = getActionRepository();
-    const player = (await repository.listPlayers(group.id)).find(({ id }) => id === data.playerId);
-    if (!player?.accountId) return { ok: false, error: "This player must have an account to become an organizer." };
-    if (player.accountId === group.ownerAccountId) return { ok: false, error: "You are already the host." };
-    await repository.addGroupOrganizer(group.id, player.accountId);
-    revalidatePath(`/g/${group.id}`);
+    await getGroupAdminService().addOrganizer(await getGroupAccess(data.groupId, { accountId: await requirePlayer() }), data.playerId);
+    revalidatePath(`/g/${data.groupId}`);
     revalidatePath("/players");
     return { ok: true };
   });
@@ -73,16 +65,11 @@ export async function removeGroupOrganizerAction(input: unknown): Promise<{ ok: 
     schema: removeGroupOrganizerSchema,
     invalid: "Invalid request.",
     fallback: "Unable to remove this organizer.",
-    unauthorized: "Only the host can remove organizers.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (data) => {
-    const { group } = await requireGroupPermission(data.groupId, "manage_organizers");
-    const repository = getActionRepository();
-    const player = (await repository.listPlayers(group.id)).find(({ id }) => id === data.playerId);
-    if (!player?.accountId) return { ok: false, error: "This player does not have an organizer account." };
-    if (player.accountId === group.ownerAccountId) return { ok: false, error: "The host cannot be removed as an organizer." };
-    await repository.removeGroupOrganizer(group.id, player.accountId);
-    revalidatePath(`/g/${group.id}`);
+    await getGroupAdminService().removeOrganizer(await getGroupAccess(data.groupId, { accountId: await requirePlayer() }), data.playerId);
+    revalidatePath(`/g/${data.groupId}`);
     revalidatePath("/players");
     return { ok: true };
   });
@@ -93,31 +80,11 @@ export async function updateGroupOrganizersAction(input: unknown): Promise<{ ok:
     schema: updateGroupOrganizersSchema,
     invalid: "Invalid organizers update.",
     fallback: "Unable to update organizers.",
-    unauthorized: "You do not have permission to manage organizers.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (data) => {
-    const { group } = await requireGroupPermission(data.groupId, "manage_organizers");
-    const repository = getActionRepository();
-
-    if (group.ownerAccountId && data.removeAccountIds.includes(group.ownerAccountId)) {
-      return { ok: false, error: "The host cannot be removed as an organizer." };
-    }
-
-    // Apply the whole change or none of it (#225).
-    await repository.transaction(async (transaction) => {
-      for (const accountId of data.removeAccountIds) {
-        if (accountId !== group.ownerAccountId) {
-          await transaction.removeGroupOrganizer(group.id, accountId);
-        }
-      }
-      for (const accountId of data.addAccountIds) {
-        if (accountId !== group.ownerAccountId) {
-          await transaction.addGroupOrganizer(group.id, accountId);
-        }
-      }
-    });
-
-    revalidatePath(`/g/${group.id}`);
+    await getGroupAdminService().updateOrganizers(await getGroupAccess(data.groupId), data);
+    revalidatePath(`/g/${data.groupId}`);
     revalidatePath("/players");
     return { ok: true };
   });
@@ -129,38 +96,10 @@ export async function removeGroupPlayerAction(input: unknown): Promise<{ ok: boo
     invalid: "Invalid request.",
     fallback: "Unable to remove this player.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (data) => {
-    const repository = getActionRepository();
-    const group = await repository.getGroup(data.groupId);
-    if (!group) return { ok: false, error: "Group not found." };
-
-    const access = await getGroupAccess(data.groupId, { group });
-    if (!(await can(access, "organize")).allowed) {
-      return { ok: false, error: "Only the host or a group organizer can remove players." };
-    }
-
-    const player = (await repository.listPlayers(data.groupId, { includeInactive: true })).find(
-      ({ id }) => id === data.playerId,
-    );
-    if (!player) return { ok: false, error: "Player not found." };
-
-    if (player.accountId && player.accountId === group.ownerAccountId) {
-      return { ok: false, error: "The host cannot be removed from the group." };
-    }
-
-    if (!(await access.isHost())) {
-      const isTargetOrganizer = Boolean(
-        player.accountId && (await repository.isGroupOrganizer(data.groupId, player.accountId)),
-      );
-      if (isTargetOrganizer) {
-        return { ok: false, error: "Only the host can remove organizers." };
-      }
-    }
-
-    const removed = await repository.removePlayerFromGroup(data.playerId, data.groupId);
-    if (!removed) return { ok: false, error: "Unable to remove this player." };
-
-    revalidatePath(`/g/${group.id}`);
+    await getGroupAdminService().removePlayer(await getGroupAccess(data.groupId), data.playerId);
+    revalidatePath(`/g/${data.groupId}`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true };
@@ -173,62 +112,27 @@ export async function transferGroupHostAction(input: unknown): Promise<{ ok: boo
     invalid: { firstIssue: "Invalid request." },
     fallback: "Unable to transfer host privileges.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (data) => {
-    const accountId = await requirePlayer();
-    const repository = getActionRepository();
-    const group = await repository.getGroup(data.groupId);
-    if (!group) return { ok: false, error: "Group not found." };
-    if (!(await can(await getGroupAccess(group.id, { group, accountId }), "host")).allowed) {
-      return { ok: false, error: "Only the host can transfer host privileges." };
-    }
-    if (group.name.trim() !== data.confirmationName.trim()) {
-      return { ok: false, error: "Group name does not match." };
-    }
-    const player = (await repository.listPlayers(group.id)).find(({ id }) => id === data.playerId);
-    if (!player) return { ok: false, error: "Player not found." };
-    if (!player.accountId) {
-      return { ok: false, error: "This player must have an account to become the host." };
-    }
-    if (player.accountId === accountId) {
-      return { ok: false, error: "You are already the host." };
-    }
-    const isTargetOrganizer = await repository.isGroupOrganizer(group.id, player.accountId);
-    if (!isTargetOrganizer) {
-      return { ok: false, error: "The new host must already be a group organizer." };
-    }
-
-    await repository.transferGroupHost(group.id, player.accountId);
-    revalidatePath(`/g/${group.id}`);
+    await getGroupAdminService().transferHost(await getGroupAccess(data.groupId, { accountId: await requirePlayer() }), data.playerId, data.confirmationName);
+    revalidatePath(`/g/${data.groupId}`);
     revalidatePath("/players");
     revalidatePath("/players/groups");
     return { ok: true };
   });
 }
 
-export async function setPlayerPinnedAction(
-  input: unknown,
-): Promise<{ ok: boolean; pinned?: boolean; error?: string }> {
+export async function setPlayerPinnedAction(input: unknown): Promise<{ ok: boolean; pinned?: boolean; error?: string }> {
   return runAction(input, {
     schema: setPlayerPinnedSchema,
     invalid: "Invalid pin request.",
     fallback: "Unable to update pinned player.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (data) => {
-    await requireOrganizer(data.groupId);
-    const repository = getActionRepository();
-    const players = await repository.listPlayers(data.groupId, { includeInactive: true });
-    const target = players.find((p) => p.id === data.playerId);
-    if (!target) return { ok: false, error: "Player not found." };
-
-    await repository.updatePlayer({
-      id: data.playerId,
-      groupId: data.groupId,
-      pinned: data.pinned,
-    });
-
+    await getGroupAdminService().setPinned(await getGroupAccess(data.groupId), data.playerId, data.pinned);
     revalidatePath(`/g/${data.groupId}`);
     revalidatePath(`/g/${data.groupId}/sessions/new`);
     return { ok: true, pinned: data.pinned };
   });
 }
-

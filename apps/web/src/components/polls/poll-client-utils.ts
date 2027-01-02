@@ -1,8 +1,8 @@
 import { toLocalDateTimeInput } from "@/lib/polls/defaults";
-import type { NotificationDispatchSummary } from "@/lib/polls/types";
+import { formatNotificationSummary } from "@relly/core/polls/format";
 import type { WeatherQueryItem } from "./use-poll-weather";
 
-export { toLocalDateTimeInput };
+export { formatNotificationSummary, toLocalDateTimeInput };
 
 export function getBrowserTimeZone(): string | undefined {
   try {
@@ -33,20 +33,4 @@ export function buildWeatherQueryItems(
     });
   }
   return items;
-}
-
-export function formatNotificationSummary(summary: NotificationDispatchSummary | null): string {
-  if (!summary) return "";
-  if (!summary.pushConfigured) {
-    return " Push alerts are not configured on this server yet, so share the poll link in your group chat.";
-  }
-  if (summary.targetedSubscriptions === 0) {
-    return " No opted-in devices yet — use Share to post it in your group chat.";
-  }
-  const parts: string[] = [];
-  if (summary.sentCount > 0) parts.push(`${summary.sentCount} alert${summary.sentCount === 1 ? "" : "s"} sent`);
-  if (summary.alreadySentCount > 0) parts.push(`${summary.alreadySentCount} already delivered`);
-  if (summary.failedCount > 0) parts.push(`${summary.failedCount} failed`);
-  if (summary.expiredPrunedCount > 0) parts.push(`${summary.expiredPrunedCount} expired removed`);
-  return parts.length > 0 ? ` (${parts.join(", ")}).` : ".";
 }

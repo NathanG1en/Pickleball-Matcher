@@ -11,8 +11,10 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("@/app/actions/action-context", async () => {
+  const { GroupAdminService } = await import("@/lib/domain/group-admin-service");
   return {
     getActionRepository: () => mockState.repository,
+    getGroupAdminService: () => new GroupAdminService(mockState.repository),
     getActivePlayerAccountId: async () => mockState.accountId,
     getActiveOrganizerSession: async () => null,
     requirePlayer: async () => {

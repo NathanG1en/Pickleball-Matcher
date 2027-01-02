@@ -21,10 +21,12 @@ export function flattenPollDetail(
     totalResponded: s.totalResponded,
     audienceCount: s.audienceCount,
     viewerOptionIds: s.myResponse?.selectedOptionIds ?? [],
+    viewerHasResponded: s.myResponse !== null,
     viewerCantMakeIt: s.myResponse?.cantMakeIt ?? false,
     cantMakeItCount: s.cantMakeItCount,
     cantMakeItVoters: s.cantMakeItVoters,
     options: s.options,
+    timeSuggestions: s.timeSuggestions,
     ...(extras?.canConfirm !== undefined ? { canConfirm: extras.canConfirm } : {}),
     ...(extras?.canDelete !== undefined ? { canDelete: extras.canDelete } : {}),
   };

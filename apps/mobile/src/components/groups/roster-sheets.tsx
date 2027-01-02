@@ -3,15 +3,22 @@ import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, Share, StyleSheet, TextInput, View } from "react-native";
 
-import type { RosterPlayerSummary } from "@relly/api-client";
-import type { PlayerGender } from "@relly/core";
-import { borders, colors, tints, typography } from "@relly/design-tokens";
+import {
+  ApiClientError,
+  type ImportEntryInput,
+  type RosterPlayerSummary,
+} from "@relly/api-client";
+import { formatDupr, type PlayerGender } from "@relly/core";
+import { borders, colors, radii, tints, typography } from "@relly/design-tokens";
 import {
   BottomSheet,
   Button,
+  CheckIcon,
+  LockIcon,
   PlayerAvatar,
-  PlayersIcon,
   RellyText,
+  SearchIcon,
+  SegmentedTabs,
   TextField,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
@@ -21,8 +28,8 @@ const RATING_PRESETS = [3.0, 3.5, 4.0, 4.5] as const;
 
 /**
  * 1:1 match of `AddPlayerSheet` (`apps/web/src/components/players/add-player-sheet.tsx`):
- * Segmented `[ Find Player | Add Guest ]` tabs, real registered account search with
- * `+ Add` / `In Group ✓` pills, and Guest form with Name, Gender, and Starting Rating.
+ * Segmented `[ Find Player | Add Guest ]` tabs, real registered account search (`searchAccounts`)
+ * + shared guests from other groups (`sharedGuests`), and Guest form.
  */
 export function AddPlayerSheet({
   visible,
@@ -48,9 +55,15 @@ export function AddPlayerSheet({
 
   const trimmed = query.trim().replace(/^@/, "");
   const searchQuery = useQuery({
-    queryKey: ["roster-add-search", trimmed],
-    queryFn: () => api.players.discover(trimmed),
-    enabled: visible && mode === "search" && trimmed.length >= 2,
+    queryKey: ["roster-add-search", groupId, trimmed],
+    queryFn: () => api.groups.searchAccounts(groupId, trimmed),
+    enabled: visible && mode === "search",
+  });
+
+  const sharedGuestsQuery = useQuery({
+    queryKey: ["group-shared-guests", groupId],
+    queryFn: () => api.groups.sharedGuests(groupId),
+    enabled: visible && mode === "guest",
   });
 
   const addAccountMutation = useMutation({
@@ -60,7 +73,18 @@ export function AddPlayerSheet({
       setAddedIds((prev) => new Set(prev).add(accountId));
       void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Failed to add player."),
+    onError: (err) => setError(err instanceof ApiClientError ? err.message : "Failed to add player."),
+  });
+
+  const addSharedGuestMutation = useMutation({
+    mutationFn: (guestAccountId: string) => api.groups.addPlayer(groupId, { guestAccountId }),
+    onSuccess: (_res, guestAccountId) => {
+      setError(null);
+      setAddedIds((prev) => new Set(prev).add(guestAccountId));
+      void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
+      void queryClient.invalidateQueries({ queryKey: ["group-shared-guests", groupId] });
+    },
+    onError: (err) => setError(err instanceof ApiClientError ? err.message : "Failed to add guest."),
   });
 
   const addGuestMutation = useMutation({
@@ -76,10 +100,11 @@ export function AddPlayerSheet({
       void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
       onClose();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Failed to add guest."),
+    onError: (err) => setError(err instanceof ApiClientError ? err.message : "Failed to add guest."),
   });
 
   const results = searchQuery.data?.players ?? [];
+  const sharedGuests = sharedGuestsQuery.data?.guests ?? [];
 
   return (
     <BottomSheet
@@ -98,37 +123,17 @@ export function AddPlayerSheet({
         ) : undefined
       }
     >
-      {/* Segmented `[ Find Player | Add Guest ]` */}
-      <View style={styles.segmentedBar}>
-        {(
-          [
-            { id: "search", label: "Find Player" },
-            { id: "guest", label: "Add Guest" },
-          ] as const
-        ).map((item) => {
-          const active = mode === item.id;
-          return (
-            <Pressable
-              key={item.id}
-              style={styles.flex}
-              onPress={() => {
-                setMode(item.id);
-                setError(null);
-              }}
-              accessibilityRole="tab"
-            >
-              <View style={[styles.segItem, active && styles.segItemActive]}>
-                <RellyText
-                  variant="bold"
-                  style={[styles.segText, !active && styles.segTextMuted]}
-                >
-                  {item.label}
-                </RellyText>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+      <SegmentedTabs
+        value={mode}
+        onChange={(next) => {
+          setMode(next);
+          setError(null);
+        }}
+        options={[
+          { value: "search", label: "Find Player" },
+          { value: "guest", label: "Add Guest" },
+        ]}
+      />
 
       {error ? (
         <View style={styles.errorBox}>
@@ -141,7 +146,7 @@ export function AddPlayerSheet({
       {mode === "search" ? (
         <View style={styles.stack}>
           <View style={styles.searchBox}>
-            <PlayersIcon size={16} color={colors.muted} />
+            <SearchIcon size={16} color={colors.muted} />
             <TextInput
               value={query}
               onChangeText={setQuery}
@@ -153,11 +158,7 @@ export function AddPlayerSheet({
             />
           </View>
 
-          {trimmed.length < 2 ? (
-            <RellyText variant="body" style={styles.helperCopy}>
-              Type at least 2 characters to search registered Relly accounts.
-            </RellyText>
-          ) : searchQuery.isLoading ? (
+          {searchQuery.isLoading ? (
             <RellyText variant="body" style={styles.helperCopy}>
               Searching…
             </RellyText>
@@ -172,19 +173,22 @@ export function AddPlayerSheet({
             </View>
           ) : (
             <View style={styles.borderedList}>
-              {results.slice(0, 8).map((p, idx) => {
-                const alreadyIn = existingAccountIds.has(p.id);
-                const justAdded = addedIds.has(p.id);
+              {results.slice(0, 10).map((p, idx) => {
+                const alreadyIn = p.alreadyInGroup || existingAccountIds.has(p.accountId);
+                const justAdded = addedIds.has(p.accountId);
                 return (
-                  <View key={p.id} style={[styles.searchRow, idx > 0 && styles.rowBorder]}>
+                  <View key={p.accountId} style={[styles.searchRow, idx > 0 && styles.rowBorder]}>
                     <PlayerAvatar name={p.name} size={36} />
                     <View style={styles.flex}>
-                      <RellyText variant="extrabold" style={styles.rowTitle} numberOfLines={1}>
-                        {p.name}
-                      </RellyText>
+                      <View style={styles.nameInline}>
+                        <RellyText variant="extrabold" style={styles.rowTitle} numberOfLines={1}>
+                          {p.name}
+                        </RellyText>
+                        {p.isRestricted ? <LockIcon size={12} color={colors.mutedStrong} /> : null}
+                      </View>
                       <RellyText variant="mono" style={styles.rowMeta} numberOfLines={1}>
                         @{p.username}
-                        {p.dupr ? ` · ${p.dupr}` : ""}
+                        {!p.isRestricted && p.rating !== null ? ` · ${formatDupr(p.rating)}` : ""}
                       </RellyText>
                     </View>
                     {alreadyIn || justAdded ? (
@@ -196,13 +200,25 @@ export function AddPlayerSheet({
                     ) : (
                       <Pressable
                         disabled={addAccountMutation.isPending}
-                        onPress={() => addAccountMutation.mutate(p.id)}
+                        onPress={() => addAccountMutation.mutate(p.accountId)}
                       >
-                        <View style={styles.addBtn}>
-                          <RellyText variant="extrabold" style={styles.addBtnText}>
-                            + Add
-                          </RellyText>
-                        </View>
+                        {({ pressed }) => (
+                          <View
+                            style={[
+                              styles.addBtn,
+                              {
+                                boxShadow: pressed ? hardShadow(1) : hardShadow(2),
+                                transform: pressed
+                                  ? [{ translateX: 1 }, { translateY: 1 }]
+                                  : [{ translateX: 0 }, { translateY: 0 }],
+                              },
+                            ]}
+                          >
+                            <RellyText variant="extrabold" style={styles.addBtnText}>
+                              + Add
+                            </RellyText>
+                          </View>
+                        )}
                       </Pressable>
                     )}
                   </View>
@@ -270,6 +286,52 @@ export function AddPlayerSheet({
               ))}
             </View>
           </View>
+
+          {sharedGuests.length > 0 ? (
+            <View style={styles.fieldGroup}>
+              <RellyText variant="bold" style={styles.fieldLabel}>
+                Guests from your other groups
+              </RellyText>
+              <View style={styles.borderedList}>
+                {sharedGuests.slice(0, 6).map((g, idx) => {
+                  const added = addedIds.has(g.guestAccountId);
+                  return (
+                    <View
+                      key={g.guestAccountId}
+                      style={[styles.searchRow, idx > 0 && styles.rowBorder]}
+                    >
+                      <View style={styles.flex}>
+                        <RellyText variant="extrabold" style={styles.rowTitle}>
+                          {g.name}
+                        </RellyText>
+                        <RellyText variant="bold" style={styles.rowMeta}>
+                          {g.sourceGroupName} · {formatDupr(g.rating)}
+                        </RellyText>
+                      </View>
+                      {added ? (
+                        <View style={styles.addedPill}>
+                          <RellyText variant="bold" style={styles.addedPillText}>
+                            ✓ Added
+                          </RellyText>
+                        </View>
+                      ) : (
+                        <Pressable
+                          disabled={addSharedGuestMutation.isPending}
+                          onPress={() => addSharedGuestMutation.mutate(g.guestAccountId)}
+                        >
+                          <View style={styles.addBtn}>
+                            <RellyText variant="extrabold" style={styles.addBtnText}>
+                              + Add
+                            </RellyText>
+                          </View>
+                        </Pressable>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
         </View>
       )}
     </BottomSheet>
@@ -278,7 +340,7 @@ export function AddPlayerSheet({
 
 /**
  * 1:1 match of `ImportPlayersSheet` (`apps/web/src/components/groups/import-players-panel.tsx`):
- * Paste a list of player names (one per line or comma-separated) with default rating & gender.
+ * Paste a list of names/@usernames OR import directly from another group you organize.
  */
 export function ImportPlayersSheet({
   visible,
@@ -298,12 +360,15 @@ export function ImportPlayersSheet({
   const { api } = useAuth();
   const queryClient = useQueryClient();
 
+  const [mode, setMode] = useState<"paste" | "group">("paste");
   const [pasteText, setPasteText] = useState("");
   const [defaultRating, setDefaultRating] = useState(3.5);
   const [defaultGender, setDefaultGender] = useState<PlayerGender | null>(null);
+  const [sourceGroupId, setSourceGroupId] = useState<string>("");
+  const [selectedSourceIds, setSelectedSourceIds] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const parsedNames = useMemo(
+  const parsedLines = useMemo(
     () =>
       pasteText
         .split(/[\n,]+/)
@@ -313,49 +378,122 @@ export function ImportPlayersSheet({
     [pasteText],
   );
 
+  const importableGroupsQuery = useQuery({
+    queryKey: ["importable-groups", groupId],
+    queryFn: () => api.groups.importableGroups(groupId),
+    enabled: visible && mode === "group",
+  });
+
+  const activeSourceGroupId = sourceGroupId || importableGroupsQuery.data?.groups[0]?.id || "";
+
+  const sourcePlayersQuery = useQuery({
+    queryKey: ["importable-group-players", groupId, activeSourceGroupId],
+    queryFn: () => api.groups.importableGroupPlayers(groupId, activeSourceGroupId),
+    enabled: visible && mode === "group" && Boolean(activeSourceGroupId),
+  });
+
   const importMutation = useMutation({
-    mutationFn: () =>
-      api.groups.importPlayers(
-        groupId,
-        parsedNames.map((name) => ({
-          name,
-          gender: defaultGender,
-          rating: defaultRating,
-        })),
-        sessionId,
-      ),
+    mutationFn: async () => {
+      const entries: ImportEntryInput[] = [];
+      if (mode === "paste") {
+        const usernames = parsedLines
+          .filter((l) => l.startsWith("@"))
+          .map((l) => l.slice(1).trim().toLowerCase())
+          .filter(Boolean);
+        const resolved =
+          usernames.length > 0
+            ? (await api.groups.resolveImportUsernames(groupId, usernames)).accounts
+            : {};
+        for (const line of parsedLines) {
+          if (line.startsWith("@")) {
+            const key = line.slice(1).trim().toLowerCase();
+            const match = resolved[key];
+            if (match && !match.alreadyInGroup) {
+              entries.push({ kind: "account", accountId: match.accountId });
+            }
+          } else {
+            entries.push({
+              kind: "guest",
+              name: line,
+              gender: defaultGender,
+              initialRating: defaultRating,
+            });
+          }
+        }
+      } else {
+        const players = sourcePlayersQuery.data?.players ?? [];
+        for (const p of players) {
+          if (p.alreadyInGroup || !selectedSourceIds.includes(p.sourcePlayerId)) continue;
+          if (p.accountId) {
+            entries.push({ kind: "account", accountId: p.accountId });
+          } else if (p.guestAccountId) {
+            entries.push({ kind: "guest_account", guestAccountId: p.guestAccountId });
+          } else {
+            entries.push({
+              kind: "guest",
+              name: p.name,
+              gender: p.gender,
+              initialRating: p.rating ?? 3.5,
+            });
+          }
+        }
+      }
+      if (entries.length === 0) {
+        throw new Error("Select at least one player to import.");
+      }
+      return api.groups.importPlayers(groupId, entries, sessionId);
+    },
     onSuccess: (res) => {
       setError(null);
       setPasteText("");
+      setSelectedSourceIds([]);
       void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
       onClose();
       const message = `Added ${res.addedCount} ${res.addedCount === 1 ? "player" : "players"} to the ${sessionId ? "session" : "roster"}.`;
       if (onImported) onImported(message);
       else Alert.alert("Players Imported", message);
     },
-    onError: (err) => setError(err instanceof Error ? err.message : "Failed to import players."),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : "Failed to import players."),
   });
+
+  const eligibleSourcePlayers = (sourcePlayersQuery.data?.players ?? []).filter(
+    (p) => !p.alreadyInGroup,
+  );
+  const countToImport = mode === "paste" ? parsedLines.length : selectedSourceIds.length;
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
       title="IMPORT PLAYERS"
-      subtitle="Paste a list of names (one per line or comma-separated)"
+      subtitle="Paste names/@usernames or copy from another group"
       footer={
         <Button
           label={
-            parsedNames.length > 0
-              ? `Import ${parsedNames.length} ${parsedNames.length === 1 ? "Player" : "Players"}`
+            countToImport > 0
+              ? `Import ${countToImport} ${countToImport === 1 ? "Player" : "Players"}`
               : "Import Players"
           }
           size="lg"
           loading={importMutation.isPending}
-          disabled={parsedNames.length === 0}
+          disabled={countToImport === 0}
           onPress={() => importMutation.mutate()}
         />
       }
     >
+      <SegmentedTabs
+        value={mode}
+        onChange={(next) => {
+          setMode(next);
+          setError(null);
+        }}
+        options={[
+          { value: "paste", label: "Paste List" },
+          { value: "group", label: "From Group" },
+        ]}
+      />
+
       {error ? (
         <View style={styles.errorBox}>
           <RellyText variant="bold" style={styles.errorText}>
@@ -364,84 +502,208 @@ export function ImportPlayersSheet({
         </View>
       ) : null}
 
-      <View style={styles.fieldGroup}>
-        <RellyText variant="bold" style={styles.fieldLabel}>
-          Player List
-        </RellyText>
-        <TextInput
-          value={pasteText}
-          onChangeText={setPasteText}
-          multiline
-          numberOfLines={5}
-          placeholder={"Alex\nJordan\nSam\nTaylor"}
-          placeholderTextColor={colors.muted}
-          textAlignVertical="top"
-          style={styles.pasteInput}
-        />
-      </View>
+      {mode === "paste" ? (
+        <View style={styles.stack}>
+          <View style={styles.fieldGroup}>
+            <RellyText variant="bold" style={styles.fieldLabel}>
+              Player List
+            </RellyText>
+            <TextInput
+              value={pasteText}
+              onChangeText={setPasteText}
+              multiline
+              numberOfLines={5}
+              placeholder={"Alex\n@hermione\nJordan\nSam"}
+              placeholderTextColor={colors.muted}
+              textAlignVertical="top"
+              style={styles.pasteInput}
+            />
+          </View>
 
-      <View style={styles.fieldGroup}>
-        <RellyText variant="bold" style={styles.fieldLabel}>
-          Default Rating
-        </RellyText>
-        <View style={styles.chipRow}>
-          {RATING_PRESETS.map((r) => (
-            <Pressable key={r} style={styles.flex} onPress={() => setDefaultRating(r)}>
-              <View style={[styles.choiceChip, defaultRating === r && styles.choiceChipActive]}>
-                <RellyText
-                  variant="mono"
-                  style={[
-                    styles.choiceChipText,
-                    defaultRating === r && styles.choiceChipTextActive,
-                  ]}
-                >
-                  {r.toFixed(1)}
-                </RellyText>
-              </View>
-            </Pressable>
-          ))}
-        </View>
-      </View>
+          <View style={styles.fieldGroup}>
+            <RellyText variant="bold" style={styles.fieldLabel}>
+              Default Rating
+            </RellyText>
+            <View style={styles.chipRow}>
+              {RATING_PRESETS.map((r) => (
+                <Pressable key={r} style={styles.flex} onPress={() => setDefaultRating(r)}>
+                  <View style={[styles.choiceChip, defaultRating === r && styles.choiceChipActive]}>
+                    <RellyText
+                      variant="mono"
+                      style={[
+                        styles.choiceChipText,
+                        defaultRating === r && styles.choiceChipTextActive,
+                      ]}
+                    >
+                      {r.toFixed(1)}
+                    </RellyText>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </View>
 
-      <View style={styles.fieldGroup}>
-        <RellyText variant="bold" style={styles.fieldLabel}>
-          Default Gender (Optional)
-        </RellyText>
-        <View style={styles.chipRow}>
-          {(
-            [
-              { id: null, label: "None" },
-              { id: "male", label: "Male" },
-              { id: "female", label: "Female" },
-            ] as const
-          ).map((g) => (
-            <Pressable key={String(g.id)} style={styles.flex} onPress={() => setDefaultGender(g.id)}>
-              <View style={[styles.choiceChip, defaultGender === g.id && styles.choiceChipActive]}>
-                <RellyText
-                  variant="bold"
-                  style={[
-                    styles.choiceChipText,
-                    defaultGender === g.id && styles.choiceChipTextActive,
-                  ]}
+          <View style={styles.fieldGroup}>
+            <RellyText variant="bold" style={styles.fieldLabel}>
+              Default Gender (Optional)
+            </RellyText>
+            <View style={styles.chipRow}>
+              {(
+                [
+                  { id: null, label: "None" },
+                  { id: "male", label: "Male" },
+                  { id: "female", label: "Female" },
+                ] as const
+              ).map((g) => (
+                <Pressable
+                  key={String(g.id)}
+                  style={styles.flex}
+                  onPress={() => setDefaultGender(g.id)}
                 >
-                  {g.label}
-                </RellyText>
-              </View>
-            </Pressable>
-          ))}
+                  <View style={[styles.choiceChip, defaultGender === g.id && styles.choiceChipActive]}>
+                    <RellyText
+                      variant="bold"
+                      style={[
+                        styles.choiceChipText,
+                        defaultGender === g.id && styles.choiceChipTextActive,
+                      ]}
+                    >
+                      {g.label}
+                    </RellyText>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </View>
         </View>
-      </View>
+      ) : (
+        <View style={styles.stack}>
+          {(importableGroupsQuery.data?.groups ?? []).length === 0 ? (
+            <RellyText variant="body" style={styles.helperCopy}>
+              No other groups available to import from.
+            </RellyText>
+          ) : (
+            <>
+              <View style={styles.chipRowWrap}>
+                {(importableGroupsQuery.data?.groups ?? []).map((g) => {
+                  const active = g.id === activeSourceGroupId;
+                  return (
+                    <Pressable
+                      key={g.id}
+                      onPress={() => {
+                        setSourceGroupId(g.id);
+                        setSelectedSourceIds([]);
+                      }}
+                    >
+                      <View style={[styles.groupChip, active && styles.groupChipActive]}>
+                        <RellyText variant="bold" style={styles.choiceChipText}>
+                          {g.name} ({g.playerCount})
+                        </RellyText>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {eligibleSourcePlayers.length > 0 ? (
+                <View style={styles.selectAllRow}>
+                  <RellyText variant="bold" style={styles.fieldLabel}>
+                    Select players ({selectedSourceIds.length}/{eligibleSourcePlayers.length})
+                  </RellyText>
+                  <Pressable
+                    onPress={() =>
+                      setSelectedSourceIds(
+                        selectedSourceIds.length === eligibleSourcePlayers.length
+                          ? []
+                          : eligibleSourcePlayers.map((p) => p.sourcePlayerId),
+                      )
+                    }
+                  >
+                    <RellyText variant="extrabold" style={styles.linkUnderline}>
+                      {selectedSourceIds.length === eligibleSourcePlayers.length
+                        ? "Clear all"
+                        : "Select all"}
+                    </RellyText>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              <View style={styles.borderedList}>
+                {sourcePlayersQuery.isLoading ? (
+                  <View style={styles.emptyPad}>
+                    <RellyText variant="body" style={styles.helperCopy}>
+                      Loading roster…
+                    </RellyText>
+                  </View>
+                ) : (sourcePlayersQuery.data?.players ?? []).length === 0 ? (
+                  <View style={styles.emptyPad}>
+                    <RellyText variant="body" style={styles.helperCopy}>
+                      No players in this group.
+                    </RellyText>
+                  </View>
+                ) : (
+                  (sourcePlayersQuery.data?.players ?? []).map((p, idx) => {
+                    const checked = selectedSourceIds.includes(p.sourcePlayerId);
+                    return (
+                      <Pressable
+                        key={p.sourcePlayerId}
+                        disabled={p.alreadyInGroup}
+                        onPress={() =>
+                          setSelectedSourceIds((prev) =>
+                            prev.includes(p.sourcePlayerId)
+                              ? prev.filter((id) => id !== p.sourcePlayerId)
+                              : [...prev, p.sourcePlayerId],
+                          )
+                        }
+                      >
+                        <View
+                          style={[
+                            styles.searchRow,
+                            idx > 0 && styles.rowBorder,
+                            checked && styles.rowSelected,
+                          ]}
+                        >
+                          <View
+                            style={[
+                              styles.checkSquare,
+                              checked && styles.checkSquareChecked,
+                            ]}
+                          >
+                            {checked ? (
+                              <CheckIcon size={12} color={colors.accent} strokeWidth={3} />
+                            ) : null}
+                          </View>
+                          <View style={styles.flex}>
+                            <RellyText variant="extrabold" style={styles.rowTitle}>
+                              {p.name}
+                            </RellyText>
+                            <RellyText variant="bold" style={styles.rowMeta}>
+                              {p.username ? `@${p.username}` : "Guest"}
+                            </RellyText>
+                          </View>
+                          {p.alreadyInGroup ? (
+                            <View style={styles.addedPill}>
+                              <RellyText variant="bold" style={styles.addedPillText}>
+                                In Group
+                              </RellyText>
+                            </View>
+                          ) : null}
+                        </View>
+                      </Pressable>
+                    );
+                  })
+                )}
+              </View>
+            </>
+          )}
+        </View>
+      )}
     </BottomSheet>
   );
 }
 
 /**
- * 1:1 match of `PlayerPreviewSheet` (`apps/web/src/components/groups/player-preview-sheet.tsx`):
- * - Pastel 56px avatar + name + Host/Organizer badge + `@username · Gender`
- * - 3-column Quick Stats (`Rating`, `Games`, `Rank`)
- * - Full-width lime `View Full Profile →` button
- * - Guest actions (`Link/Merge Account`, `Share Profile`)
- * - Bottom row: `Pin to Top` / `Unpin` + `Remove`
+ * 1:1 match of `PlayerPreviewSheet` (`apps/web/src/components/groups/player-preview-sheet.tsx`).
  */
 export function PlayerPreviewSheet({
   player,
@@ -450,6 +712,8 @@ export function PlayerPreviewSheet({
   canManage,
   isHost,
   onTogglePin,
+  onEditGuest,
+  onLinkGuest,
   onRemove,
 }: {
   readonly player: RosterPlayerSummary | null;
@@ -458,6 +722,8 @@ export function PlayerPreviewSheet({
   readonly canManage: boolean;
   readonly isHost: boolean;
   readonly onTogglePin: (player: RosterPlayerSummary) => void;
+  readonly onEditGuest: (player: RosterPlayerSummary) => void;
+  readonly onLinkGuest: (player: RosterPlayerSummary) => void;
   readonly onRemove: (player: RosterPlayerSummary) => void;
 }) {
   const router = useRouter();
@@ -466,16 +732,16 @@ export function PlayerPreviewSheet({
   const hasLinkedAccount = Boolean(player.accountId && player.username);
   const role = player.isHost ? "host" : player.isOrganizer ? "organizer" : null;
   const canRemove = canManage && !player.isHost && (!player.isOrganizer || isHost);
+  const guestShareToken = player.guest?.shareToken ?? null;
   const genderLabel =
     player.gender === "male" ? "Male" : player.gender === "female" ? "Female" : null;
   const subtitleParts = [
-    player.username ? `@${player.username}` : null,
+    player.username ? `@${player.username}` : "Guest",
     genderLabel,
   ].filter(Boolean);
 
   return (
     <BottomSheet visible={Boolean(player)} onClose={onClose} title="">
-      {/* Identity Header */}
       <View style={styles.previewHeader}>
         <PlayerAvatar
           name={player.name}
@@ -511,11 +777,10 @@ export function PlayerPreviewSheet({
         </View>
       </View>
 
-      {/* 3-Column Quick Stats Summary (`Rating`, `Games`, `Rank`) */}
       <View style={styles.statsRow}>
         <View style={styles.statBox}>
           <RellyText variant="mono" style={styles.statBoxVal}>
-            {player.dupr}
+            {player.dupr ?? "—"}
           </RellyText>
           <RellyText variant="bold" style={styles.statBoxLabel}>
             RATING
@@ -539,7 +804,6 @@ export function PlayerPreviewSheet({
         </View>
       </View>
 
-      {/* Primary CTA */}
       {hasLinkedAccount && player.username ? (
         <Button
           label="View Full Profile →"
@@ -550,24 +814,58 @@ export function PlayerPreviewSheet({
             router.push({ pathname: "/players/[username]", params: { username: u } });
           }}
         />
-      ) : null}
-
-      {/* Guest Actions */}
-      {!player.accountId && canManage && player.guestShareToken ? (
+      ) : guestShareToken ? (
         <Button
-          label="Share Guest Profile"
-          variant="secondary"
+          label="View Guest Profile →"
+          size="lg"
           onPress={() => {
-            const token = player.guestShareToken!;
             onClose();
-            void Share.share({
-              message: `View ${player.name}'s guest profile on Relly: https://relly.app/guests/${token}?fromGroup=${groupId}`,
-            });
+            router.push(
+              `/guests/${encodeURIComponent(guestShareToken)}?fromGroup=${encodeURIComponent(groupId)}` as never,
+            );
           }}
         />
       ) : null}
 
-      {/* Pin + Remove row */}
+      {!player.accountId && canManage ? (
+        <View style={styles.stackTight}>
+          <View style={styles.bottomActionsRow}>
+            <View style={styles.flex}>
+              <Button
+                label="Edit Guest"
+                variant="secondary"
+                onPress={() => {
+                  onClose();
+                  onEditGuest(player);
+                }}
+              />
+            </View>
+            <View style={styles.flex}>
+              <Button
+                label="Link / Merge"
+                variant="secondary"
+                onPress={() => {
+                  onClose();
+                  onLinkGuest(player);
+                }}
+              />
+            </View>
+          </View>
+          {guestShareToken ? (
+            <Button
+              label="Share Guest Profile"
+              variant="secondary"
+              onPress={() => {
+                onClose();
+                void Share.share({
+                  message: `View ${player.name}'s guest profile on Relly: https://relly.app/guests/${guestShareToken}?fromGroup=${groupId}`,
+                });
+              }}
+            />
+          ) : null}
+        </View>
+      ) : null}
+
       {canManage ? (
         <View style={styles.bottomActionsRow}>
           <View style={styles.flex}>
@@ -599,10 +897,7 @@ export function PlayerPreviewSheet({
 }
 
 /**
- * 1:1 match of `RosterPlayerMenu` (`apps/web/src/components/groups/roster/roster-player-menu.tsx`):
- * Section 1: Pin/Unpin, View profile, (Guest: Share profile, Edit guest, Link/merge account)
- * Section 2 (Host only): Make/Remove organizer, Transfer host
- * Section 3: Remove player
+ * 1:1 match of `RosterPlayerMenu` (`apps/web/src/components/groups/roster/roster-player-menu.tsx`).
  */
 export function RosterPlayerMenuSheet({
   player,
@@ -610,7 +905,10 @@ export function RosterPlayerMenuSheet({
   groupId,
   isHost,
   onTogglePin,
+  onEditGuest,
+  onLinkGuest,
   onToggleOrganizer,
+  onTransferHost,
   onRemove,
 }: {
   readonly player: RosterPlayerSummary | null;
@@ -618,23 +916,30 @@ export function RosterPlayerMenuSheet({
   readonly groupId: string;
   readonly isHost: boolean;
   readonly onTogglePin: (player: RosterPlayerSummary) => void;
+  readonly onEditGuest: (player: RosterPlayerSummary) => void;
+  readonly onLinkGuest: (player: RosterPlayerSummary) => void;
   readonly onToggleOrganizer: (player: RosterPlayerSummary) => void;
+  readonly onTransferHost: (player: RosterPlayerSummary) => void;
   readonly onRemove: (player: RosterPlayerSummary) => void;
 }) {
   const router = useRouter();
   if (!player) return null;
 
   const canManageOrg = !player.isHost && isHost && Boolean(player.isOrganizer || player.accountId);
+  const canTransfer = !player.isHost && isHost && Boolean(player.accountId);
   const canRemove = !player.isHost && (!player.isOrganizer || isHost);
+  const guestShareToken = player.guest?.shareToken ?? null;
+  const subtitle = player.username
+    ? `@${player.username}${player.dupr ? ` · ${player.dupr}` : ""}`
+    : (player.dupr ?? "Guest");
 
   return (
     <BottomSheet
       visible={Boolean(player)}
       onClose={onClose}
       title={player.name.toUpperCase()}
-      subtitle={player.username ? `@${player.username} · ${player.dupr}` : player.dupr}
+      subtitle={subtitle}
     >
-      {/* Section 1: Player Actions */}
       <View style={styles.menuSection}>
         <Pressable
           onPress={() => {
@@ -665,29 +970,73 @@ export function RosterPlayerMenuSheet({
               </RellyText>
             </View>
           </Pressable>
-        ) : null}
-
-        {!player.accountId && player.guestShareToken ? (
+        ) : guestShareToken ? (
           <Pressable
             onPress={() => {
-              const token = player.guestShareToken!;
               onClose();
-              void Share.share({
-                message: `View ${player.name}'s guest profile on Relly: https://relly.app/guests/${token}?fromGroup=${groupId}`,
-              });
+              router.push(
+                `/guests/${encodeURIComponent(guestShareToken)}?fromGroup=${encodeURIComponent(groupId)}` as never,
+              );
             }}
             accessibilityRole="button"
           >
             <View style={styles.menuItem}>
               <RellyText variant="bold" style={styles.menuItemText}>
-                Share profile
+                View guest profile
               </RellyText>
             </View>
           </Pressable>
         ) : null}
+
+        {!player.accountId ? (
+          <>
+            {guestShareToken ? (
+              <Pressable
+                onPress={() => {
+                  onClose();
+                  void Share.share({
+                    message: `View ${player.name}'s guest profile on Relly: https://relly.app/guests/${guestShareToken}?fromGroup=${groupId}`,
+                  });
+                }}
+                accessibilityRole="button"
+              >
+                <View style={styles.menuItem}>
+                  <RellyText variant="bold" style={styles.menuItemText}>
+                    Share profile
+                  </RellyText>
+                </View>
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={() => {
+                onClose();
+                onEditGuest(player);
+              }}
+              accessibilityRole="button"
+            >
+              <View style={styles.menuItem}>
+                <RellyText variant="bold" style={styles.menuItemText}>
+                  Edit guest
+                </RellyText>
+              </View>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                onClose();
+                onLinkGuest(player);
+              }}
+              accessibilityRole="button"
+            >
+              <View style={styles.menuItem}>
+                <RellyText variant="bold" style={styles.menuItemText}>
+                  Link / merge account
+                </RellyText>
+              </View>
+            </Pressable>
+          </>
+        ) : null}
       </View>
 
-      {/* Section 2: Group Management (Host only) */}
       {canManageOrg ? (
         <>
           <View style={styles.menuDivider} />
@@ -705,11 +1054,26 @@ export function RosterPlayerMenuSheet({
                 </RellyText>
               </View>
             </Pressable>
+
+            {canTransfer ? (
+              <Pressable
+                onPress={() => {
+                  onClose();
+                  onTransferHost(player);
+                }}
+                accessibilityRole="button"
+              >
+                <View style={styles.menuItem}>
+                  <RellyText variant="bold" style={styles.menuItemText}>
+                    Transfer host
+                  </RellyText>
+                </View>
+              </Pressable>
+            ) : null}
           </View>
         </>
       ) : null}
 
-      {/* Section 3: Destructive Actions */}
       {canRemove ? (
         <>
           <View style={styles.menuDivider} />
@@ -737,31 +1101,10 @@ export function RosterPlayerMenuSheet({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   stack: { gap: 12 },
-  segmentedBar: {
-    flexDirection: "row",
-    backgroundColor: colors.white,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    borderRadius: 12,
-    padding: 3,
-    gap: 4,
-  },
-  segItem: {
-    minHeight: 36,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  segItemActive: {
-    backgroundColor: colors.accent,
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-  },
-  segText: { fontSize: 13, color: colors.ink },
-  segTextMuted: { color: colors.mutedStrong },
+  stackTight: { gap: 8 },
   errorBox: {
     padding: 10,
-    borderRadius: 12,
+    borderRadius: radii.control,
     borderWidth: 1.5,
     borderColor: tints.errorBorder,
     backgroundColor: tints.errorBg,
@@ -786,6 +1129,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   helperCopy: { fontSize: 13, color: colors.mutedStrong },
+  emptyPad: { padding: 14, alignItems: "center" },
   emptySearchBox: {
     padding: 16,
     borderRadius: 14,
@@ -810,36 +1154,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  rowSelected: { backgroundColor: colors.accentSoft },
+  nameInline: { flexDirection: "row", alignItems: "center", gap: 6 },
   rowTitle: { fontSize: 14, color: colors.ink },
-  rowMeta: { fontSize: 12, color: colors.mutedStrong, marginTop: 1 },
+  rowMeta: { fontSize: 12, color: colors.mutedStrong },
+  addedPill: {
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    backgroundColor: colors.accentSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  addedPillText: { fontSize: 11, color: colors.ink },
   addBtn: {
-    backgroundColor: colors.accent,
+    borderRadius: 10,
     borderWidth: borders.default,
     borderColor: colors.ink,
-    borderRadius: 10,
+    backgroundColor: colors.accent,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    boxShadow: hardShadow(2),
   },
   addBtnText: { fontSize: 12, color: colors.ink },
-  addedPill: {
-    backgroundColor: colors.disabledBg,
-    borderWidth: 1.5,
-    borderColor: colors.disabledBorder,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  addedPillText: { fontSize: 11, color: colors.mutedStrong },
-
   fieldGroup: { gap: 6 },
   fieldLabel: { fontSize: 13, color: colors.ink },
-  ratingHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  ratingHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   ratingVal: { fontSize: 14, color: colors.ink },
   chipRow: { flexDirection: "row", gap: 8 },
+  chipRowWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   choiceChip: {
-    minHeight: 42,
-    borderRadius: 12,
+    minHeight: 40,
+    borderRadius: radii.control,
     borderWidth: borders.default,
     borderColor: colors.ink,
     backgroundColor: colors.white,
@@ -849,6 +1194,28 @@ const styles = StyleSheet.create({
   choiceChipActive: { backgroundColor: colors.ink },
   choiceChipText: { fontSize: 13, color: colors.ink },
   choiceChipTextActive: { color: colors.accent },
+  groupChip: {
+    borderRadius: radii.control,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  groupChipActive: { backgroundColor: colors.accent },
+  selectAllRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  linkUnderline: { fontSize: 12, color: colors.ink, textDecorationLine: "underline" },
+  checkSquare: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkSquareChecked: { backgroundColor: colors.ink },
   pasteInput: {
     minHeight: 110,
     borderRadius: 14,
@@ -860,21 +1227,20 @@ const styles = StyleSheet.create({
     fontSize: typography.minInputFontSize,
     color: colors.ink,
   },
-
-  previewHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
+  previewHeader: { flexDirection: "row", alignItems: "center", gap: 14 },
   previewNameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  previewName: { fontSize: 24, lineHeight: 26, color: colors.ink },
+  previewName: { fontSize: 26, lineHeight: 28, color: colors.ink },
   roleChip: {
-    borderRadius: 8,
+    borderRadius: 6,
     borderWidth: borders.default,
     borderColor: colors.ink,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
   roleChipHost: { backgroundColor: colors.warning },
-  roleChipOrg: { backgroundColor: colors.organizerRow },
+  roleChipOrg: { backgroundColor: colors.organizerRowHover },
   roleChipText: { fontSize: 11, color: colors.ink },
-  statsRow: { flexDirection: "row", gap: 10 },
+  statsRow: { flexDirection: "row", gap: 8 },
   statBox: {
     flex: 1,
     borderRadius: 14,
@@ -888,15 +1254,14 @@ const styles = StyleSheet.create({
   statBoxVal: { fontSize: 18, color: colors.ink },
   statBoxLabel: { fontSize: 10, letterSpacing: 0.5, color: colors.mutedStrong },
   bottomActionsRow: { flexDirection: "row", gap: 10 },
-
-  menuSection: { gap: 2 },
-  menuDivider: { height: 1, backgroundColor: colors.divider, marginVertical: 4 },
+  menuSection: { gap: 4 },
   menuItem: {
     minHeight: 46,
     borderRadius: 12,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     justifyContent: "center",
   },
   menuItemText: { fontSize: 15, color: colors.ink },
   menuItemDanger: { fontSize: 15, color: colors.dangerText },
+  menuDivider: { height: 1, backgroundColor: colors.divider, marginVertical: 4 },
 });

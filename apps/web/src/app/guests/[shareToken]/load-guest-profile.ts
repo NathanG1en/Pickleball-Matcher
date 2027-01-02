@@ -3,6 +3,7 @@ import {
   getActionRepository,
   getActivePlayerAccountId,
 } from "@/app/actions/action-context";
+import { loadGuestProfileView } from "@/lib/guests/guest-profile-view";
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -12,24 +13,10 @@ export function getInitials(name: string): string {
 }
 
 export async function loadGuestProfileData(shareToken: string) {
-  const repository = getActionRepository();
-  const guest = await repository.getGuestAccountByShareToken(shareToken);
-
-  if (!guest) {
+  const viewerAccountId = await getActivePlayerAccountId();
+  const view = await loadGuestProfileView(getActionRepository(), shareToken, viewerAccountId);
+  if (!view) {
     notFound();
   }
-
-  const [guestGroups, stats, viewerAccountId] = await Promise.all([
-    repository.listGuestAccountGroups(guest.id),
-    repository.getGuestAccountStats(guest.id),
-    getActivePlayerAccountId(),
-  ]);
-
-  return {
-    repository,
-    guest,
-    activeGuestGroups: guestGroups.filter((g) => g.active),
-    stats,
-    viewerAccountId,
-  };
+  return { ...view, viewerAccountId };
 }

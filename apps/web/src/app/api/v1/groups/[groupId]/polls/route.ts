@@ -1,4 +1,3 @@
-import { getActionRepository } from "@/app/actions/action-context";
 import {
   ApiHttpError,
   apiOk,
@@ -7,76 +6,36 @@ import {
   requireApiPlayer,
   withApiV1,
 } from "@/app/api/v1/_lib/http";
-import { getPollRepository, getPushTransport } from "@/lib/polls/context";
-import { PollError } from "@/lib/polls/errors";
+import { can } from "@/lib/auth/group-access";
+import { pollsVisibleTo } from "@/lib/groups/dashboard-view";
+import { selectActiveOrUpcomingPolls } from "@/lib/polls/active";
 import { createCourtPoll } from "@/lib/polls/service";
+import { pollDeps } from "./_context";
 import { flattenPollDetail } from "./_flatten";
 
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ groupId: string }> },
-) {
+type Context = { params: Promise<{ groupId: string }> };
+
+/** The polls this player may see, and which of them belong above the group's tabs, in order. */
+export async function GET(request: Request, context: Context) {
   return withApiV1(async () => {
     const { groupId } = await context.params;
-    const { accountId } = await requireApiGroupAction(request, groupId, "view_session");
-    const polls = await getPollRepository().listGroupPolls(groupId);
+    const { access, accountId } = await requireApiGroupAction(request, groupId, "view_session");
+    const isOrganizer = (await can(access, "organize")).allowed;
+    const visible = pollsVisibleTo(await pollDeps().pollRepo.listGroupPolls(groupId), { isOrganizer, accountId });
     return apiOk({
-      polls: polls.map((item) => flattenPollDetail(item, accountId)),
+      polls: visible.map((item) => flattenPollDetail(item, accountId)),
+      activePollIds: selectActiveOrUpcomingPolls(visible).map((item) => item.poll.id),
     });
   });
 }
 
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ groupId: string }> },
-) {
+export async function POST(request: Request, context: Context) {
   return withApiV1(async () => {
     const { groupId } = await context.params;
     const accountId = await requireApiPlayer(request);
-    const raw = (await parseJsonBody(request)) as Record<string, unknown>;
-    const domainRepo = getActionRepository();
-
-    let audienceAccountIds = Array.isArray(raw.audienceAccountIds)
-      ? (raw.audienceAccountIds as string[])
-      : undefined;
-    if (!audienceAccountIds || audienceAccountIds.length === 0) {
-      const players = await domainRepo.listPlayers(groupId);
-      audienceAccountIds = Array.from(
-        new Set([
-          accountId,
-          ...players.map((p) => p.accountId).filter((id): id is string => Boolean(id)),
-        ]),
-      );
-    }
-
-    const payload = {
-      ...raw,
-      groupId,
-      publishImmediately:
-        typeof raw.publishImmediately === "boolean"
-          ? raw.publishImmediately
-          : typeof raw.publish === "boolean"
-            ? raw.publish
-            : true,
-      audienceAccountIds,
-    };
-
-    try {
-      const result = await createCourtPoll(
-        {
-          domainRepo,
-          pollRepo: getPollRepository(),
-          pushTransport: getPushTransport(),
-        },
-        accountId,
-        payload,
-      );
-      return apiOk({ poll: flattenPollDetail(result.details, accountId) }, 201);
-    } catch (err) {
-      if (err instanceof PollError) {
-        throw new ApiHttpError(err.httpStatus, "poll_error", err.message);
-      }
-      throw err;
-    }
+    const raw = await parseJsonBody(request);
+    if (!raw || typeof raw !== "object") throw new ApiHttpError(422, "invalid", "Invalid poll details.");
+    const result = await createCourtPoll(pollDeps(), accountId, { ...raw, groupId });
+    return apiOk({ poll: flattenPollDetail(result.details, accountId), notification: result.notification ?? null }, 201);
   });
 }
