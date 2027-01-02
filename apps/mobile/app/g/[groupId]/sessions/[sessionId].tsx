@@ -1,5 +1,5 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, BackHandler, StyleSheet, View } from "react-native";
@@ -11,16 +11,13 @@ import { OpenPlaySessionView } from "@/components/sessions/open-play/open-play-s
 import { RegularSessionSummary } from "@/components/sessions/summary/regular-session-summary";
 import { BackButton, PageHeader, RellyText, Screen } from "@/components/ui";
 import { useForegroundRefetchInterval } from "@/hooks/use-foreground-polling";
-import { useNetworkStatus } from "@/hooks/use-network-status";
+import { useSessionSaves } from "@/hooks/use-offline-scores";
 import { useAuth } from "@/lib/auth-context";
 import { reviveSnapshot } from "@/lib/live-session";
-import { flushOfflineQueue } from "@/lib/offline-queue";
-import {
-  clearScoreDrafts,
-  loadScoreDrafts,
-  saveScoreDrafts,
-  type SessionScoreDraftMap,
-} from "@/lib/score-drafts";
+import { unsavedDrafts } from "@/lib/live-drafts";
+import { loadScoreDrafts, saveScoreDrafts, type SessionScoreDraftMap } from "@/lib/score-drafts";
+
+const NO_DRAFTS: SessionScoreDraftMap = {};
 
 export default function LiveSessionScreen() {
   const { groupId, sessionId } = useLocalSearchParams<{
@@ -28,12 +25,14 @@ export default function LiveSessionScreen() {
     sessionId: string;
   }>();
   const router = useRouter();
-  const { api } = useAuth();
-  const queryClient = useQueryClient();
+  const { api, account } = useAuth();
+  const accountId = account?.id;
 
-  const [drafts, setDrafts] = useState<SessionScoreDraftMap>({});
+  /** Null until this phone's stored drafts are read, so they are never overwritten by an empty list. */
+  const [storedDrafts, setStoredDrafts] = useState<SessionScoreDraftMap | null>(null);
+  const drafts = storedDrafts ?? NO_DRAFTS;
   const [keepAwake] = useState(false);
-  const { isOnline } = useNetworkStatus();
+  const saves = useSessionSaves(sessionId);
   const [isActive, setIsActive] = useState(true);
   const refetchInterval = useForegroundRefetchInterval(isActive, 5_000);
 
@@ -51,9 +50,9 @@ export default function LiveSessionScreen() {
   if (sessionActive !== isActive) setIsActive(sessionActive);
 
   useEffect(() => {
-    if (!sessionId) return;
-    void loadScoreDrafts(sessionId).then(setDrafts);
-  }, [sessionId]);
+    if (!sessionId || !accountId) return;
+    void loadScoreDrafts(accountId, sessionId).then((loaded) => setStoredDrafts((typed) => ({ ...loaded, ...typed })));
+  }, [accountId, sessionId]);
 
   useEffect(() => {
     if (keepAwake) {
@@ -66,45 +65,35 @@ export default function LiveSessionScreen() {
     };
   }, [keepAwake]);
 
+  const hasUnsaved = Object.values(drafts).some((draft) => draft.team1 !== "" || draft.team2 !== "");
   useEffect(() => {
-    if (!isOnline) return;
-    void flushOfflineQueue(api).then(({ flushed }) => {
-      if (flushed > 0) {
-        void queryClient.invalidateQueries({ queryKey: ["session", groupId, sessionId] });
-      }
-    });
-  }, [isOnline, api, queryClient, groupId, sessionId]);
-
-  useEffect(() => {
-    const hasDrafts = Object.values(drafts).some((d) => d.team1 !== "" || d.team2 !== "");
-    if (!hasDrafts) return;
+    if (!hasUnsaved) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       Alert.alert(
         "Unsaved Scores",
         "Your score drafts are saved locally on this device. Leave this screen?",
         [
           { text: "Stay", style: "cancel" },
-          { text: "Leave", onPress: () => sub.remove() },
+          { text: "Leave", onPress: () => router.back() },
         ],
       );
       return true;
     });
     return () => sub.remove();
-  }, [drafts]);
+  }, [hasUnsaved, router]);
 
   const changeDrafts = useCallback(
-    (change: (current: SessionScoreDraftMap) => SessionScoreDraftMap) => {
-      setDrafts((current) => {
-        const next = change(current);
-        if (sessionId) {
-          if (Object.keys(next).length === 0) void clearScoreDrafts(sessionId);
-          else void saveScoreDrafts(sessionId, next);
-        }
-        return next;
-      });
-    },
-    [sessionId],
+    (change: (current: SessionScoreDraftMap) => SessionScoreDraftMap) => setStoredDrafts((current) => change(current ?? NO_DRAFTS)),
+    [],
   );
+
+  // A queued round may reach the server while this screen is closed, so its drafts go when it loads.
+  const unsaved = data && storedDrafts ? unsavedDrafts(storedDrafts, data.startedRounds) : storedDrafts;
+  if (unsaved !== storedDrafts) setStoredDrafts(unsaved);
+
+  useEffect(() => {
+    if (storedDrafts && accountId) void saveScoreDrafts(accountId, sessionId, storedDrafts);
+  }, [storedDrafts, accountId, sessionId]);
 
   const liveSnapshot = useMemo(
     () => (data && session?.type !== "open_play" && session?.status !== "completed" ? reviveSnapshot(data) : null),
@@ -112,7 +101,7 @@ export default function LiveSessionScreen() {
   );
 
   if (data && session?.type === "open_play") {
-    return <OpenPlaySessionView groupId={groupId} data={data} />;
+    return <OpenPlaySessionView groupId={groupId} data={data} saves={saves} />;
   }
 
   if (data && session?.status === "completed") {
@@ -124,7 +113,7 @@ export default function LiveSessionScreen() {
       <StructuredLiveView
         groupId={groupId}
         snapshot={liveSnapshot}
-        isOnline={isOnline}
+        saves={saves}
         drafts={drafts}
         changeDrafts={changeDrafts}
       />

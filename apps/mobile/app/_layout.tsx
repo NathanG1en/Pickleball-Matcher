@@ -25,6 +25,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { colors } from "@relly/design-tokens";
+import { OfflineSender } from "@/components/offline/offline-sender";
 import { useAlertRegistration } from "@/hooks/use-alert-registration";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 
@@ -58,7 +59,7 @@ function RootNavigator() {
     const first = segments[0] as string | undefined;
     const third = segments[2] as string | undefined;
     const inAuthGroup = first === "(auth)";
-    const isPublicDeepLink = first === "guests" || (first === "g" && third === "join");
+    const isPublicDeepLink = first === "quick-session" || first === "guests" || (first === "g" && third === "join");
     if (!account && !inAuthGroup && !isPublicDeepLink) {
       router.replace("/(auth)/welcome");
     } else if (account && inAuthGroup) {
@@ -82,6 +83,7 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="quick-session" />
       <Stack.Screen name="forgot-password" />
       <Stack.Screen name="reset-password" />
       <Stack.Screen name="verify-email" />
@@ -142,6 +144,7 @@ export default function RootLayout() {
         <AuthProvider>
           <StatusBar style="dark" />
           <RootNavigator />
+          <OfflineSender />
         </AuthProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, spacing } from "@relly/design-tokens";
@@ -45,6 +45,12 @@ export default function WelcomeScreen() {
               onPress={() => router.push("/(auth)/signup")}
             />
           </View>
+          <View style={styles.quick}>
+            <RellyText variant="bold" style={styles.quickText}>In a rush?</RellyText>
+            <Pressable accessibilityRole="link" hitSlop={12} onPress={() => router.push("/quick-session")}>
+              <RellyText variant="extrabold" style={styles.quickLink}>Start a Quick Session</RellyText>
+            </Pressable>
+          </View>
         </View>
       </View>
     </Screen>
@@ -85,4 +91,7 @@ const styles = StyleSheet.create({
   actions: {
     gap: 12,
   },
+  quick: { flexDirection: "row", justifyContent: "center", gap: 6 },
+  quickText: { fontSize: 14, color: colors.mutedStrong },
+  quickLink: { fontSize: 14, color: colors.ink, textDecorationLine: "underline" },
 });

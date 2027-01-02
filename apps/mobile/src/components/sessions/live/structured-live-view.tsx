@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import type { SessionSnapshotResponse } from "@relly/api-client";
-import { isPromptDismissed, mergeUiPreferences, type UiPreferencesPatch } from "@relly/core";
+import { formatSessionDate, isPromptDismissed, mergeUiPreferences, type UiPreferencesPatch } from "@relly/core";
 import { canonicalPairs } from "@relly/core/matchmaking/stay-together";
 import type { MatchScoreEntry } from "@relly/core/rounds/score-entry";
 import {
@@ -16,6 +16,8 @@ import {
 import { buildPlayCounts } from "@relly/core/sessions/play-count";
 import { borders, colors, radii, spacing, tones } from "@relly/design-tokens";
 import { MobileScrollIconButton, RellyText, Screen, SettingsIcon } from "@/components/ui";
+import { SessionOutbox } from "@/components/offline/session-outbox";
+import type { SessionSaves } from "@/hooks/use-offline-scores";
 import { useAuth } from "@/lib/auth-context";
 import type { LiveSnapshot } from "@/lib/live-session";
 import type { SessionScoreDraftMap } from "@/lib/score-drafts";
@@ -42,13 +44,13 @@ import { errorMessage, useSessionWrites } from "./use-session-writes";
 export function StructuredLiveView({
   groupId,
   snapshot,
-  isOnline,
+  saves,
   drafts,
   changeDrafts,
 }: {
   readonly groupId: string;
   readonly snapshot: LiveSnapshot;
-  readonly isOnline: boolean;
+  readonly saves: SessionSaves;
   readonly drafts: SessionScoreDraftMap;
   readonly changeDrafts: ChangeDrafts;
 }) {
@@ -61,7 +63,7 @@ export function StructuredLiveView({
 
   const writes = useSessionWrites(groupId, sessionId);
   const lineup = useNextLineup(snapshot);
-  const scoreEntry = useScoreEntry({ groupId, sessionId, drafts, changeDrafts, writes });
+  const sessionName = session.name?.trim() || formatSessionDate(session.startedAt);
 
   const { playerNames, playerAccounts } = useMemo(() => {
     const names: Record<string, string> = {};
@@ -81,10 +83,26 @@ export function StructuredLiveView({
     [startedRounds, attendance],
   );
 
+  const scoreEntry = useScoreEntry({
+    groupId,
+    sessionId,
+    drafts,
+    changeDrafts,
+    writes,
+    saves,
+    describe: (match) => ({
+      roundId: latestStarted?.round.id ?? "",
+      title: `Round ${latestStarted?.round.roundNumber ?? 1} · Court ${match.courtNumber}`,
+      sessionName,
+    }),
+  });
+
   const rounds = useRoundActions({
     snapshot,
     lineup,
     writes,
+    saves,
+    sessionName,
     scores: { rows: scoreRows, drafts, change: changeDrafts, entry: scoreEntry },
   });
 
@@ -192,13 +210,7 @@ export function StructuredLiveView({
       >
         <LiveSessionTopBar onBack={() => router.back()} handlers={menuHandlers} />
 
-        {!isOnline ? (
-          <View style={styles.offlineBanner} accessibilityRole="alert">
-            <RellyText variant="bold" style={styles.noticeText}>
-              Offline — score drafts are saved locally.
-            </RellyText>
-          </View>
-        ) : null}
+        <SessionOutbox saves={saves} />
 
         {writes.toast ? (
           <View style={styles.toastBanner} accessibilityRole="alert">
@@ -248,6 +260,7 @@ export function StructuredLiveView({
             viewerPlayerId={viewer.playerId}
             canManage={canManage}
             isPending={writes.isPending}
+            isLocked={rounds.isRoundQueued}
             showFirstServer={uiPrefs.showFirstServer}
             upcomingProposal={canManage ? lineup.upcoming : null}
             playCountRows={playCountRows}
@@ -315,6 +328,7 @@ export function StructuredLiveView({
           matches={scoreRows}
           scoreEntry={scoreEntry}
           isPending={writes.isPending}
+          isQueued={rounds.isRoundQueued}
           confirmMatchups={uiPrefs.confirmMatchups}
           onSaveAndStartNext={rounds.saveAndStartNext}
         />
@@ -409,13 +423,6 @@ function LineupStickyBar({
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.canvas },
-  offlineBanner: {
-    padding: spacing.md,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    borderRadius: radii.control,
-    backgroundColor: colors.warning,
-  },
   toastBanner: {
     padding: spacing.md,
     borderWidth: borders.default,

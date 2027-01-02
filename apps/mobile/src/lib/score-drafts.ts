@@ -7,11 +7,12 @@ export interface MatchScoreDraft {
 
 export type SessionScoreDraftMap = Record<string, MatchScoreDraft>;
 
-const keyFor = (sessionId: string) => `relly_score_drafts_${sessionId}`;
+/** Typed scores belong to the account that typed them, like the offline queue. */
+const keyFor = (accountId: string, sessionId: string) => `relly_score_drafts_${accountId}_${sessionId}`;
 
-export async function loadScoreDrafts(sessionId: string): Promise<SessionScoreDraftMap> {
+export async function loadScoreDrafts(accountId: string, sessionId: string): Promise<SessionScoreDraftMap> {
   try {
-    const raw = await AsyncStorage.getItem(keyFor(sessionId));
+    const raw = await AsyncStorage.getItem(keyFor(accountId, sessionId));
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" ? (parsed as SessionScoreDraftMap) : {};
@@ -21,20 +22,14 @@ export async function loadScoreDrafts(sessionId: string): Promise<SessionScoreDr
 }
 
 export async function saveScoreDrafts(
+  accountId: string,
   sessionId: string,
   drafts: SessionScoreDraftMap,
 ): Promise<void> {
   try {
-    await AsyncStorage.setItem(keyFor(sessionId), JSON.stringify(drafts));
+    if (Object.keys(drafts).length === 0) await AsyncStorage.removeItem(keyFor(accountId, sessionId));
+    else await AsyncStorage.setItem(keyFor(accountId, sessionId), JSON.stringify(drafts));
   } catch {
     // Ignore storage errors on constrained devices
-  }
-}
-
-export async function clearScoreDrafts(sessionId: string): Promise<void> {
-  try {
-    await AsyncStorage.removeItem(keyFor(sessionId));
-  } catch {
-    // Ignore
   }
 }

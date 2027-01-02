@@ -3,12 +3,14 @@ import { StyleSheet, View } from "react-native";
 
 import { colors, radii } from "@relly/design-tokens";
 import { BoltIcon, ChevronRightIcon, GroupsIcon, PlayersIcon, RellyText } from "@/components/ui";
+import { ShuffleIcon } from "@/components/sessions/session-icons";
 import { PressBox } from "./press-box";
 
 const ACTIONS = [
   { title: "FIND GROUPS", description: "Discover recurring pickleball groups and join rosters.", href: "/(tabs)/groups", color: colors.warning, Icon: GroupsIcon },
   { title: "FIND PLAYERS", description: "Search players by name or @username.", href: "/(tabs)/players", color: colors.accent, Icon: PlayersIcon },
   { title: "CREATE A GROUP", description: "Invite members and track your sessions.", href: "/(tabs)/groups", color: colors.sky, Icon: BoltIcon },
+  { title: "QUICK SESSION", description: "Fair rounds for a pickup game. Works offline.", href: "/quick-session", color: colors.emerald, Icon: ShuffleIcon },
 ] as const;
 
 export function HomeActions() {
