@@ -2,15 +2,16 @@
 
 Where the move from the Relly PWA to an iOS and Android app stands, and what is left. For database migrations, see `apps/web/migrations/`.
 
-**State as of 2027-01-01**, read from `353-finish-scroll-headers`. Update this file when a gap closes or a phase changes.
+**State as of 2027-01-02** on `202-react-native-migration`. Update this file when a gap closes or a phase changes.
 
 - **Working rules for agents:** [AGENTS.md, section 5](AGENTS.md#5-mobile-app-migration-pwa-to-react-native)
-- **Full plan and store checklist:** [docs/react-native-migration-plan.md](docs/react-native-migration-plan.md)
+- **Screenshots of both apps, side by side:** [docs/mobile-parity](docs/mobile-parity/README.md)
 - **Status of each screen:** [docs/mobile-visual-parity.md](docs/mobile-visual-parity.md)
+- **Full plan and store checklist:** [docs/react-native-migration-plan.md](docs/react-native-migration-plan.md)
 
 ## Approach
 
-The PWA stays live and is the reference for how the mobile app looks and behaves. Both use the same Next.js backend, domain services and Neon database. The mobile work adds no database migrations.
+The PWA stays live and is the reference for how the mobile app looks and behaves. Both use the same Next.js backend, domain services and Neon database.
 
 | Path | What it holds |
 | :--- | :--- |
@@ -19,53 +20,48 @@ The PWA stays live and is the reference for how the mobile app looks and behaves
 | `apps/mobile` | Expo SDK 58 app: Expo Router, NativeWind, TanStack Query |
 | `packages/core` | Shared matchmaking, domain types and validation, with no React or server code |
 | `packages/api-client` | Typed client for `/api/v1` |
-| `packages/design-tokens` | Shared colours, borders, radii and fonts |
+| `packages/design-tokens` | Shared colors, borders, radii and fonts |
+| `scripts/parity` | Runs both apps on made-up data and saves side-by-side screenshots |
 
 ## Branches
 
-`202-react-native-migration` is the umbrella branch, cut from `development`. Each piece of work gets its own branch from it and merges back. None of this is in `development` or `main` yet.
-
-`353-finish-scroll-headers` is the one branch not yet merged into the umbrella. It builds on `353-parity-responsive-headers` and finishes the headers that appear on scroll.
+`202-react-native-migration` is the umbrella branch, cut from `development`. Each piece of work gets its own branch from it and merges back through a pull request. None of this is in `development` or `main` yet.
 
 ## Progress
 
 | Phase | Built | Still open |
 | :--- | :--- | :--- |
 | 0: Monorepo (#351) | pnpm workspace, `apps/web` move, shared packages, CI and deploy config | Merge to `development` |
-| 1: API (#352) | Bearer token sign-in, account deletion, Apple and Google endpoints, groups, sessions, open play, profile | Email verification and password reset endpoints |
-| 2: Core app (#353) | Sign in, signup, home, groups, group dashboard, start session, live session, open play, profile | Gaps below, real-device testing, TestFlight and Play builds |
-| 3: Parity (#354) | Polls, training, player search and profiles, roster import, keep-awake | Gaps below |
+| 1: API (#352) | Sign-in, account recovery, email verification, Apple and Google endpoints, groups, sessions, open play, tournaments, polls, push | None known |
+| 2: Core app (#353) | Every main screen, with account recovery, live session, open play and summaries compared with the PWA | Real-device testing, TestFlight and Play builds |
+| 3: Parity (#354) | Tournaments, recap, polls, guest claiming, push alerts, password settings, court drawings | The gaps below |
 
 ## Known gaps
 
-Found by reading the code. They have not been reproduced on a device.
+**Still to build or compare**
+- **Offline scores:** scores entered offline stay as drafts and are not sent on reconnect. In progress on `354-offline-scores-and-quick-play`.
+- **Quick Play:** the screen exists but nothing links to it. Same branch.
+- **Profile, Players, player profiles and Training** have not been compared state by state.
+- **Drill pages:** the PWA has a page for each training drill (`/training/drills/[challengeId]`). Mobile has none.
+- **Bottom tabs:** the PWA keeps its tab bar on inner screens such as a group or session. Mobile shows it on the five main tabs only.
 
-**Features that look finished but are not**
-- **Offline scores:** nothing calls `enqueueScoreSubmission`, so scores entered offline stay as drafts and are not sent on reconnect. The client also sends an `X-Idempotency-Key` header that no `/api/v1` route reads.
-- **Push notifications:** the app gets an Expo push token but never sends it to the server, so no alert can arrive. The poll notification switches only change local state.
-- **Quick Play:** `quick-session.tsx` exists, but its tab is hidden and nothing links to it. `offline-quick-play.yaml` still expects to tap it.
+**Needs the owner's accounts**
 
-**Missing from mobile**
-- Google sign-in button (the endpoint exists), email verification and password reset
-- Tournament creation and detail screens, and the yearly recap
-- Guest profile claiming
-- Leaving an open play session, and the smaller differences listed in the [parity tracker](docs/mobile-visual-parity.md#known-gaps-below-the-header)
+| What | Where it goes | Until then |
+| :--- | :--- | :--- |
+| Apple Team ID | `apps/web/public/.well-known/apple-app-site-association` | Links do not open the iOS app |
+| Android signing fingerprint | `apps/web/public/.well-known/assetlinks.json` | Links do not open the Android app |
+| Google client ids | Build and server settings, see [mobile.md](docs/pages/mobile.md#google-sign-in) | The Google button stays hidden |
+| Expo project, APNs key, Firebase file | See [mobile-push-alerts.md](docs/mobile-push-alerts.md) | No push alert reaches a phone |
 
-**Before a store build**
-- `apple-app-site-association` has a placeholder team ID and `assetlinks.json` a placeholder fingerprint, so links will not open the app.
+**Not tested on a phone**
 
-**Tests and docs**
-- `pnpm lint` and `pnpm audit:ui` do not cover `apps/mobile`. Only `pnpm typecheck` does.
-- `docs/pages/mobile.md` describes the old four tabs.
-- Scroll headers were compared in a browser build only, not on a device or simulator.
-- `capture-mobile-parity-refs.mjs` covers sign-in and the five tabs by default. Pass other screens with `PARITY_ROUTES`.
-- The Groups and Players references were removed because they showed real groups and players. Recapture them with made-up data.
-- Three group references are the same image: `10-group-dashboard`, `12-group-sessions` and `13-group-tournaments`. Recapture the last two before comparing against them.
+The screenshots come from a browser build of the mobile app. Keyboards, native fonts, safe areas, haptics, share sheets, sign-in prompts, push alerts and the scroll headers still need an iPhone and an Android phone.
 
 ## Finishing the migration
 
-1. Merge the scroll headers after checking them on a device.
-2. Close the gaps above, starting with offline scores.
-3. Compare every screen with the PWA again, including its behaviour, using the steps in `AGENTS.md`.
-4. Bring `development` into the umbrella branch, run all CI checks, and check a Netlify preview, because the web app's location and package manager both change.
-5. Merge to `development`, then test on real iOS and Android devices before the store builds.
+1. Close the gaps under "Still to build or compare".
+2. Bring `development` into the umbrella branch, run all CI checks, and check a Netlify preview, because the web app's location and package manager both change.
+3. Merge to `development`.
+4. Add the owner's account settings, then test on real iOS and Android devices.
+5. Make the TestFlight and Play builds.

@@ -1,6 +1,8 @@
 # Mobile app
 
-The Expo app opens on Welcome when signed out, with Sign In and Create an Account. Signed-in players can switch between Groups, Quick, Training, and Profile using the bottom tabs. The active tab is highlighted.
+The Expo app opens on Welcome when signed out, with Sign In and Create an Account. Signed-in players move between Home, Groups, Players, Training and Profile with the bottom tabs. The active tab has a lime icon. Screens opened from a tab, such as a group or a session, cover the tabs and have a back button.
+
+Each screen follows its PWA page, so the other pages in this folder describe both. Differences are listed in the [comparison pages](../mobile-parity/README.md).
 
 Mobile text uses Plus Jakarta Sans for body text and the wordmark, Barlow Condensed for page headings, and JetBrains Mono for monospaced text. Buttons and form labels use the same font families as the rest of the app.
 
