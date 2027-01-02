@@ -20,6 +20,7 @@ import {
   Screen,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
+import { hardShadow } from "@/lib/hard-shadow";
 
 type WizardStep = 1 | 2 | 3;
 
@@ -69,7 +70,8 @@ export default function NewSessionScreen() {
     enabled: Boolean(groupId),
   });
 
-  const roster = dashboardQuery.data?.roster ?? [];
+  const loadedRoster = dashboardQuery.data?.roster;
+  const roster = useMemo(() => loadedRoster ?? [], [loadedRoster]);
 
   const filteredRoster = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -568,7 +570,7 @@ const styles = StyleSheet.create({
     borderWidth: borders.default,
     borderColor: colors.ink,
     backgroundColor: colors.white,
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   playerName: { flex: 1, fontSize: 15, color: colors.ink },
   checkBox: {

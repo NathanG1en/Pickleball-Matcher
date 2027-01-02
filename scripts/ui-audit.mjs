@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = process.cwd();
 
-const UI_ROOTS = ["apps/web/src/components", "apps/web/src/app"];
+const UI_ROOTS = ["apps/web/src/components", "apps/web/src/app", "apps/mobile/src/components", "apps/mobile/app"];
 const UI_EXTENSIONS = new Set([".tsx", ".jsx", ".css"]);
 
 // Files where raw palette/print colors are intentionally defined or previewed.

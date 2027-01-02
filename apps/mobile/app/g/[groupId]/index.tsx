@@ -52,6 +52,7 @@ import {
   useScrollHeader,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
+import { hardShadow } from "@/lib/hard-shadow";
 
 type GroupTab = "roster" | "activity" | "polls" | "leaderboard";
 
@@ -187,12 +188,6 @@ export default function GroupDashboardScreen() {
     [data?.roster],
   );
 
-  const qualifiedLeaderboard = useMemo(() => {
-    return [...(data?.roster ?? [])]
-      .filter((p) => p.ratedGamesPlayed >= 5)
-      .sort((a, b) => Number(b.dupr) - Number(a.dupr));
-  }, [data?.roster]);
-
   const tabs: readonly { readonly id: GroupTab; readonly label: string }[] = [
     { id: "roster", label: `Roster (${data?.roster.length ?? 0})` },
     { id: "activity", label: "Activity" },
@@ -206,7 +201,7 @@ export default function GroupDashboardScreen() {
         <Svg width="100%" height="100%">
           <Defs>
             <Pattern id="groupCanvasDots" width="20" height="20" patternUnits="userSpaceOnUse">
-              <Circle cx="2" cy="2" r="1" fill="#000000" fillOpacity={0.07} />
+              <Circle cx="2" cy="2" r="1" fill={colors.ink} fillOpacity={0.07} />
             </Pattern>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#groupCanvasDots)" />
@@ -244,7 +239,7 @@ export default function GroupDashboardScreen() {
                     style={[
                       styles.shareBtn,
                       {
-                        boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                        boxShadow: pressed ? hardShadow(1) : hardShadow(2),
                         transform: pressed
                           ? [{ translateX: 1 }, { translateY: 1 }]
                           : [{ translateX: 0 }, { translateY: 0 }],
@@ -270,7 +265,7 @@ export default function GroupDashboardScreen() {
                   style={[
                     styles.iconBtn,
                     {
-                      boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                      boxShadow: pressed ? hardShadow(1) : hardShadow(2),
                       transform: pressed
                         ? [{ translateX: 1 }, { translateY: 1 }]
                         : [{ translateX: 0 }, { translateY: 0 }],
@@ -332,7 +327,7 @@ export default function GroupDashboardScreen() {
                     style={[
                       styles.liveBanner,
                       {
-                        boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                        boxShadow: pressed ? hardShadow(1) : hardShadow(3),
                         transform: pressed
                           ? [{ translateX: 1.5 }, { translateY: 1.5 }]
                           : [{ translateX: 0 }, { translateY: 0 }],
@@ -587,7 +582,7 @@ export default function GroupDashboardScreen() {
                       </RellyText>
                     </View>
                   ) : (
-                    (tournamentsQuery.data?.tournaments as Array<{ id: string; name: string; status: string }> ?? []).map((t) => (
+                    (tournamentsQuery.data?.tournaments as { id: string; name: string; status: string }[] ?? []).map((t) => (
                       <View key={t.id} style={styles.inlineRow}>
                         <RellyText variant="bold" style={styles.playerName}>
                           {t.name}

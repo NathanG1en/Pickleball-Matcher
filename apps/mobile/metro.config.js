@@ -17,4 +17,15 @@ config.resolver.nodeModulesPaths = [
 config.resolver.unstable_enableSymlinks = true;
 config.resolver.unstable_enablePackageExports = true;
 
+// The browser build exists only for parity screenshots (scripts/parity). These modules have no
+// browser version, so it uses small stand-ins. iOS and Android are not affected.
+const WEB_PREVIEW_MODULES = {
+  "expo-secure-store": path.join(projectRoot, "web-preview/secure-store.js"),
+  "lottie-react-native": path.join(projectRoot, "web-preview/lottie.js"),
+};
+config.resolver.resolveRequest = (context, moduleName, platform) =>
+  platform === "web" && WEB_PREVIEW_MODULES[moduleName]
+    ? { type: "sourceFile", filePath: WEB_PREVIEW_MODULES[moduleName] }
+    : context.resolveRequest(context, moduleName, platform);
+
 module.exports = withNativeWind(config, { input: "./global.css" });

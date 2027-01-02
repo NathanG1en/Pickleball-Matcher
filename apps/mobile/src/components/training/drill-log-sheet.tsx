@@ -11,7 +11,7 @@ import {
 
 import type { TrainingResultItem } from "@relly/api-client";
 import type { ChallengeTemplateRecord } from "@relly/core";
-import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
+import { borders, colors, radii, typography } from "@relly/design-tokens";
 import {
   BoltIcon,
   BottomSheet,
@@ -22,6 +22,7 @@ import {
   RellyText,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
+import { hardShadow } from "@/lib/hard-shadow";
 
 function getTodayDateStr(): string {
   const now = new Date();
@@ -130,6 +131,8 @@ export function DrillLogSheet({
 
   useEffect(() => {
     if (!visible || !challenge) return;
+    // Opening the sheet starts a fresh form. It stays mounted so it can animate closed.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setActiveTab("log");
     setShowInstructions(false);
     setShowDrillPicker(false);
@@ -159,6 +162,8 @@ export function DrillLogSheet({
       setScorePrimary(challenge.defaultTargetGoal ?? 10);
       setScoreSecondary(0);
     }
+    // Only opening it or changing drill resets the form; new results must not clear what is typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, challenge?.id, initialDateStr]);
 
   useEffect(() => {
@@ -201,7 +206,7 @@ export function DrillLogSheet({
 
   const instructionBullets = useMemo(
     () => (challenge?.instructions ? splitInstructionBullets(challenge.instructions) : []),
-    [challenge?.instructions],
+    [challenge],
   );
 
   if (!challenge) return null;
@@ -885,7 +890,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   helpBtnActive: { backgroundColor: colors.accent },
   helpBtnText: { fontSize: 15, color: colors.ink },
@@ -1012,7 +1017,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   tallyMissBtn: {
     minHeight: 48,
@@ -1022,7 +1027,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   tallyBtnText: { fontSize: 14, color: colors.ink },
 
@@ -1075,7 +1080,7 @@ const styles = StyleSheet.create({
     borderWidth: borders.default,
     borderColor: colors.ink,
     backgroundColor: colors.accent,
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   timerBtnRunning: { backgroundColor: colors.ink },
   timerBtnText: { fontSize: 12, color: colors.ink },

@@ -8,6 +8,7 @@ import {
 import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { borders, colors, spacing, typography } from "@relly/design-tokens";
+import { hardShadow } from "@/lib/hard-shadow";
 
 export interface TextFieldProps extends TextInputProps {
   readonly label: string;
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     borderWidth: borders.default,
     borderColor: colors.ink,
     backgroundColor: colors.white,
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   input: {
     flex: 1,

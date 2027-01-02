@@ -12,6 +12,7 @@ import type { ProfileSessionHistoryItem } from "@relly/api-client";
 import { duprToElo, eloToDupr, formatDupr, formatDuprValue } from "@relly/core";
 import { borders, colors, spacing } from "@relly/design-tokens";
 import { Card, RellyText } from "@/components/ui";
+import { hardShadow } from "@/lib/hard-shadow";
 
 type RatingTimeRange = "week" | "month" | "quarter" | "all";
 
@@ -510,7 +511,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     alignItems: "center",
-    boxShadow: "3px 3px 0px #000000",
+    boxShadow: hardShadow(3),
     zIndex: 20,
   },
   tooltipRatingRow: { flexDirection: "row", alignItems: "baseline", gap: 4 },

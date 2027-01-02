@@ -16,6 +16,7 @@ import {
   TextField,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
+import { hardShadow } from "@/lib/hard-shadow";
 
 /**
  * 1:1 match of `apps/web/src/app/(app)/players/groups/page.tsx` (`04-groups.png`):
@@ -150,7 +151,7 @@ export default function GroupsTabScreen() {
                   style={[
                     styles.groupCard,
                     {
-                      boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                      boxShadow: pressed ? hardShadow(1) : hardShadow(3),
                       transform: pressed
                         ? [{ translateX: 1.5 }, { translateY: 1.5 }]
                         : [{ translateX: 0 }, { translateY: 0 }],
@@ -205,7 +206,7 @@ const styles = StyleSheet.create({
     borderWidth: borders.default,
     borderColor: colors.ink,
     backgroundColor: colors.white,
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   searchInput: {
     flex: 1,

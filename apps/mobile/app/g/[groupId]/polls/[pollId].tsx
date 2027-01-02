@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, View } from "react-native";
 
 import { ApiClientError } from "@relly/api-client";
@@ -18,6 +18,7 @@ import {
   ShareIcon,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
+import { hardShadow } from "@/lib/hard-shadow";
 
 function formatTimeFirst(iso: string): string {
   const d = new Date(iso);
@@ -59,13 +60,19 @@ export default function PollDetailScreen() {
 
   const poll = pollQuery.data?.poll;
 
-  useEffect(() => {
-    if (!poll) return;
+  // Take the saved answer when it changes on the server, not on every refetch, which would undo
+  // choices that are not saved yet.
+  const savedAnswer = poll
+    ? JSON.stringify([poll.viewerOptionIds ?? [], Boolean(poll.viewerCantMakeIt)])
+    : null;
+  const [loadedAnswer, setLoadedAnswer] = useState<string | null>(null);
+  if (poll && savedAnswer !== loadedAnswer) {
+    setLoadedAnswer(savedAnswer);
     setSelectedIds([...(poll.viewerOptionIds ?? [])]);
     setCantMakeIt(Boolean(poll.viewerCantMakeIt));
     const leader = [...poll.options].sort((a, b) => b.voteCount - a.voteCount)[0];
     if (leader && !confirmOptionId) setConfirmOptionId(leader.id);
-  }, [poll, confirmOptionId]);
+  }
 
   const voteMutation = useMutation({
     mutationFn: (input: { optionIds: string[]; cantMakeIt: boolean }) =>
@@ -289,7 +296,7 @@ export default function PollDetailScreen() {
                       ) : null}
                     </View>
                     <RellyText variant="extrabold" style={styles.optionName}>
-                      Can't make it
+                      Can&apos;t make it
                     </RellyText>
                     <View style={styles.countPill}>
                       <RellyText variant="mono" style={styles.countText}>
@@ -461,7 +468,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     gap: 10,
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   optionCardSelected: { backgroundColor: colors.accentSoft },
   optionCardConfirmed: { backgroundColor: "#ECFDF5" },

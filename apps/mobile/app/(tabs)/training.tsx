@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Line, Polygon } from "react-native-svg";
 
@@ -44,10 +44,12 @@ export default function TrainingTabScreen() {
     params.tab === "library" ? "library" : "yours",
   );
 
-  useEffect(() => {
-    if (params.tab === "library") setTab("library");
-    else if (params.tab === "yours") setTab("yours");
-  }, [params.tab]);
+  // A link can open a tab while this screen is already mounted.
+  const [linkedTab, setLinkedTab] = useState(params.tab);
+  if (params.tab !== linkedTab) {
+    setLinkedTab(params.tab);
+    if (params.tab === "library" || params.tab === "yours") setTab(params.tab);
+  }
 
   const trainingQuery = useQuery({
     queryKey: ["training"],
@@ -177,7 +179,7 @@ export default function TrainingTabScreen() {
                   <Polygon
                     points="70,12 122,41 122,99 70,128 18,99 18,41"
                     fill="#F2EFE9"
-                    stroke="#000000"
+                    stroke={colors.ink}
                     strokeWidth={1.8}
                   />
                   <Polygon

@@ -67,7 +67,7 @@ export function Screen({ children, scroll = true, onScroll, scrollHeader }: Scre
         <Svg width="100%" height="100%">
           <Defs>
             <Pattern id="rellyDots" width="20" height="20" patternUnits="userSpaceOnUse">
-              <Circle cx="2" cy="2" r="1" fill="#000000" fillOpacity={0.07} />
+              <Circle cx="2" cy="2" r="1" fill={colors.ink} fillOpacity={0.07} />
             </Pattern>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#rellyDots)" />
