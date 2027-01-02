@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useRef, useState, useSyncExternalStore } from "react";
 import type { PlayCountRow } from "@/lib/sessions/play-count";
 import type { LineupCourt } from "@/lib/rounds/lineup-editing";
 import {
@@ -11,6 +11,7 @@ import {
   writeLocalUiPreferences,
 } from "@/lib/preferences/ui-preferences";
 import { buildCourtSynergies, type PairSynergiesMap } from "@/lib/synergy/lineup";
+import { useDealLineup } from "@/components/moments/use-deal-lineup";
 import { useLineupEditor } from "@/components/rounds/lineup/use-lineup-editor";
 import { useLineupInteraction } from "@/components/rounds/lineup/use-lineup-interaction";
 import { RoundHeader } from "@/components/rounds/lineup/round-header";
@@ -103,6 +104,8 @@ function CurrentRoundEditor({
     draft: { key: draftKey, context: draftContext, enabled: restoreDraft && canManage && round.status === "proposed" },
   });
   const interaction = useLineupInteraction(editor);
+  const courtsRef = useRef<HTMLDivElement>(null);
+  useDealLineup(courtsRef, JSON.stringify([round.roundNumber, courts]), restoreDraft && round.status === "proposed");
   const { hasModifications, modificationCount, isValidLineup } = editor;
 
   const courtSynergies = buildCourtSynergies(editor.courts, playerAccounts ?? {}, pairSynergies);
@@ -190,7 +193,7 @@ function CurrentRoundEditor({
 
       {!isValidLineup && <UnbalancedLineupAlert errors={editor.validationErrors} />}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div ref={courtsRef} className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {editor.courts.map((court) => (
           <LineupCourtCard
             key={court.courtNumber}

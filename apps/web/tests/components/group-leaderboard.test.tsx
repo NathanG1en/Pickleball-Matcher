@@ -70,7 +70,7 @@ describe("getGroupLeaderboardPlayers & getGroupLeaderboardRankMap", () => {
 
 describe("GroupLeaderboard", () => {
   it("renders roster empty state when there are no players", () => {
-    const html = renderToStaticMarkup(<GroupLeaderboard players={[]} organizers={organizers} />);
+    const html = renderToStaticMarkup(<GroupLeaderboard groupId="grp-1" players={[]} organizers={organizers} />);
     expect(html).toContain("No players on the roster yet.");
   });
 
@@ -80,7 +80,7 @@ describe("GroupLeaderboard", () => {
       makePlayer({ id: "p-2", name: "Starter", rating: 1200, ratedGamesPlayed: 0 }),
     ];
 
-    const html = renderToStaticMarkup(<GroupLeaderboard players={players} organizers={organizers} />);
+    const html = renderToStaticMarkup(<GroupLeaderboard groupId="grp-1" players={players} organizers={organizers} />);
     expect(html).toContain("No players on the leaderboard yet.");
     expect(html).toContain(`Play at least ${MIN_GROUP_LEADERBOARD_GAMES} games to qualify for the leaderboard.`);
     expect(html).not.toContain("group-leaderboard-list");
@@ -93,7 +93,7 @@ describe("GroupLeaderboard", () => {
       makePlayer({ id: "p-2", name: "Bob", rating: 1400, ratedGamesPlayed: 5 }),
     ];
 
-    const html = renderToStaticMarkup(<GroupLeaderboard players={players} organizers={organizers} />);
+    const html = renderToStaticMarkup(<GroupLeaderboard groupId="grp-1" players={players} organizers={organizers} />);
     expect(html).toContain("leaderboard-row-Alice");
     expect(html).toContain("leaderboard-row-Bob");
     expect(html).not.toContain("leaderboard-row-Top Unqualified");
@@ -108,7 +108,7 @@ describe("GroupLeaderboard", () => {
       makePlayer({ id: "p-2", name: "Bob", rating: 1400, ratedGamesPlayed: 12 }),
     ];
 
-    const html = renderToStaticMarkup(<GroupLeaderboard players={players} organizers={organizers} />);
+    const html = renderToStaticMarkup(<GroupLeaderboard groupId="grp-1" players={players} organizers={organizers} />);
     expect(html).toContain("leaderboard-row-Alice");
     expect(html).toContain("leaderboard-row-Bob");
     expect(html).not.toContain(`Minimum ${MIN_GROUP_LEADERBOARD_GAMES} games required`);
@@ -158,6 +158,7 @@ describe("GroupLeaderboard", () => {
 
     const html = renderToStaticMarkup(
       <GroupLeaderboard
+        groupId="grp-1"
         players={players}
         organizers={organizers}
         currentAccountId="acc-other"
@@ -214,6 +215,7 @@ describe("GroupLeaderboard", () => {
 
     const nonMemberHtml = renderToStaticMarkup(
       <GroupLeaderboard
+        groupId="grp-1"
         players={players}
         organizers={organizers}
         currentAccountId="acc-outsider"
@@ -225,6 +227,7 @@ describe("GroupLeaderboard", () => {
 
     const selfMemberHtml = renderToStaticMarkup(
       <GroupLeaderboard
+        groupId="grp-1"
         players={players}
         organizers={organizers}
         currentAccountId="acc-self"
@@ -243,7 +246,7 @@ describe("GroupLeaderboard", () => {
       makePlayer({ id: "p-4", name: "Finnick", rating: 1170, ratedGamesPlayed: 7 }),
     ];
 
-    const html = renderToStaticMarkup(<GroupLeaderboard players={players} organizers={organizers} />);
+    const html = renderToStaticMarkup(<GroupLeaderboard groupId="grp-1" players={players} organizers={organizers} />);
     expect(html).toContain("#1");
     expect(html.match(/#2/g)).toHaveLength(2);
     expect(html).not.toContain("#3");

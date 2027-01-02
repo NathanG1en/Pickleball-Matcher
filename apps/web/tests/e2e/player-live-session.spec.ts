@@ -144,13 +144,17 @@ test("a player can head home early, is warned before leaving the group mid-game,
   }
   const stale = page.getByRole("alert").filter({ hasText: `out of date: ${jordan.name} left` });
   const round2 = page.getByRole("heading", { name: "Round 2", exact: true });
+  // Round 2 shows as soon as it's tapped and is undone if the server refuses. Only the updated
+  // lineup sits nobody (eight players, two courts), so wait for that or the refusal.
+  const nobodySits = page.getByText(/^Sitting:\s*None$/);
   await page.getByTestId("save-and-start-next-round-button").click();
-  await expect(round2.or(stale)).toBeVisible({ timeout: 15_000 });
+  await expect(stale.or(nobodySits).first()).toBeVisible({ timeout: 15_000 });
   if (await stale.isVisible()) {
     await expect(page.getByTestId("save-and-start-next-round-button")).toBeEnabled({ timeout: 15_000 });
     await page.getByTestId("save-and-start-next-round-button").click();
   }
   await expect(round2).toBeVisible({ timeout: 15_000 });
+  await expect(nobodySits).toBeVisible({ timeout: 15_000 });
   await expect(stale).toHaveCount(0);
   await expect(page.locator("[data-testid^='court-match-']").filter({ hasText: jordan.name })).toHaveCount(0);
 
