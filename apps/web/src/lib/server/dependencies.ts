@@ -10,6 +10,7 @@ import type { DomainRepository } from "@/lib/domain/repositories";
 import type { SessionServiceDependencies } from "@/lib/domain/types";
 import type { McpConnectionRepository } from "@/lib/mcp/connection-repository";
 import { PostgresMcpConnectionRepository } from "@/lib/mcp/postgres-connection-repository";
+import { ExpoPushTransport, WebAndExpoPushTransport } from "@/lib/polls/expo-push";
 import { WebPushTransport, type PushTransport } from "@/lib/polls/push";
 import { PostgresCourtPollRepository } from "@/lib/polls/postgres-court-poll-repository";
 import type { CourtPollRepository } from "@/lib/polls/repository";
@@ -41,7 +42,7 @@ const production: ServerDependencies = {
   repository: () => new PostgresRepositories(getDatabase()),
   loginThrottle: () => new PostgresLoginThrottle(getDatabase()),
   pollRepository: () => new PostgresCourtPollRepository(getDatabase()),
-  pushTransport: () => new WebPushTransport(),
+  pushTransport: () => new WebAndExpoPushTransport(new WebPushTransport(), new ExpoPushTransport()),
   mcpConnections: () => new PostgresMcpConnectionRepository(getDatabase()),
   session: {
     now: () => new Date(),

@@ -25,3 +25,4 @@ export {
 } from "./segmented-tabs";
 export { TextField, type TextFieldProps } from "./text-field";
 export { TextLink, type TextLinkProps } from "./text-link";
+export { Toggle, type ToggleProps } from "./toggle";

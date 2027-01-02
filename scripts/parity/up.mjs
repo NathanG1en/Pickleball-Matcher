@@ -25,14 +25,16 @@ await admin.end();
 const env = serverEnv(info);
 execFileSync("node", ["scripts/migrate.js"], { cwd: path.join(ROOT, "apps/web"), env, stdio: ["ignore", "ignore", "inherit"] });
 
-const state = seeded ? JSON.parse(fs.readFileSync(info.stateFile)) : { data: {} };
+const saved = fs.existsSync(info.stateFile) ? JSON.parse(fs.readFileSync(info.stateFile)) : {};
+// Servers that are already running keep their process ids, so `down` can stop them.
+const state = seeded ? saved : { webPid: saved.webPid, mobilePid: saved.mobilePid, data: {} };
 if (!(await isUp(info.webUrl))) {
   state.webPid = startDetached("npx", ["next", "dev", "-p", `31${slot}0`], { cwd: path.join(ROOT, "apps/web"), env, log: path.join(info.dir, "web.log") });
 }
 if (!(await isUp(info.mobileUrl))) {
   state.mobilePid = startDetached("npx", ["expo", "start", "--web", "--offline", "--port", `31${slot}1`], {
     cwd: path.join(ROOT, "apps/mobile"),
-    env: { ...process.env, CI: "1", BROWSER: "none", EXPO_PUBLIC_API_BASE_URL: info.webUrl, EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: "parity.apps.googleusercontent.com" },
+    env: { ...process.env, CI: "1", BROWSER: "none", EXPO_PUBLIC_API_BASE_URL: info.webUrl, EXPO_PUBLIC_EAS_PROJECT_ID: "parity-preview", EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: "parity.apps.googleusercontent.com" },
     log: path.join(info.dir, "mobile.log"),
   });
 }

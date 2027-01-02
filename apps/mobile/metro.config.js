@@ -20,6 +20,7 @@ config.resolver.unstable_enablePackageExports = true;
 // The browser build exists only for parity screenshots (scripts/parity). These modules have no
 // browser version, so it uses small stand-ins. iOS and Android are not affected.
 const WEB_PREVIEW_MODULES = {
+  "expo-notifications": path.join(projectRoot, "web-preview/notifications.js"),
   "expo-secure-store": path.join(projectRoot, "web-preview/secure-store.js"),
   "@react-native-google-signin/google-signin": path.join(projectRoot, "web-preview/google-signin.js"),
   "lottie-react-native": path.join(projectRoot, "web-preview/lottie.js"),

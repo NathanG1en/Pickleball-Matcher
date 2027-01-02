@@ -4,6 +4,8 @@ The Expo app opens on Welcome when signed out, with Sign In and Create an Accoun
 
 Mobile text uses Plus Jakarta Sans for body text and the wordmark, Barlow Condensed for page headings, and JetBrains Mono for monospaced text. Buttons and form labels use the same font families as the rest of the app.
 
+Poll alerts are turned on per phone in Profile settings, a group's bell, or a poll's menu. See [polls.md](polls.md#in-the-mobile-app).
+
 Account recovery, email verification and social sign-in are described in [auth.md](auth.md#mobile-app).
 
 ## Google sign-in

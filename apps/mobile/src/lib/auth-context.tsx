@@ -15,6 +15,7 @@ import {
   type ApiSelfAccount,
   type RellyApiClient,
 } from "@relly/api-client";
+import { pushDevice } from "@/lib/push-notifications";
 
 const TOKEN_STORAGE_KEY = "relly_auth_token_v1";
 
@@ -58,9 +59,16 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   const signOut = useCallback(async () => {
+    const oldToken = await SecureStore.getItemAsync(TOKEN_STORAGE_KEY).catch(() => null);
     setToken(null);
     setAccount(null);
     await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY).catch(() => {});
+    // This account's alerts stop on this phone, using the session that just ended.
+    if (oldToken) {
+      await pushDevice.release(
+        createRellyApiClient({ baseUrl: resolveApiBaseUrl(), getToken: () => oldToken }),
+      );
+    }
   }, []);
 
   const apiBaseUrl = useMemo(() => resolveApiBaseUrl(), []);
@@ -105,6 +113,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
           setToken(null);
           setAccount(null);
         }
+        await pushDevice.release(null);
       } finally {
         if (active) setIsLoading(false);
       }

@@ -13,6 +13,7 @@ import {
   ProfileActivityTab,
   ProfileInsightsTab,
 } from "@/components/profile/profile-tabs-content";
+import { AlertSettings } from "@/components/notifications/alert-preferences";
 import { RecoveryEmailCard } from "@/components/profile/recovery-email-card";
 import { SettingsEmailSection } from "@/components/profile/settings-email-section";
 import {
@@ -30,7 +31,6 @@ import {
   TextField,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
-import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
 import { hardShadow } from "@/lib/hard-shadow";
 
 const PROFILE_TABS = ["Overview", "Activity", "Insights", "Matchups"] as const;
@@ -58,7 +58,6 @@ export default function ProfileScreen() {
   const [editGender, setEditGender] = useState<PlayerGender>("male");
   const [editColor, setEditColor] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [pushStatus, setPushStatus] = useState<string | null>(null);
 
   const profileQuery = useQuery({
     queryKey: ["profile"],
@@ -115,11 +114,6 @@ export default function ProfileScreen() {
     setEditName(account.name);
     setEditGender(account.gender === "female" ? "female" : "male");
     setEditSheetOpen(true);
-  }
-
-  async function enablePushAlerts() {
-    const token = await registerForPushNotificationsAsync();
-    setPushStatus(token ? "Push alerts enabled on this device." : "Notifications permission denied.");
   }
 
   function confirmDeleteAccount() {
@@ -649,21 +643,7 @@ export default function ProfileScreen() {
         ) : null}
 
         {settingsTab === "Alerts" ? (
-          <View style={styles.settingsBody}>
-            <RellyText variant="body" style={styles.bodyCopy}>
-              Receive court poll invites, final venue confirmations, and session alerts on this
-              device.
-            </RellyText>
-            <Button
-              label="Enable Push Notifications"
-              onPress={() => void enablePushAlerts()}
-            />
-            {pushStatus ? (
-              <RellyText variant="bold" style={styles.username}>
-                {pushStatus}
-              </RellyText>
-            ) : null}
-          </View>
+          <AlertSettings />
         ) : null}
       </BottomSheet>
     </Screen>
@@ -763,7 +743,6 @@ const styles = StyleSheet.create({
   recapTitle: { fontSize: 22, color: colors.ink },
   sectionCard: { gap: 10, borderRadius: 20 },
   sectionTitle: { fontSize: 20, color: colors.ink },
-  bodyCopy: { fontSize: 14, lineHeight: 20, color: colors.mutedStrong },
   partnerSpotlightRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   groupsCard: { gap: spacing.md, borderRadius: 20 },
   groupsHeader: {
