@@ -76,7 +76,7 @@ export default function TrainingTabScreen() {
                     </RellyText>
                     <View style={styles.catPill}>
                       <RellyText variant="extrabold" style={styles.catText}>
-                        {drill.category.toUpperCase()}
+                        {(drill.skillCategory ?? "drill").replace(/_/g, " ").toUpperCase()}
                       </RellyText>
                     </View>
                   </View>

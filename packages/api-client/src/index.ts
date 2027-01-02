@@ -424,7 +424,7 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         request<{
           plans: readonly unknown[];
           recentResults: readonly unknown[];
-          drills: readonly { id: string; title: string; category: string }[];
+          drills: readonly { id: string; title: string; skillCategory: string }[];
         }>("GET", "/api/v1/training"),
     },
 
