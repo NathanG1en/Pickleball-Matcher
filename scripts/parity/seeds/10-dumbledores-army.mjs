@@ -1,5 +1,6 @@
+import { localSecret } from "../lib.mjs";
+
 /** Made-up players for every screenshot: a Hogwarts pickleball club. */
-const PASSWORD = "alohomora-parity-1";
 const WITCHES_AND_WIZARDS = [
   ["harrypotter", "Harry Potter", "male", 4.1],
   ["hermione", "Hermione Granger", "female", 4.3],
@@ -15,10 +16,11 @@ const GUESTS = [["Dean Thomas", "male"], ["Seamus Finnigan", "male"], ["Parvati 
 const hoursFromNow = (hours) => new Date(Date.now() + hours * 3_600_000).toISOString();
 
 export default async function seed({ api, data }) {
+  const password = localSecret("player");
   const accounts = {};
   for (const [username, name, gender, rating] of WITCHES_AND_WIZARDS) {
     const { token, account } = await api("POST", "/auth/signup", {
-      username, name, gender, password: PASSWORD, customRating: true, initialRating: rating,
+      username, name, gender, password, customRating: true, initialRating: rating,
     });
     accounts[username] = { id: account.id, token };
   }
@@ -84,7 +86,7 @@ export default async function seed({ api, data }) {
 
   Object.assign(data, {
     username: "harrypotter",
-    password: PASSWORD,
+    password,
     token: harry,
     tokens: Object.fromEntries(Object.entries(accounts).map(([username, account]) => [username, account.token])),
     groupId: army.groupId,
