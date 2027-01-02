@@ -31,11 +31,38 @@ export function GroupsIcon({ size = 18, color = colors.ink, strokeWidth = 2.2 }:
 export function TrainingIcon({ size = 18, color = colors.ink, strokeWidth = 2.2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
-      <Path d="M14.4 14.4 9.6 9.6" />
-      <Path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z" />
-      <Path d="m21.5 21.5-1.4-1.4" />
-      <Path d="M3.9 3.9 2.5 2.5" />
-      <Path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z" />
+      <Circle cx={12} cy={12} r={9} />
+      <Circle cx={12} cy={12} r={5} />
+      <Circle cx={12} cy={12} r={1.5} />
+    </Svg>
+  );
+}
+
+export function FilterIcon({ size = 18, color = colors.ink, strokeWidth = 2.2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" />
+    </Svg>
+  );
+}
+
+export function GlobeIcon({ size = 14, color = colors.ink, strokeWidth = 2.1 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx={12} cy={12} r={10} />
+      <Line x1={2} y1={12} x2={22} y2={12} />
+      <Path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+    </Svg>
+  );
+}
+
+export function CalendarIcon({ size = 16, color = colors.ink, strokeWidth = 2.2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={3} y={4} width={18} height={18} rx={2} />
+      <Line x1={16} y1={2} x2={16} y2={6} />
+      <Line x1={8} y1={2} x2={8} y2={6} />
+      <Line x1={3} y1={10} x2={21} y2={10} />
     </Svg>
   );
 }

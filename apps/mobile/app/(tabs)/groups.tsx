@@ -1,18 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { borders, colors, radii, spacing } from "@relly/design-tokens";
-import { Button, Card, RellyText, Screen, TextField } from "@/components/ui";
+import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
+import { Button, Card, PlayersIcon, RellyText, Screen, TextField } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
+/**
+ * 1:1 match of `apps/web/src/app/(app)/players/groups/page.tsx` (`04-groups.png`):
+ * `FIND A GROUP` + lime `+ Create Group`, search input with magnifying glass,
+ * `[ All ] [ My Groups ]` pill toggle, and shadowed white group cards with black pill CTA.
+ */
 export default function GroupsTabScreen() {
   const { api } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
   const [groupName, setGroupName] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<"all" | "mine">("all");
 
   const groupsQuery = useQuery({
     queryKey: ["groups"],
@@ -28,16 +35,20 @@ export default function GroupsTabScreen() {
     },
   });
 
-  const groups = groupsQuery.data?.groups ?? [];
+  const filteredGroups = useMemo(() => {
+    const list = groupsQuery.data?.groups ?? [];
+    const q = search.trim().toLowerCase();
+    return list.filter((g) => (q ? g.name.toLowerCase().includes(q) : true));
+  }, [groupsQuery.data?.groups, search]);
 
   return (
     <Screen>
       <View style={styles.headerRow}>
         <RellyText variant="display" style={styles.title}>
-          GROUPS
+          FIND A GROUP
         </RellyText>
         <Button
-          label={showCreate ? "Cancel" : "+ New Group"}
+          label={showCreate ? "Cancel" : "+ Create Group"}
           variant={showCreate ? "secondary" : "primary"}
           size="sm"
           onPress={() => setShowCreate((v) => !v)}
@@ -45,7 +56,7 @@ export default function GroupsTabScreen() {
       </View>
 
       {showCreate ? (
-        <Card style={styles.card}>
+        <Card style={styles.createCard}>
           <TextField
             label="Group name"
             value={groupName}
@@ -61,77 +72,152 @@ export default function GroupsTabScreen() {
         </Card>
       ) : null}
 
-      <Card style={styles.card}>
-        <View style={styles.sectionHeader}>
-          <RellyText variant="extrabold" style={styles.sectionTitle}>
-            Your groups
-          </RellyText>
-          <RellyText variant="bold" style={styles.meta}>
-            {groups.length} {groups.length === 1 ? "group" : "groups"}
-          </RellyText>
-        </View>
+      <View style={styles.searchBox}>
+        <PlayersIcon size={18} color={colors.muted} />
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search by group name"
+          placeholderTextColor={colors.muted}
+          autoCapitalize="none"
+          style={styles.searchInput}
+        />
+      </View>
 
-        {groups.length === 0 ? (
-          <RellyText variant="body" style={styles.meta}>
-            No groups yet. Create one to start playing.
-          </RellyText>
-        ) : (
-          <View style={styles.list}>
-            {groups.map((group) => (
-              <Pressable
-                key={group.id}
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({ pathname: "/g/[groupId]", params: { groupId: group.id } })
-                }
-                style={({ pressed }) => [
-                  styles.groupRow,
-                  {
-                    boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
-                    transform: pressed
-                      ? [{ translateX: 1.5 }, { translateY: 1.5 }]
-                      : [{ translateX: 0 }, { translateY: 0 }],
-                  },
-                ]}
-              >
-                <View style={styles.flex}>
-                  <RellyText variant="display" style={styles.groupName}>
-                    {group.name}
-                  </RellyText>
-                  <RellyText variant="body" style={styles.meta}>
-                    {group.playerCount} {group.playerCount === 1 ? "player" : "players"}
-                    {group.isHost ? " · Host" : ""}
-                  </RellyText>
-                </View>
-                <View style={styles.openPill}>
-                  <RellyText variant="bold" style={styles.openPillText}>
-                    Open →
-                  </RellyText>
-                </View>
-              </Pressable>
-            ))}
+      <View style={styles.pillToggle}>
+        <Pressable onPress={() => setFilter("all")} accessibilityRole="button">
+          <View style={[styles.pillItem, filter === "all" && styles.pillItemActive]}>
+            <RellyText variant="bold" style={styles.pillText}>
+              All
+            </RellyText>
           </View>
-        )}
-      </Card>
+        </Pressable>
+        <Pressable onPress={() => setFilter("mine")} accessibilityRole="button">
+          <View style={[styles.pillItem, filter === "mine" && styles.pillItemActive]}>
+            <RellyText variant="bold" style={styles.pillText}>
+              My Groups
+            </RellyText>
+          </View>
+        </Pressable>
+      </View>
 
-      <Button
-        label="Quick Offline Play →"
-        variant="secondary"
-        onPress={() => router.push("/(tabs)/quick-session")}
-      />
+      {filteredGroups.length === 0 ? (
+        <Card style={styles.emptyCard}>
+          <RellyText variant="body" style={styles.meta}>
+            No groups found. Create one to start playing.
+          </RellyText>
+        </Card>
+      ) : (
+        <View style={styles.list}>
+          {filteredGroups.map((group) => (
+            <Pressable
+              key={group.id}
+              accessibilityRole="button"
+              onPress={() =>
+                router.push({ pathname: "/g/[groupId]", params: { groupId: group.id } })
+              }
+            >
+              {({ pressed }) => (
+                <View
+                  style={[
+                    styles.groupCard,
+                    {
+                      boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                      transform: pressed
+                        ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                        : [{ translateX: 0 }, { translateY: 0 }],
+                    },
+                  ]}
+                >
+                  <View style={styles.flex}>
+                    <RellyText variant="display" style={styles.groupName}>
+                      {group.name}
+                    </RellyText>
+                    <RellyText variant="body" style={styles.meta}>
+                      {group.playerCount} active {group.playerCount === 1 ? "player" : "players"}
+                    </RellyText>
+                  </View>
+                  <View style={styles.actionPill}>
+                    <RellyText variant="bold" style={styles.actionPillText}>
+                      Open
+                    </RellyText>
+                  </View>
+                </View>
+              )}
+            </Pressable>
+          ))}
+        </View>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { fontSize: 34, lineHeight: 36, color: colors.ink },
-  card: { gap: spacing.md },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  sectionTitle: { fontSize: 15, color: colors.ink },
-  meta: { fontSize: 12, color: colors.mutedStrong },
-  list: { gap: 10 },
-  groupRow: {
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  title: {
+    fontSize: 34,
+    lineHeight: 36,
+    color: colors.ink,
+  },
+  createCard: {
+    gap: spacing.md,
+  },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 50,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    boxShadow: "2px 2px 0px #000000",
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 46,
+    fontFamily: "PlusJakartaSans_600SemiBold",
+    fontSize: typography.minInputFontSize,
+    color: colors.ink,
+  },
+  pillToggle: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 3,
+    borderRadius: 12,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    gap: 4,
+  },
+  pillItem: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  pillItemActive: {
+    backgroundColor: colors.accent,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+  },
+  pillText: {
+    fontSize: 13,
+    color: colors.ink,
+  },
+  emptyCard: {
+    paddingVertical: spacing.lg,
+  },
+  list: {
+    gap: 12,
+  },
+  groupCard: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -139,20 +225,31 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderWidth: borders.default,
     borderColor: colors.ink,
-    borderRadius: radii.control,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
   },
-  flex: { flex: 1 },
-  groupName: { fontSize: 20, lineHeight: 22, color: colors.ink },
-  openPill: {
-    backgroundColor: colors.warning,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    borderRadius: radii.control,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    boxShadow: "2px 2px 0px #000000",
+  flex: {
+    flex: 1,
+    gap: 3,
   },
-  openPillText: { fontSize: 13, color: colors.ink },
+  groupName: {
+    fontSize: 22,
+    lineHeight: 24,
+    color: colors.ink,
+  },
+  meta: {
+    fontSize: 13,
+    color: colors.mutedStrong,
+  },
+  actionPill: {
+    backgroundColor: colors.ink,
+    borderRadius: radii.pill,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  actionPillText: {
+    fontSize: 14,
+    color: colors.white,
+  },
 });

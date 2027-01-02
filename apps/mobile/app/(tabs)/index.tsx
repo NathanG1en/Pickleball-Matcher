@@ -161,19 +161,24 @@ export default function HomeScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push("/(tabs)/profile")}
-                style={({ pressed }) => [
-                  styles.viewProfileBtn,
-                  {
-                    boxShadow: pressed ? "1px 1px 0px #000000" : "2.5px 2.5px 0px #000000",
-                    transform: pressed
-                      ? [{ translateX: 1.5 }, { translateY: 1.5 }]
-                      : [{ translateX: 0 }, { translateY: 0 }],
-                  },
-                ]}
               >
-                <RellyText variant="bold" style={styles.viewProfileText}>
-                  View Profile →
-                </RellyText>
+                {({ pressed }) => (
+                  <View
+                    style={[
+                      styles.viewProfileBtn,
+                      {
+                        boxShadow: pressed ? "1px 1px 0px #000000" : "2.5px 2.5px 0px #000000",
+                        transform: pressed
+                          ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                          : [{ translateX: 0 }, { translateY: 0 }],
+                      },
+                    ]}
+                  >
+                    <RellyText variant="bold" style={styles.viewProfileText}>
+                      View Profile →
+                    </RellyText>
+                  </View>
+                )}
               </Pressable>
             </View>
           ) : null}
@@ -199,24 +204,29 @@ export default function HomeScreen() {
                   onPress={() =>
                     router.push({ pathname: "/g/[groupId]", params: { groupId: group.id } })
                   }
-                  style={({ pressed }) => [
-                    styles.groupRow,
-                    {
-                      boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
-                      transform: pressed
-                        ? [{ translateX: 1.5 }, { translateY: 1.5 }]
-                        : [{ translateX: 0 }, { translateY: 0 }],
-                    },
-                  ]}
                 >
-                  <RellyText variant="display" style={styles.groupName} numberOfLines={2}>
-                    {group.name}
-                  </RellyText>
-                  <View style={styles.openPill}>
-                    <RellyText variant="bold" style={styles.openPillText}>
-                      Open →
-                    </RellyText>
-                  </View>
+                  {({ pressed }) => (
+                    <View
+                      style={[
+                        styles.groupRow,
+                        {
+                          boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                          transform: pressed
+                            ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                            : [{ translateX: 0 }, { translateY: 0 }],
+                        },
+                      ]}
+                    >
+                      <RellyText variant="display" style={styles.groupName} numberOfLines={2}>
+                        {group.name}
+                      </RellyText>
+                      <View style={styles.openPill}>
+                        <RellyText variant="bold" style={styles.openPillText}>
+                          Open →
+                        </RellyText>
+                      </View>
+                    </View>
+                  )}
                 </Pressable>
               ))}
             </View>
@@ -228,88 +238,103 @@ export default function HomeScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/(tabs)/groups")}
-            style={({ pressed }) => [
-              styles.actionCard,
-              {
-                boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
-                transform: pressed
-                  ? [{ translateX: 1.5 }, { translateY: 1.5 }]
-                  : [{ translateX: 0 }, { translateY: 0 }],
-              },
-            ]}
           >
-            <View style={styles.actionTopRow}>
-              <View style={styles.actionTitleRow}>
-                <View style={[styles.actionIconBox, { backgroundColor: colors.warning }]}>
-                  <GroupsIcon size={20} color={colors.ink} strokeWidth={2.4} />
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.actionCard,
+                  {
+                    boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                    transform: pressed
+                      ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                      : [{ translateX: 0 }, { translateY: 0 }],
+                  },
+                ]}
+              >
+                <View style={styles.actionTopRow}>
+                  <View style={styles.actionTitleRow}>
+                    <View style={[styles.actionIconBox, { backgroundColor: colors.warning }]}>
+                      <GroupsIcon size={20} color={colors.ink} strokeWidth={2.4} />
+                    </View>
+                    <RellyText variant="display" style={styles.actionTitle}>
+                      FIND GROUPS
+                    </RellyText>
+                  </View>
+                  <ChevronRightIcon size={20} color={colors.ink} />
                 </View>
-                <RellyText variant="display" style={styles.actionTitle}>
-                  FIND GROUPS
+                <RellyText variant="body" style={styles.actionDesc}>
+                  Discover recurring pickleball groups and join rosters.
                 </RellyText>
               </View>
-              <ChevronRightIcon size={20} color={colors.ink} />
-            </View>
-            <RellyText variant="body" style={styles.actionDesc}>
-              Discover recurring pickleball groups and join rosters.
-            </RellyText>
+            )}
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/(tabs)/players")}
-            style={({ pressed }) => [
-              styles.actionCard,
-              {
-                boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
-                transform: pressed
-                  ? [{ translateX: 1.5 }, { translateY: 1.5 }]
-                  : [{ translateX: 0 }, { translateY: 0 }],
-              },
-            ]}
           >
-            <View style={styles.actionTopRow}>
-              <View style={styles.actionTitleRow}>
-                <View style={[styles.actionIconBox, { backgroundColor: colors.accent }]}>
-                  <PlayersIcon size={20} color={colors.ink} strokeWidth={2.4} />
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.actionCard,
+                  {
+                    boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                    transform: pressed
+                      ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                      : [{ translateX: 0 }, { translateY: 0 }],
+                  },
+                ]}
+              >
+                <View style={styles.actionTopRow}>
+                  <View style={styles.actionTitleRow}>
+                    <View style={[styles.actionIconBox, { backgroundColor: colors.accent }]}>
+                      <PlayersIcon size={20} color={colors.ink} strokeWidth={2.4} />
+                    </View>
+                    <RellyText variant="display" style={styles.actionTitle}>
+                      FIND PLAYERS
+                    </RellyText>
+                  </View>
+                  <ChevronRightIcon size={20} color={colors.ink} />
                 </View>
-                <RellyText variant="display" style={styles.actionTitle}>
-                  FIND PLAYERS
+                <RellyText variant="body" style={styles.actionDesc}>
+                  Search players by name or @username.
                 </RellyText>
               </View>
-              <ChevronRightIcon size={20} color={colors.ink} />
-            </View>
-            <RellyText variant="body" style={styles.actionDesc}>
-              Search players by name or @username.
-            </RellyText>
+            )}
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push("/(tabs)/groups")}
-            style={({ pressed }) => [
-              styles.actionCard,
-              {
-                boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
-                transform: pressed
-                  ? [{ translateX: 1.5 }, { translateY: 1.5 }]
-                  : [{ translateX: 0 }, { translateY: 0 }],
-              },
-            ]}
           >
-            <View style={styles.actionTopRow}>
-              <View style={styles.actionTitleRow}>
-                <View style={[styles.actionIconBox, { backgroundColor: colors.sky }]}>
-                  <BoltIcon size={20} color={colors.ink} strokeWidth={2.4} />
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.actionCard,
+                  {
+                    boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                    transform: pressed
+                      ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                      : [{ translateX: 0 }, { translateY: 0 }],
+                  },
+                ]}
+              >
+                <View style={styles.actionTopRow}>
+                  <View style={styles.actionTitleRow}>
+                    <View style={[styles.actionIconBox, { backgroundColor: colors.sky }]}>
+                      <BoltIcon size={20} color={colors.ink} strokeWidth={2.4} />
+                    </View>
+                    <RellyText variant="display" style={styles.actionTitle}>
+                      CREATE A GROUP
+                    </RellyText>
+                  </View>
+                  <ChevronRightIcon size={20} color={colors.ink} />
                 </View>
-                <RellyText variant="display" style={styles.actionTitle}>
-                  CREATE A GROUP
+                <RellyText variant="body" style={styles.actionDesc}>
+                  Invite members and track your sessions.
                 </RellyText>
               </View>
-              <ChevronRightIcon size={20} color={colors.ink} />
-            </View>
-            <RellyText variant="body" style={styles.actionDesc}>
-              Invite members and track your sessions.
-            </RellyText>
+            )}
           </Pressable>
         </View>
       </ScrollView>
