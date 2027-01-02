@@ -10,6 +10,7 @@ import {
   Button,
   CalendarIcon,
   Card,
+  PlayerAvatar,
   RellyText,
   Screen,
 } from "@/components/ui";
@@ -57,6 +58,7 @@ export default function NewPollScreen() {
     pollType === "open_signup" ? [""] : ["", ""],
   );
   const [audienceMode, setAudienceMode] = useState<"all_group" | "selected">("all_group");
+  const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const groupQuery = useQuery({
@@ -66,7 +68,10 @@ export default function NewPollScreen() {
   });
 
   const groupName = groupQuery.data?.group.name ?? "";
-  const memberCount = groupQuery.data?.roster.length ?? 0;
+  const registeredMembers = (groupQuery.data?.roster ?? []).filter(
+    (p): p is typeof p & { accountId: string } => Boolean(p.accountId),
+  );
+  const memberCount = registeredMembers.length;
 
   const createPoll = useMutation({
     mutationFn: async (publish: boolean) => {
@@ -90,6 +95,8 @@ export default function NewPollScreen() {
         votingDeadline: pollType === "vote" ? votingDeadline.toISOString() : undefined,
         publish,
         audienceMode,
+        audienceAccountIds:
+          audienceMode === "selected" ? selectedAccountIds : undefined,
         options: cleanedOptions,
       });
       return res.poll;
@@ -316,6 +323,48 @@ export default function NewPollScreen() {
         </Pressable>
       </View>
 
+      {audienceMode === "selected" ? (
+        <Card style={styles.card}>
+          <RellyText variant="extrabold" style={styles.fieldLabel}>
+            SELECT PLAYERS TO INVITE ({selectedAccountIds.length} SELECTED)
+          </RellyText>
+          {registeredMembers.map((m) => {
+            const checked = selectedAccountIds.includes(m.accountId);
+            return (
+              <Pressable
+                key={m.accountId}
+                onPress={() =>
+                  setSelectedAccountIds((prev) =>
+                    prev.includes(m.accountId)
+                      ? prev.filter((id) => id !== m.accountId)
+                      : [...prev, m.accountId],
+                  )
+                }
+              >
+                <View style={styles.memberRow}>
+                  <PlayerAvatar
+                    name={m.name}
+                    color={m.avatarColor}
+                    avatarIcon={m.avatarIcon}
+                    size={32}
+                  />
+                  <RellyText variant="bold" style={styles.flex}>
+                    {m.name}
+                  </RellyText>
+                  <View style={[styles.checkBox, checked && styles.checkBoxChecked]}>
+                    {checked ? (
+                      <RellyText variant="extrabold" style={styles.checkGlyph}>
+                        ✓
+                      </RellyText>
+                    ) : null}
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })}
+        </Card>
+      ) : null}
+
       {/* Action Buttons */}
       <View style={styles.actions}>
         <Button
@@ -432,5 +481,23 @@ const styles = StyleSheet.create({
   },
   inviteText: { fontSize: 14, color: colors.ink },
   inviteTextMuted: { color: colors.mutedStrong },
+  memberRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 6,
+  },
+  checkBox: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkBoxChecked: { backgroundColor: colors.accent },
+  checkGlyph: { fontSize: 13, color: colors.ink },
   actions: { gap: 10 },
 });

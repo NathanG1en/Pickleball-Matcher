@@ -7,9 +7,9 @@ import {
   withApiV1,
 } from "@/app/api/v1/_lib/http";
 import { getPollRepository, getPushTransport } from "@/lib/polls/context";
-import { serializePollDetails } from "@/lib/polls/details";
 import { PollError } from "@/lib/polls/errors";
 import { confirmCourtPoll } from "@/lib/polls/service";
+import { flattenPollDetail } from "../../_flatten";
 
 export async function POST(
   request: Request,
@@ -30,7 +30,7 @@ export async function POST(
         pollId,
         body,
       );
-      return apiOk({ poll: serializePollDetails(result.details, accountId) });
+      return apiOk({ poll: flattenPollDetail(result.details, accountId) });
     } catch (err) {
       if (err instanceof PollError) {
         throw new ApiHttpError(err.httpStatus, "poll_error", err.message);

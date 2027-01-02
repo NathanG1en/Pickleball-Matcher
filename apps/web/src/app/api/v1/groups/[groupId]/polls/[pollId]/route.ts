@@ -1,9 +1,9 @@
 import { getActionRepository } from "@/app/actions/action-context";
 import { ApiHttpError, apiOk, requireApiPlayer, withApiV1 } from "@/app/api/v1/_lib/http";
 import { getPollRepository, getPushTransport } from "@/lib/polls/context";
-import { serializePollDetails } from "@/lib/polls/details";
 import { PollError } from "@/lib/polls/errors";
 import { deleteCourtPoll, getCourtPollForViewer } from "@/lib/polls/service";
+import { flattenPollDetail } from "../_flatten";
 
 export async function GET(
   request: Request,
@@ -23,11 +23,10 @@ export async function GET(
         pollId,
       );
       return apiOk({
-        poll: {
-          ...serializePollDetails(viewer.details, accountId),
+        poll: flattenPollDetail(viewer.details, accountId, {
           canConfirm: viewer.isHost,
           canDelete: viewer.canDelete,
-        },
+        }),
       });
     } catch (err) {
       if (err instanceof PollError) {

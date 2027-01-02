@@ -113,8 +113,8 @@ function AvatarInnerContent({
     default:
       return (
         <RellyText
-          variant="display"
-          style={{ fontSize: Math.round(size * 0.42), color: colors.ink }}
+          variant="extrabold"
+          style={{ fontSize: Math.round(size * 0.36), color: colors.ink }}
         >
           {getAvatarInitials(name) || "?"}
         </RellyText>

@@ -18,6 +18,11 @@ import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 import type { RosterPlayerSummary } from "@relly/api-client";
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
 import {
+  GroupLeaderboardView,
+  GroupPastSessionsView,
+  GroupPollsView,
+} from "@/components/groups/group-tabs-views";
+import {
   AddPlayerSheet,
   ImportPlayersSheet,
   PlayerPreviewSheet,
@@ -552,7 +557,7 @@ export default function GroupDashboardScreen() {
                 </Card>
 
                 <Card style={styles.sectionCard}>
-                  <View style={styles.cardHeaderRow}>
+                  <View style={[styles.cardHeaderRow, { flexWrap: "wrap", rowGap: 8 }]}>
                     <RellyText variant="display" style={styles.sectionTitle}>
                       TOURNAMENTS
                     </RellyText>
@@ -585,194 +590,32 @@ export default function GroupDashboardScreen() {
                   )}
                 </Card>
 
-                <Card style={styles.sectionCard}>
-                  <RellyText variant="display" style={styles.sectionTitle}>
-                    PAST SESSIONS
-                  </RellyText>
-                  {data.recentSessions.length === 0 ? (
-                    <RellyText variant="body" style={styles.meta}>
-                      No sessions played yet.
-                    </RellyText>
-                  ) : (
-                    <View style={styles.sessionList}>
-                      {data.recentSessions.map((session) => (
-                        <Pressable
-                          key={session.id}
-                          accessibilityRole="button"
-                          onPress={() =>
-                            router.push({
-                              pathname: "/g/[groupId]/sessions/[sessionId]",
-                              params: { groupId, sessionId: session.id },
-                            })
-                          }
-                        >
-                          {({ pressed }) => (
-                            <View
-                              style={[
-                                styles.sessionRow,
-                                {
-                                  boxShadow: pressed
-                                    ? "1px 1px 0px #000000"
-                                    : "2px 2px 0px #000000",
-                                  transform: pressed
-                                    ? [{ translateX: 1 }, { translateY: 1 }]
-                                    : [{ translateX: 0 }, { translateY: 0 }],
-                                },
-                              ]}
-                            >
-                              <View style={styles.flex}>
-                                <RellyText variant="extrabold" style={styles.playerName}>
-                                  {session.name ||
-                                    (session.type === "open_play"
-                                      ? "Open Play"
-                                      : "Structured Session")}
-                                </RellyText>
-                                <RellyText variant="body" style={styles.subMeta}>
-                                  {session.status === "active"
-                                    ? "Live now"
-                                    : new Date(session.startedAt).toLocaleDateString()}
-                                  {session.type === "open_play"
-                                    ? " · Open Play"
-                                    : ` · ${session.currentRoundNumber} rounds`}
-                                </RellyText>
-                              </View>
-                              <View style={styles.sessionRowRight}>
-                                <Pressable
-                                  onPress={(e) => {
-                                    e.stopPropagation();
-                                    setSessionMenuId(session.id);
-                                  }}
-                                  hitSlop={8}
-                                  accessibilityRole="button"
-                                  accessibilityLabel="Session options"
-                                >
-                                  <View style={styles.rowMoreBtn}>
-                                    <RellyText variant="extrabold" style={styles.moreDots}>
-                                      ···
-                                    </RellyText>
-                                  </View>
-                                </Pressable>
-                                <ChevronRightIcon size={18} color={colors.ink} />
-                              </View>
-                            </View>
-                          )}
-                        </Pressable>
-                      ))}
-                    </View>
-                  )}
-                </Card>
+                <GroupPastSessionsView
+                  groupId={groupId}
+                  sessions={data.recentSessions}
+                  canOrganize={data.permissions.canOrganize}
+                  onOpenMenu={(sid) => setSessionMenuId(sid)}
+                />
               </View>
             ) : null}
 
             {/* TAB 3: POLLS */}
             {tab === "polls" ? (
-              <Card style={styles.sectionCard}>
-                <View style={styles.cardHeaderRow}>
-                  <RellyText variant="display" style={styles.sectionTitle}>
-                    POLLS
-                  </RellyText>
-                  <Button
-                    label="+ New Poll"
-                    size="sm"
-                    onPress={() => setPollSheetOpen(true)}
-                  />
-                </View>
-                {(pollsQuery.data?.polls ?? []).length === 0 ? (
-                  <RellyText variant="body" style={styles.meta}>
-                    Create a court poll or open signup before your next session.
-                  </RellyText>
-                ) : (
-                  <View style={styles.sessionList}>
-                    {(pollsQuery.data?.polls ?? []).map((poll) => (
-                      <Pressable
-                        key={poll.id}
-                        accessibilityRole="button"
-                        onPress={() =>
-                          router.push({
-                            pathname: "/g/[groupId]/polls/[pollId]",
-                            params: { groupId, pollId: poll.id },
-                          })
-                        }
-                      >
-                        {({ pressed }) => (
-                          <View
-                            style={[
-                              styles.sessionRow,
-                              {
-                                boxShadow: pressed
-                                  ? "1px 1px 0px #000000"
-                                  : "2px 2px 0px #000000",
-                                transform: pressed
-                                  ? [{ translateX: 1 }, { translateY: 1 }]
-                                  : [{ translateX: 0 }, { translateY: 0 }],
-                              },
-                            ]}
-                          >
-                            <View style={styles.flex}>
-                              <RellyText variant="extrabold" style={styles.playerName}>
-                                {poll.title ||
-                                  (poll.pollType === "open_signup" ? "Open Signup" : "Court Poll")}
-                              </RellyText>
-                              <RellyText variant="body" style={styles.subMeta}>
-                                {poll.status.toUpperCase()} ·{" "}
-                                {new Date(poll.playAt).toLocaleDateString()}
-                              </RellyText>
-                            </View>
-                            <ChevronRightIcon size={18} color={colors.ink} />
-                          </View>
-                        )}
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
-              </Card>
+              <GroupPollsView
+                groupId={groupId}
+                groupName={data.group.name}
+                polls={pollsQuery.data?.polls ?? []}
+                canCreatePoll={data.permissions.canStartSession}
+                onNewPoll={() => setPollSheetOpen(true)}
+              />
             ) : null}
 
             {/* TAB 4: LEADERBOARD */}
             {tab === "leaderboard" ? (
-              <Card style={styles.sectionCard}>
-                {qualifiedLeaderboard.length === 0 ? (
-                  <View style={styles.emptyCenter}>
-                    <RellyText variant="extrabold" style={styles.emptyTitle}>
-                      No players on the leaderboard yet.
-                    </RellyText>
-                    <RellyText variant="body" style={styles.emptyDesc}>
-                      Play at least 5 games to qualify for the leaderboard.
-                    </RellyText>
-                  </View>
-                ) : (
-                  qualifiedLeaderboard.map((player, idx) => (
-                    <View
-                      key={player.id}
-                      style={[styles.rosterRow, idx > 0 && styles.rosterRowBorder]}
-                    >
-                      <View style={[styles.rankBadge, idx === 0 && styles.rankFirst]}>
-                        <RellyText variant="mono" style={styles.rankText}>
-                          {idx + 1}
-                        </RellyText>
-                      </View>
-                      <PlayerAvatar
-                        name={player.name}
-                        color={player.avatarColor}
-                        size={36}
-                      />
-                      <View style={styles.flex}>
-                        <RellyText variant="extrabold" style={styles.playerName}>
-                          {player.name}
-                        </RellyText>
-                        <RellyText variant="body" style={styles.subMeta}>
-                          {player.ratedGamesPlayed} games
-                        </RellyText>
-                      </View>
-                      <View style={styles.ratingPill}>
-                        <RellyText variant="mono" style={styles.ratingPillText}>
-                          {player.dupr}
-                        </RellyText>
-                      </View>
-                    </View>
-                  ))
-                )}
-              </Card>
+              <GroupLeaderboardView
+                roster={data.roster}
+                onSelectPlayer={(p) => setPreviewPlayer(p)}
+              />
             ) : null}
           </>
         ) : null}
