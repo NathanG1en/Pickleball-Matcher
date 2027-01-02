@@ -3,10 +3,10 @@ import { getGroupAccess } from "@/app/actions/group-access";
 
 import { domainRefusal, guardAction, runAction, whenUniqueViolation } from "@/app/actions/action-result";
 import type { ActionResult } from "@/app/actions/action-result";
-import { publicErrorMessage } from "@/lib/errors/public-error";
 import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import {
+  getAccountRecovery,
   getActionRepository,
   getActivePlayerAccountId,
   getLoginThrottle,
@@ -14,7 +14,8 @@ import {
   requirePlayer,
 } from "@/app/actions/action-context";
 import { PlayerAccountService } from "@/lib/domain/player-account-service";
-import { AUTH_LIMITS, clientAddressFrom, limitableAddress, lockedOutMessage, loginSubjectHash, type AttemptLimit } from "@/lib/auth/login-throttle";
+import { RESET_REQUESTED_MESSAGE } from "@/lib/auth/account-recovery";
+import { clientAddressFrom, lockedOutMessage, loginSubjectHash } from "@/lib/auth/login-throttle";
 import type { DomainRepository } from "@/lib/domain/repositories";
 import { createPlayerSession, PLAYER_SESSION_COOKIE, playerSessionCookieOptions } from "@/lib/auth/player-session";
 import { clearGuestPlayer } from "@/lib/auth/guest-session";
@@ -35,18 +36,12 @@ import {
   updatePlayerUsernameSchema,
   verifyEmailSchema,
 } from "@/lib/validation/group";
-import {
-  isNeonAuthConfigured,
-  neonResetPasswordWithOtp,
-  neonSendPasswordResetOtp,
-  neonTriggerEmailVerification,
-  neonVerifyEmailOtp,
-} from "@/lib/auth/neon-auth";
 
 // The account rules live in lib/domain/player-account-service.ts (#288). These actions parse
-// input and keep what belongs to the request: cookies, the sign-in throttle, Neon Auth calls
-// and page refreshes. A service refusal throws DomainError; actions that hide error details
-// still show refusals through `onError: domainRefusal` (#289).
+// input and keep what belongs to the request: cookies, the sign-in throttle and page refreshes.
+// Emailed codes and their limits are in lib/auth/account-recovery.ts, shared with /api/v1 (#352).
+// A service refusal throws DomainError; actions that hide error details still show refusals
+// through `onError: domainRefusal` (#289).
 
 function getAppBaseUrl(): string {
   if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
@@ -85,52 +80,13 @@ async function clientAddress(): Promise<string> {
   }
 }
 
-/** One count against a limit: who it is for, and from which address when that matters. */
-interface LimitedAttempt {
-  readonly limit: AttemptLimit;
-  readonly identifier?: string;
-  readonly address?: string | null;
-}
-
-/**
- * Counts one attempt against each limit, and answers the refusal to show when any is used up
- * (#310). A null address skips its limit. Like sign-in, an unavailable store never blocks anyone.
- */
-async function refuseOverLimit(attempts: readonly LimitedAttempt[]): Promise<{ ok: false; error: string } | null> {
-  for (const { limit, identifier = "", address = "any" } of attempts) {
-    if (address === null) continue;
-    try {
-      const result = await getLoginThrottle().record(loginSubjectHash(identifier, address), "failure", undefined, limit);
-      if (!result.allowed) return { ok: false, error: lockedOutMessage(result.retryAfterSeconds, "attempts") };
-    } catch (error) {
-      console.error("[auth] Attempt limit unavailable:", error);
-    }
-  }
-  return null;
-}
-
-/** Limits guesses at the 6-digit code emailed to `email`; `clear` forgets them once one is right. */
-async function limitCodeEntry(email: string) {
-  const address = await clientAddress();
-  const forEmail: LimitedAttempt[] = [
-    { limit: AUTH_LIMITS.code, identifier: email, address },
-    { limit: AUTH_LIMITS.codeTarget, identifier: email },
-  ];
-  return {
-    refusal: await refuseOverLimit([{ limit: AUTH_LIMITS.codeClient, address: limitableAddress(address) }, ...forEmail]),
-    clear: async () => {
-      for (const { limit, identifier = "", address: from } of forEmail) {
-        await getLoginThrottle().record(loginSubjectHash(identifier, from ?? "any"), "success", undefined, limit)
-          .catch((error) => console.error("[auth] Attempt limit unavailable:", error));
-      }
-    },
-  };
-}
-
 export async function playerSignupAction(input: unknown): Promise<PlayerActionResult<{ accountId: string }>> {
   // Counted before anything else: even a refused sign-up says whether an email is registered.
-  const refusal = await refuseOverLimit([{ limit: AUTH_LIMITS.signup, address: limitableAddress(await clientAddress()) }]);
-  if (refusal) return refusal;
+  const counted = await guardAction({ fallback: "Unable to create player account.", onError: domainRefusal }, async () => {
+    await getAccountRecovery().limitSignup(await clientAddress());
+    return { ok: true as const };
+  });
+  if (!counted.ok) return counted;
 
   const parsed = playerSignupSchema.safeParse(input);
   const submittedUsername =
@@ -193,15 +149,7 @@ export async function playerSignupAction(input: unknown): Promise<PlayerActionRe
     const email = submittedEmail || null;
     const { accountId } = await getPlayerAccountService().signUp({ ...parsed.data, email });
 
-    // Over the limit, the account is still made and only the email is skipped.
-    if (email && isNeonAuthConfigured()
-      && !(await refuseOverLimit([{ limit: AUTH_LIMITS.verificationRecipient, identifier: email }]))) {
-      await neonTriggerEmailVerification({
-        email,
-        password: parsed.data.password,
-        name: parsed.data.name,
-      }).catch(() => {});
-    }
+    if (email) await getAccountRecovery().sendSignupCode({ email, password: parsed.data.password, name: parsed.data.name });
 
     const token = await createPlayerSession(accountId);
     try {
@@ -454,40 +402,16 @@ export async function requestPasswordResetAction(
     invalid: "Enter a valid username or email address.",
     fallback: "Unable to process password reset request right now.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (data) => {
-    const identifier = data.identifier.toLowerCase();
-    const refusal = await refuseOverLimit([
-      { limit: AUTH_LIMITS.resetRequestClient, address: limitableAddress(await clientAddress()) },
-      { limit: AUTH_LIMITS.resetRequestTarget, identifier },
-    ]);
-    if (refusal) return refusal;
-    const issued = await getPlayerAccountService().requestPasswordReset(identifier);
-
-    let localDevUrl: string | undefined;
-    if (issued) {
-      if (isNeonAuthConfigured()) {
-        const otpRes = await neonSendPasswordResetOtp(issued.email).catch((err) => ({
-          success: false,
-          error: publicErrorMessage(err, "Network error"),
-        }));
-        if (!otpRes.success) {
-          console.error("[Neon Auth] Password reset OTP failed:", otpRes.error);
-        }
-      }
-      if (process.env.NODE_ENV !== "production") {
-        localDevUrl = `${getAppBaseUrl()}/reset-password?token=${issued.reset.rawToken}`;
-      }
-    } else if (identifier.includes("@")) {
-      if (isNeonAuthConfigured()) {
-        await neonSendPasswordResetOtp(identifier).catch(() => {});
-      }
-    }
-
+    const reset = await getAccountRecovery().requestReset(data.identifier, await clientAddress());
     return {
       ok: true,
       data: {
-        message: "If that account has an email, we sent a code.",
-        localDevUrl,
+        message: RESET_REQUESTED_MESSAGE,
+        localDevUrl: reset && process.env.NODE_ENV !== "production"
+          ? `${getAppBaseUrl()}/reset-password?token=${reset.rawToken}`
+          : undefined,
       },
     };
   });
@@ -501,41 +425,12 @@ export async function resetPasswordAction(input: unknown): Promise<PlayerActionR
     hideErrorDetails: true,
     onError: domainRefusal,
   }, async (data) => {
-    const service = getPlayerAccountService();
-    const repository = getActionRepository();
-    const resetAccountId = await service.resetPasswordWithLink(data.token, data.password);
-    if (resetAccountId) {
-      // A reset signs every other device out (#220); a device already signed in to this account stays in.
-      if ((await getActivePlayerAccountId()) === resetAccountId) await reissueSessionCookie(repository, resetAccountId);
-      return { ok: true, data: { success: true } };
-    }
-
-    if (isNeonAuthConfigured()) {
-      const target = await service.codeTarget(data.email, await getActivePlayerAccountId(), true);
-      const attempt = target.email ? await limitCodeEntry(target.email) : null;
-      if (attempt?.refusal) return attempt.refusal;
-      if (target.email && target.accountId) {
-        const neonRes = await neonResetPasswordWithOtp({
-          email: target.email,
-          otp: data.token,
-          password: data.password,
-        });
-        if (neonRes.success) {
-          await attempt?.clear();
-          const signedInAsTarget = (await getActivePlayerAccountId()) === target.accountId;
-          await service.setPassword(target.accountId, data.password);
-          if (signedInAsTarget) await reissueSessionCookie(repository, target.accountId);
-          return { ok: true, data: { success: true } };
-        }
-        console.error("[Neon Auth] Password reset verification failed:", neonRes.error);
-        return {
-          ok: false,
-          error: neonRes.error || "Invalid or expired reset code. Please request a new one.",
-        };
-      }
-    }
-
-    return { ok: false, error: "This reset code or link is invalid or has expired. Please request a new one." };
+    // Read before the reset moves the session version on.
+    const signedInAs = await getActivePlayerAccountId();
+    const accountId = await getAccountRecovery().resetPassword(data, signedInAs, await clientAddress());
+    // A reset signs every other device out (#220); a device already signed in to this account stays in.
+    if (signedInAs === accountId) await reissueSessionCookie(getActionRepository(), accountId);
+    return { ok: true, data: { success: true } };
   });
 }
 
@@ -546,23 +441,9 @@ export async function updatePlayerEmailAction(
     schema: updatePlayerEmailSchema,
     invalid: { firstIssue: "Enter a valid email address.", fieldErrors: true },
     fallback: "Unable to update email.",
-    onError: whenUniqueViolation({ ok: false, error: "That email is already registered to another account.", fieldErrors: { email: ["That email is already registered to another account."] } }),
   }, async (data) => {
     const accountId = await requirePlayer();
-    const refusal = await refuseOverLimit([
-      { limit: AUTH_LIMITS.verificationAccount, identifier: accountId },
-      { limit: AUTH_LIMITS.verificationRecipient, identifier: data.email },
-    ]);
-    if (refusal) return refusal;
-    // The email changes first; the verification email is sent only once that commits.
-    const { email, account, verification } = await getPlayerAccountService().changeEmail(accountId, data.email);
-
-    if (isNeonAuthConfigured()) {
-      await neonTriggerEmailVerification({
-        email,
-        name: account?.name,
-      }).catch(() => {});
-    }
+    const { email, account, verification } = await getAccountRecovery().changeEmail(accountId, data.email);
     try {
       revalidatePath("/players");
       if (account?.username) {
@@ -596,20 +477,7 @@ export async function resendVerificationEmailAction(): Promise<
 > {
   return guardAction({ fallback: "Unable to resend verification email." }, async () => {
     const accountId = await requirePlayer();
-    const recipient = (await getActionRepository().getPlayerAccount(accountId))?.email;
-    const refusal = await refuseOverLimit([
-      { limit: AUTH_LIMITS.verificationAccount, identifier: accountId },
-      ...(recipient ? [{ limit: AUTH_LIMITS.verificationRecipient, identifier: recipient }] : []),
-    ]);
-    if (refusal) return refusal;
-    const { account, verification } = await getPlayerAccountService().resendVerification(accountId);
-
-    if (isNeonAuthConfigured()) {
-      await neonTriggerEmailVerification({
-        email: account.email,
-        name: account.name,
-      }).catch(() => {});
-    }
+    const { email, verification } = await getAccountRecovery().resendCode(accountId);
 
     const localDevUrl =
       process.env.NODE_ENV !== "production"
@@ -619,7 +487,7 @@ export async function resendVerificationEmailAction(): Promise<
     return {
       ok: true,
       data: {
-        email: account.email,
+        email,
         verificationToken: process.env.NODE_ENV === "test" ? verification.rawToken : undefined,
         localDevUrl,
       },
@@ -635,34 +503,12 @@ export async function verifyEmailAction(
     invalid: "Invalid verification link.",
     fallback: "Unable to verify email.",
     hideErrorDetails: true,
+    onError: domainRefusal,
   }, async (data) => {
-    const service = getPlayerAccountService();
-    const verifiedEmail = await service.verifyEmailWithLink(data.token);
-    if (verifiedEmail) {
-      revalidateAfterVerification();
-      return { ok: true, data: { email: verifiedEmail } };
-    }
-
-    // Fallback: Verify Neon Auth 6-digit OTP code
-    if (isNeonAuthConfigured()) {
-      const target = await service.codeTarget(data.email, data.email ? null : await getActivePlayerAccountId(), false);
-      if (target.email) {
-        const attempt = await limitCodeEntry(target.email);
-        if (attempt.refusal) return attempt.refusal;
-        const neonRes = await neonVerifyEmailOtp({
-          email: target.email,
-          otp: data.token,
-        });
-        if (neonRes.success) {
-          await attempt.clear();
-          if (target.accountId) await service.markEmailVerified(target.accountId, target.email);
-          revalidateAfterVerification();
-          return { ok: true, data: { email: target.email } };
-        }
-      }
-    }
-
-    return { ok: false, error: "This email verification link is invalid or has expired." };
+    const signedInAs = data.email ? null : await getActivePlayerAccountId();
+    const email = await getAccountRecovery().verifyEmail(data, signedInAs, await clientAddress());
+    revalidateAfterVerification();
+    return { ok: true, data: { email } };
   });
 }
 

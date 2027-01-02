@@ -1,4 +1,5 @@
 export { AlertBanner } from "./alert-banner";
+export { AlertBox, type AlertBoxProps } from "./alert-box";
 export { AnchoredPopover, usePopover } from "./anchored-popover";
 export { BackButton, type BackButtonProps } from "./back-button";
 export { BottomSheet, type BottomSheetProps } from "./bottom-sheet";
@@ -13,7 +14,9 @@ export {
   type MobileScrollHeaderConfig,
   type MobileScrollHeaderProps,
 } from "./mobile-scroll-header";
+export { OtpInput, type OtpInputProps } from "./otp-input";
 export { PageHeader, useScrollHeader } from "./page-header";
+export { PasswordField, type PasswordFieldProps } from "./password-field";
 export { PlayerAvatar } from "./player-avatar";
 export { Popover, type PopoverAnchor } from "./popover";
 export { RatingSlider, type RatingSliderProps } from "./rating-slider";
@@ -29,5 +32,6 @@ export { SearchField, type SearchFieldProps } from "./search-field";
 export { SelectField } from "./select-field";
 export { ShadowPressable, type ShadowPressableProps } from "./shadow-pressable";
 export { TextField, type TextFieldProps } from "./text-field";
+export { TextLink, type TextLinkProps } from "./text-link";
 export { Toast, useToast } from "./toast";
 export { Toggle, type ToggleProps } from "./toggle";

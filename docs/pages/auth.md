@@ -45,6 +45,29 @@ Sign In and Sign Up have a **Back** button above the form that returns to Home.
     - **Add email →:** opens the same email field.
     - **Not now:** hides the banner until the next visit.
 
+## Mobile app
+
+The Expo app has the same screens, on the same rules and limits. They call `/api/v1/auth`, which shares `AccountRecovery` (`src/lib/auth/account-recovery.ts`) with the PWA's server actions.
+
+| Screen | Route in the app | Endpoint |
+|---|---|---|
+| Forgot Password | `/forgot-password` | `POST forgot-password` |
+| Set New Password | `/reset-password?email=` or `?token=` | `POST reset-password` |
+| Verify Email | `/verify-email?email=` | `POST verify-email`, `POST email/resend` |
+| Recovery email card on Profile, and Settings › Account › Email | `/profile` | `PUT email`, `POST email/resend`, `POST verify-email` |
+| Finish your profile | opened by a first Google or Apple sign-in | `POST oauth/google`, `POST oauth/apple` |
+
+- **Links:** the three recovery routes open whether or not a player is signed in, also as `relly://reset-password?token=…`. Emails carry a 6-digit code, not a link, so no website address opens them in the app.
+- **Code boxes:** one field behind the six boxes, so iOS and Android can fill in a code. Digits are typed and deleted from the end. After a wrong code, the next digit starts over.
+- **Resetting while signed in:** every device is signed out except the one in use, which gets a new session.
+- **Asking for a reset:** the answer never says whether the account exists, and never includes a reset link, even in development.
+- **Signing up with an email** sends its first code, as on the PWA.
+- **Continue with Google:** shown on Sign In and Sign Up when a client id is set for the platform; see [mobile.md](mobile.md#google-sign-in).
+  - **Returning player:** signed straight in.
+  - **First-time player:** goes to **Finish your profile**. The account is created only on submit. If Google's token has expired by then (about an hour), a message asks them to start again.
+  - **Unverified email on an existing account, or one Google hasn't confirmed:** refused with the same message as the PWA.
+  - **Cancelled:** nothing changes.
+
 ## Authentication Architecture
 
 ### Neon Auth (`src/lib/auth/neon-auth.ts`)

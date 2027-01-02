@@ -22,6 +22,7 @@ config.resolver.unstable_enablePackageExports = true;
 const WEB_PREVIEW_MODULES = {
   "expo-notifications": path.join(projectRoot, "web-preview/notifications.js"),
   "expo-secure-store": path.join(projectRoot, "web-preview/secure-store.js"),
+  "@react-native-google-signin/google-signin": path.join(projectRoot, "web-preview/google-signin.js"),
   "lottie-react-native": path.join(projectRoot, "web-preview/lottie.js"),
   "react-native-view-shot": path.join(projectRoot, "web-preview/view-shot.js"),
 };

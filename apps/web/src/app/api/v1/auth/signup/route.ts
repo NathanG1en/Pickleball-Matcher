@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 import {
+  getAccountRecovery,
   getActionRepository,
-  getLoginThrottle,
   getPlayerAccountService,
 } from "@/app/actions/action-context";
-import { AUTH_LIMITS, clientAddressFrom, loginSubjectHash } from "@/lib/auth/login-throttle";
+import { clientAddressFrom } from "@/lib/auth/login-throttle";
 import { PlayerAccountService } from "@/lib/domain/player-account-service";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
 import {
@@ -38,12 +38,8 @@ export async function POST(request: Request) {
     const body = signupSchema.parse(await parseJsonBody(request));
     PlayerAccountService.checkPasswordLength(body.password, "password");
 
-    const throttle = getLoginThrottle();
-    const subjectHash = loginSubjectHash("signup", clientAddressFrom(request.headers));
-    const check = await throttle.record(subjectHash, "failure", undefined, AUTH_LIMITS.signup);
-    if (!check.allowed) {
-      throw new ApiHttpError(429, "rate_limited", "Too many signup attempts. Please try again later.");
-    }
+    const recovery = getAccountRecovery();
+    await recovery.limitSignup(clientAddressFrom(request.headers));
 
     const service = getPlayerAccountService();
     if (await service.isUsernameTaken(body.username)) {
@@ -70,6 +66,10 @@ export async function POST(request: Request) {
       initialRating,
       email: normalizedEmail,
     });
+
+    if (normalizedEmail) {
+      await recovery.sendSignupCode({ email: normalizedEmail, password: body.password, name: body.name });
+    }
 
     const account = await getActionRepository().getPlayerAccount(accountId);
     if (!account) {

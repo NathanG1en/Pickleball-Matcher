@@ -21,6 +21,8 @@ import { PageHeaderLayoutContext, useScrollHeader } from "./page-header";
 export interface ScreenProps {
   readonly children: ReactNode;
   readonly scroll?: boolean;
+  /** Stretches short content to the full height, so a form can sit in the middle. */
+  readonly fill?: boolean;
   readonly onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   /**
    * Optional scroll-triggered header matching web's `MobileScrollHeader`. Wrap the page's own
@@ -34,7 +36,7 @@ export interface ScreenProps {
  * `apps/web/src/app/globals.css` (`#f7f4ee` + crisp dot pattern) and optional
  * scroll-triggered `MobileScrollHeader`.
  */
-export function Screen({ children, scroll = true, onScroll, scrollHeader }: ScreenProps) {
+export function Screen({ children, scroll = true, fill = false, onScroll, scrollHeader }: ScreenProps) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const header = useScrollHeader();
 
@@ -50,7 +52,7 @@ export function Screen({ children, scroll = true, onScroll, scrollHeader }: Scre
   const content = scroll ? (
     <ScrollView
       ref={scrollRef}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={[styles.scrollContent, fill && styles.fill]}
       keyboardShouldPersistTaps="handled"
       onScroll={scrollHeader || onScroll ? handleScroll : undefined}
       scrollEventThrottle={16}
@@ -106,6 +108,9 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  fill: {
+    flexGrow: 1,
   },
   scrollContent: {
     padding: spacing.lg,

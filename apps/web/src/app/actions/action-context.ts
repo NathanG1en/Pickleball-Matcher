@@ -8,6 +8,7 @@ import {
   readPlayerSession,
   type PlayerSessionClaims,
 } from "@/lib/auth/player-session";
+import { AccountRecovery } from "@/lib/auth/account-recovery";
 import type { LoginThrottle } from "@/lib/auth/login-throttle";
 
 import { AuthorizationError } from "@/lib/auth/authorize";
@@ -69,6 +70,11 @@ export function getPlayerAccountService(): PlayerAccountService {
     nextId: (prefix) => `${prefix}_${serverDependencies().uuid().replace(/-/g, "").slice(0, 16)}`,
     passwords: serverDependencies().passwords,
   });
+}
+
+/** Recovery email codes and password resets, with their limits (#352). */
+export function getAccountRecovery(): AccountRecovery {
+  return new AccountRecovery(getPlayerAccountService(), getActionRepository(), getLoginThrottle());
 }
 
 export function getRosterService(): RosterService {
