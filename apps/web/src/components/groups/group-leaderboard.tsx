@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import Link from "next/link";
 import type { GroupOrganizerRecord, PlayerRecord } from "@/lib/domain/types";
 import {
@@ -9,6 +9,7 @@ import {
   MIN_GROUP_LEADERBOARD_GAMES,
 } from "@/lib/domain/leaderboard";
 import { formatDupr } from "@/lib/domain/rating-display";
+import { useLeaderboardMoves } from "@/components/moments/use-leaderboard-moves";
 import { canViewGroupPlayerDetails } from "./player-preview-sheet";
 import { usePlayerPreview } from "./player-preview-provider";
 
@@ -17,15 +18,20 @@ export function GroupLeaderboard({
   organizers,
   currentAccountId,
   isGroupMember = true,
+  groupId,
 }: {
   players: readonly PlayerRecord[];
   organizers: readonly GroupOrganizerRecord[];
   currentAccountId?: string | null;
   isGroupMember?: boolean;
+  /** Remembers the order last seen on this device, so rows can slide to their new places. */
+  groupId: string;
 }) {
   const playerPreview = usePlayerPreview();
   const sortedPlayers = useMemo(() => getGroupLeaderboardPlayers(players), [players]);
   const rankByPlayerId = useMemo(() => getGroupLeaderboardRankMap(players), [players]);
+  const listRef = useRef<HTMLUListElement>(null);
+  useLeaderboardMoves(listRef, groupId, sortedPlayers.map((player) => player.id).join(","));
 
   if (players.length === 0) {
     return (
@@ -53,7 +59,7 @@ export function GroupLeaderboard({
 
   return (
     <section aria-label="Group leaderboard" className="rounded-2xl border-[3px] border-black bg-white overflow-hidden min-w-0">
-      <ul className="divide-y divide-neutral-200" data-testid="group-leaderboard-list">
+      <ul ref={listRef} className="divide-y divide-neutral-200" data-testid="group-leaderboard-list">
         {sortedPlayers.map((player, index) => {
           const rank = rankByPlayerId.get(player.id) ?? index + 1;
           const organizer = player.accountId ? organizers.find((o) => o.accountId === player.accountId) : undefined;
@@ -64,6 +70,7 @@ export function GroupLeaderboard({
           return (
             <li
               key={player.id}
+              data-player-id={player.id}
               onClick={() => playerPreview?.openPlayerPreview(player)}
               className={`flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer touch-manipulation transition-colors ${
                 rank === 1
