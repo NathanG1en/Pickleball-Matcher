@@ -1,10 +1,9 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { generateRound, type MatchmakingPlayer } from "@relly/core";
-import { colors, spacing } from "@relly/design-tokens";
-import { Button, Card, Screen, TextField } from "@/components/ui";
+import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { Button, Card, RellyMascot, RellyText, Screen, TextField } from "@/components/ui";
 
 /**
  * Offline-first Quick Session powered directly by `@relly/core` matchmaking
@@ -49,7 +48,17 @@ export default function QuickSessionScreen() {
 
   return (
     <Screen>
-      <Text style={styles.title}>Quick Play (Offline)</Text>
+      <View style={styles.heroRow}>
+        <RellyMascot pose="hyped" size="sm" />
+        <View style={styles.flex}>
+          <RellyText variant="display" style={styles.title}>
+            QUICK PLAY
+          </RellyText>
+          <RellyText variant="body" style={styles.meta}>
+            Offline matchmaking — {players.length} players ready.
+          </RellyText>
+        </View>
+      </View>
 
       <Card style={styles.card}>
         <TextField
@@ -61,7 +70,7 @@ export default function QuickSessionScreen() {
         />
         <View style={styles.row}>
           <Button
-            label="Add Player"
+            label="+ Add Player"
             variant="secondary"
             size="sm"
             onPress={addPlayer}
@@ -80,13 +89,22 @@ export default function QuickSessionScreen() {
       </Card>
 
       {round?.courts.map((court) => (
-        <Card key={court.courtNumber} style={styles.card}>
-          <Text style={styles.courtTitle}>Court {court.courtNumber}</Text>
-          <Text style={styles.matchup}>
-            {court.team1.map((id) => players[Number(id.replace("tmp_", ""))]).join(" & ")}
-            {"  vs  "}
-            {court.team2.map((id) => players[Number(id.replace("tmp_", ""))]).join(" & ")}
-          </Text>
+        <Card key={court.courtNumber} style={styles.courtCard}>
+          <View style={styles.courtBadge}>
+            <RellyText variant="display" style={styles.courtBadgeText}>
+              COURT {court.courtNumber}
+            </RellyText>
+          </View>
+          <View style={[styles.teamBox, styles.team1Box]}>
+            <RellyText variant="bold" style={styles.matchup}>
+              {court.team1.map((id) => players[Number(id.replace("tmp_", ""))]).join(" & ")}
+            </RellyText>
+          </View>
+          <View style={[styles.teamBox, styles.team2Box]}>
+            <RellyText variant="bold" style={styles.matchup}>
+              {court.team2.map((id) => players[Number(id.replace("tmp_", ""))]).join(" & ")}
+            </RellyText>
+          </View>
         </Card>
       ))}
     </Screen>
@@ -94,29 +112,30 @@ export default function QuickSessionScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: {
-    fontSize: 28,
-    fontFamily: "BarlowCondensed_800ExtraBold",
-    color: colors.ink,
+  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  title: { fontSize: 34, lineHeight: 36, color: colors.ink },
+  meta: { fontSize: 13, color: colors.mutedStrong },
+  card: { gap: spacing.md },
+  row: { flexDirection: "row", gap: spacing.sm },
+  flex: { flex: 1 },
+  courtCard: { gap: spacing.xs },
+  courtBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: colors.ink,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginBottom: 4,
   },
-  card: {
-    gap: spacing.md,
+  courtBadgeText: { fontSize: 15, color: colors.accent, letterSpacing: 0.6 },
+  teamBox: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radii.control,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
   },
-  row: {
-    flexDirection: "row",
-    gap: spacing.sm,
-  },
-  flex: {
-    flex: 1,
-  },
-  courtTitle: {
-    fontSize: 16,
-    fontFamily: "PlusJakartaSans_800ExtraBold",
-    color: colors.ink,
-  },
-  matchup: {
-    fontSize: 16,
-    fontFamily: "PlusJakartaSans_700Bold",
-    color: colors.ink,
-  },
+  team1Box: { backgroundColor: colors.team1 },
+  team2Box: { backgroundColor: colors.team2 },
+  matchup: { fontSize: 15, color: colors.ink },
 });
