@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { borders, colors, radii } from "@relly/design-tokens";
-import { ChevronDownIcon, Popover, RellyText, SearchField, ShadowPressable, usePopover } from "@/components/ui";
+import { ChevronDownIcon, Popover, RellyText, SearchField, ShadowPressable } from "@/components/ui";
+import { usePopover } from "@/components/ui/popover";
 
 export interface PlayerSelectOption {
   readonly id: string;

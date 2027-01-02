@@ -66,9 +66,10 @@ export function mapSubscriptionRow(row: Record<string, unknown>): PushSubscripti
   return {
     id: String(row.id),
     accountId: String(row.account_id),
+    transport: row.transport === "expo" ? "expo" : "web",
     endpoint: String(row.endpoint),
-    p256dh: String(row.p256dh),
-    auth: String(row.auth),
+    p256dh: String(row.p256dh ?? ""),
+    auth: String(row.auth ?? ""),
     userAgent: row.user_agent ? String(row.user_agent) : null,
     deviceLabel: row.device_label ? String(row.device_label) : null,
     createdAt: toDate(row.created_at),

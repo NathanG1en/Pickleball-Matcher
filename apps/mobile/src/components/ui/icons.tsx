@@ -299,11 +299,29 @@ export function CrownIcon({ size = 14, color = colors.ink, strokeWidth = 2, fill
   );
 }
 
-export function CloseIcon({ size = 14, color = colors.ink, strokeWidth = 2 }: IconProps) {
+export function CheckIcon({ size = 16, color = colors.ink, strokeWidth = 2.5 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
-      <Path d="M18 6 6 18" />
-      <Path d="m6 6 12 12" />
+      <Path d="M20 6 9 17l-5-5" />
+    </Svg>
+  );
+}
+
+export function CloseIcon({ size = 16, color = colors.ink, strokeWidth = 2.5 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M18 6 6 18M6 6l12 12" />
+    </Svg>
+  );
+}
+
+export function ShuffleIcon({ size = 14, color = colors.ink, strokeWidth = 2.5 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.6-8.6c.8-1.1 2-1.7 3.3-1.7H22" />
+      <Path d="m18 2 4 4-4 4" />
+      <Path d="M2 6h1.4c1.3 0 2.5.6 3.3 1.7l6.6 8.6c.8 1.1 2 1.7 3.3 1.7H22" />
+      <Path d="m18 14 4 4-4 4" />
     </Svg>
   );
 }
@@ -330,14 +348,6 @@ export function UserPlusIcon({ size = 14, color = colors.ink, strokeWidth = 2 }:
   );
 }
 
-export function CheckIcon({ size = 14, color = colors.ink, strokeWidth = 2 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
-      <Path d="M20 6 9 17l-5-5" />
-    </Svg>
-  );
-}
-
 export function CopyIcon({ size = 16, color = colors.ink, strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
@@ -347,7 +357,7 @@ export function CopyIcon({ size = 16, color = colors.ink, strokeWidth = 2 }: Ico
   );
 }
 
-export function TrashIcon({ size = 16, color = colors.ink, strokeWidth = 2 }: IconProps) {
+export function TrashIcon({ size = 18, color = colors.ink, strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M3 6h18" />

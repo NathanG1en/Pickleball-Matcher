@@ -90,7 +90,8 @@ export const addTeamTournamentLineSchema = z.object({
   groupId: z.string().min(1),
   name: z.string().trim().min(1).max(50),
   type: z.enum(["doubles", "singles"]),
-  team1PlayerIds: z.array(z.string()).min(1),
-  team2PlayerIds: z.array(z.string()).min(1),
+  // A line can be added before its players are known; it reads "TBD" until then.
+  team1PlayerIds: z.array(z.string()),
+  team2PlayerIds: z.array(z.string()),
 });
 

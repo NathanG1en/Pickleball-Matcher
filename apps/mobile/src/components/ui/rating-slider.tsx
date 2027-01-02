@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { StyleSheet, View, type GestureResponderEvent } from "react-native";
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from "react-native";
 
 import { getSkillTier } from "@relly/core";
 import { borders, colors, radii } from "@relly/design-tokens";
@@ -10,16 +10,14 @@ const INSET = 12;
 const DRAG_THRESHOLD = 4;
 const LABELS = [2, 3, 4, 5, 6];
 
-/** Rating picker matching web's compact `RatingSlider`: tap or drag from 2.0 to 6.0 by quarters. */
-export function RatingSlider({
-  label,
-  value,
-  onChange,
-}: {
+export interface RatingSliderProps {
   readonly label: string;
   readonly value: number;
   readonly onChange: (value: number) => void;
-}) {
+}
+
+/** Rating picker matching web's compact `RatingSlider`: tap or drag from 2.0 to 6.0 by quarters. */
+export function RatingSlider({ label, value, onChange }: RatingSliderProps) {
   const [width, setWidth] = useState(0);
   const startX = useRef(0);
   const originX = useRef(0);
@@ -69,16 +67,22 @@ export function RatingSlider({
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <View style={styles.track} />
           <View style={[styles.thumb, { left: leftFor(ratio) - 12 }]} />
-          {LABELS.map((tick) => (
-            <RellyText
-              key={tick}
-              variant="mono"
-              style={[styles.tick, { left: leftFor((tick - RATING_MIN) / (RATING_MAX - RATING_MIN)) - 16 }]}
-            >
+        </View>
+      </View>
+      <View style={styles.ticks}>
+        {LABELS.map((tick) => (
+          <Pressable
+            key={tick}
+            onPress={() => onChange(tick)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`Set rating to ${tick}`}
+          >
+            <RellyText variant="mono" style={styles.tick}>
               {tick.toFixed(1)}
             </RellyText>
-          ))}
-        </View>
+          </Pressable>
+        ))}
       </View>
       <RellyText style={styles.tier}>
         <RellyText variant="extrabold" style={styles.tierName}>{value.toFixed(2)} · {tier.name}</RellyText>
@@ -102,7 +106,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   valueText: { fontSize: 12, lineHeight: 16, color: colors.ink },
-  touch: { height: 52 },
+  touch: { height: 28 },
   track: {
     position: "absolute",
     top: 10,
@@ -122,7 +126,8 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
     backgroundColor: colors.accent,
   },
-  tick: { position: "absolute", top: 32, width: 32, textAlign: "center", fontSize: 12, color: colors.muted },
+  ticks: { flexDirection: "row", justifyContent: "space-between" },
+  tick: { fontSize: 12, color: colors.muted },
   tier: { fontSize: 12, lineHeight: 17, color: colors.mutedStrong },
   tierName: { fontSize: 12, color: colors.ink },
 });

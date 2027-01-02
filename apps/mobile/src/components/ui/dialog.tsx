@@ -1,11 +1,21 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { borders, colors, radii, spacing, tints } from "@relly/design-tokens";
+import { borders, colors, radii, spacing, tints, touchTargets } from "@relly/design-tokens";
+import { AlertBanner } from "./alert-banner";
 import { Button } from "./button";
 import { CloseIcon } from "./icons";
 import { RellyText } from "./relly-text";
 import { ShadowPressable } from "./shadow-pressable";
+
+export interface DialogProps {
+  readonly visible: boolean;
+  readonly onClose: () => void;
+  readonly title: string;
+  readonly description?: string;
+  readonly showCloseButton?: boolean;
+  readonly children: ReactNode;
+}
 
 /** Centered dialog matching web's `Modal`: cream surface, heavy border and a display title. */
 export function Dialog({
@@ -15,22 +25,19 @@ export function Dialog({
   description,
   showCloseButton = true,
   children,
-}: {
-  readonly visible: boolean;
-  readonly onClose: () => void;
-  readonly title: string;
-  readonly description?: string;
-  readonly showCloseButton?: boolean;
-  readonly children: ReactNode;
-}) {
+}: DialogProps) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.overlay}>
         <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Dismiss dialog" />
         <View style={styles.box} accessibilityViewIsModal>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <View style={styles.copy}>
-              <RellyText variant="display" style={[styles.title, showCloseButton && styles.titleInset]}>
+              <RellyText
+                variant="display"
+                accessibilityRole="header"
+                style={[styles.title, showCloseButton && styles.titleInset]}
+              >
                 {title}
               </RellyText>
               {description ? (
@@ -68,6 +75,7 @@ export interface ConfirmDialogProps {
   readonly variant?: "danger" | "primary";
   readonly stackedActions?: boolean;
   readonly busy?: boolean;
+  readonly pending?: boolean;
   readonly error?: string | null;
 }
 
@@ -83,30 +91,31 @@ export function ConfirmDialog({
   variant = "danger",
   stackedActions = false,
   busy = false,
+  pending = false,
   error,
 }: ConfirmDialogProps) {
+  const disabled = busy || pending;
+  const close = () => {
+    if (!disabled) onClose();
+  };
   return (
-    <Dialog visible={visible} onClose={busy ? () => undefined : onClose} title={title} showCloseButton={false}>
+    <Dialog visible={visible} onClose={close} title={title} showCloseButton={false}>
       <RellyText variant="bold" style={styles.body}>{description}</RellyText>
-      {error ? (
-        <View style={styles.error}>
-          <RellyText accessibilityRole="alert" variant="bold" style={styles.errorText}>{error}</RellyText>
-        </View>
-      ) : null}
+      {error ? <AlertBanner message={error} /> : null}
       <View style={[styles.actions, stackedActions && styles.actionsStacked]}>
         <Button
           label={cancelLabel}
           variant="secondary"
           size="md"
-          disabled={busy}
-          onPress={onClose}
+          disabled={disabled}
+          onPress={close}
           style={[styles.action, stackedActions && styles.actionFull]}
         />
         <Button
           label={confirmLabel}
           variant={variant}
           size="md"
-          disabled={busy}
+          disabled={disabled}
           onPress={onConfirm}
           style={[styles.action, stackedActions && styles.actionFull]}
         />
@@ -120,13 +129,14 @@ const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: tints.scrim },
   box: {
     width: "100%",
-    maxWidth: 400,
+    maxWidth: 448,
     maxHeight: "90%",
     alignSelf: "center",
     borderRadius: 24,
     borderWidth: borders.heavy,
     borderColor: colors.ink,
     backgroundColor: colors.surface,
+    overflow: "hidden",
   },
   content: { padding: spacing.xl, gap: spacing.lg },
   copy: { gap: 4 },
@@ -145,16 +155,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   body: { fontSize: 14, lineHeight: 20, color: colors.mutedStrong },
-  error: {
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: tints.errorBorder,
-    backgroundColor: tints.errorBg,
-  },
-  errorText: { fontSize: 12, lineHeight: 17, color: tints.errorText },
   actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.md, paddingTop: 4 },
   actionsStacked: { flexDirection: "column", flexWrap: "nowrap", justifyContent: "flex-start" },
-  action: { paddingHorizontal: 16 },
+  action: { minHeight: touchTargets.md, paddingHorizontal: 16 },
   actionFull: { width: "100%" },
 });

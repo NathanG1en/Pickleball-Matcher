@@ -33,6 +33,11 @@ export interface PushSendResult {
 export interface PushTransport {
   isConfigured(): boolean;
   send(subscription: PushSubscriptionRecord, payload: PushPayload): Promise<PushSendResult>;
+  /** One payload to many devices, answered in the same order. Without it, each device gets a `send`. */
+  sendMany?(
+    subscriptions: readonly PushSubscriptionRecord[],
+    payload: PushPayload,
+  ): Promise<readonly PushSendResult[]>;
 }
 
 export function getPublicVapidKey(): string | null {
@@ -138,7 +143,48 @@ export class WebPushTransport implements PushTransport {
   }
 }
 
+/** Requests and database writes that run at the same time. */
 const PUSH_DELIVERY_BATCH_SIZE = 8;
+/** Devices sent to before their results are saved. Expo takes at most 100 messages in a request. */
+export const PUSH_SEND_CHUNK_SIZE = 100;
+
+async function mapInBatches<T, R>(items: readonly T[], run: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = [];
+  for (let i = 0; i < items.length; i += PUSH_DELIVERY_BATCH_SIZE) {
+    results.push(...(await Promise.all(items.slice(i, i + PUSH_DELIVERY_BATCH_SIZE).map(run))));
+  }
+  return results;
+}
+
+function failedSend(error: unknown): PushSendResult {
+  return {
+    ok: false,
+    errorMessage: error instanceof Error ? error.message.slice(0, 500) : "Unexpected push delivery error.",
+  };
+}
+
+/** Sends to every device and never throws: a device that could not be reached is a failed result. */
+export async function sendToDevices(
+  transport: PushTransport,
+  subscriptions: readonly PushSubscriptionRecord[],
+  payload: PushPayload,
+): Promise<readonly PushSendResult[]> {
+  if (subscriptions.length === 0) return [];
+  if (!transport.sendMany) {
+    return mapInBatches(subscriptions, async (subscription) => {
+      try {
+        return await transport.send(subscription, payload);
+      } catch (error: unknown) {
+        return failedSend(error);
+      }
+    });
+  }
+  try {
+    return await transport.sendMany(subscriptions, payload);
+  } catch (error: unknown) {
+    return subscriptions.map(() => failedSend(error));
+  }
+}
 
 function resolveTimeZone(timeZone?: string): string {
   const trimmed = timeZone?.trim();
@@ -315,74 +361,83 @@ type SingleDeliveryOutcome =
   | "expired_pruned"
   | "failed";
 
-async function deliverToSubscription(params: {
+/** Saves what happened to one device's alert, and forgets a device that no longer exists. */
+async function recordDelivery(params: {
+  repository: CourtPollRepository;
+  subscription: PushSubscriptionRecord;
+  deliveryId: string;
+  result: PushSendResult;
+  now: Date;
+}): Promise<SingleDeliveryOutcome> {
+  const { repository, subscription, deliveryId, result, now } = params;
+  if (result.ok) {
+    await repository.updateDeliveryRecord({
+      deliveryId,
+      status: "sent",
+      httpStatus: result.statusCode ?? 201,
+      sentAt: now,
+      now,
+    });
+    return "sent";
+  }
+
+  if (result.expired) {
+    await repository.updateDeliveryRecord({
+      deliveryId,
+      status: "expired",
+      httpStatus: result.statusCode ?? 410,
+      errorMessage: result.errorMessage ?? "Push subscription expired.",
+      now,
+    });
+    await repository.deletePushSubscriptionByEndpoint(subscription.endpoint);
+    return "expired_pruned";
+  }
+
+  await repository.updateDeliveryRecord({
+    deliveryId,
+    status: "failed",
+    httpStatus: result.statusCode ?? null,
+    errorMessage: result.errorMessage ?? "Push delivery failed.",
+    now,
+  });
+  return "failed";
+}
+
+async function deliverToDevices(params: {
   repository: CourtPollRepository;
   event: PollNotificationEventRecord;
-  subscription: PushSubscriptionRecord;
+  subscriptions: readonly PushSubscriptionRecord[];
   payload: PushPayload;
   transport: PushTransport;
   now: Date;
-}): Promise<SingleDeliveryOutcome> {
-  const { repository, event, subscription, payload, transport, now } = params;
-  try {
-    const delivery = await repository.ensureDeliveryRecord({
-      eventId: event.id,
-      subscription,
-      now,
-    });
+}): Promise<SingleDeliveryOutcome[]> {
+  const { repository, event, subscriptions, payload, transport, now } = params;
+  const outcomes: SingleDeliveryOutcome[] = [];
+  const due: { subscription: PushSubscriptionRecord; deliveryId: string }[] = [];
 
-    if (delivery.status === "sent") {
-      return "already_sent";
-    }
-    if (delivery.status === "expired") {
-      return "skipped_expired";
-    }
-
-    let result: PushSendResult;
+  await mapInBatches(subscriptions, async (subscription) => {
     try {
-      result = await transport.send(subscription, payload);
-    } catch (error: unknown) {
-      result = {
-        ok: false,
-        errorMessage:
-          error instanceof Error ? error.message.slice(0, 500) : "Unexpected push delivery error.",
-      };
+      const delivery = await repository.ensureDeliveryRecord({ eventId: event.id, subscription, now });
+      if (delivery.status === "sent") outcomes.push("already_sent");
+      else if (delivery.status === "expired") outcomes.push("skipped_expired");
+      else due.push({ subscription, deliveryId: delivery.id });
+    } catch {
+      outcomes.push("failed");
     }
+  });
 
-    if (result.ok) {
-      await repository.updateDeliveryRecord({
-        deliveryId: delivery.id,
-        status: "sent",
-        httpStatus: result.statusCode ?? 201,
-        sentAt: now,
-        now,
-      });
-      return "sent";
-    }
-
-    if (result.expired) {
-      await repository.updateDeliveryRecord({
-        deliveryId: delivery.id,
-        status: "expired",
-        httpStatus: result.statusCode ?? 410,
-        errorMessage: result.errorMessage ?? "Push subscription expired.",
-        now,
-      });
-      await repository.deletePushSubscriptionByEndpoint(subscription.endpoint);
-      return "expired_pruned";
-    }
-
-    await repository.updateDeliveryRecord({
-      deliveryId: delivery.id,
-      status: "failed",
-      httpStatus: result.statusCode ?? null,
-      errorMessage: result.errorMessage ?? "Push delivery failed.",
-      now,
-    });
-    return "failed";
-  } catch {
-    return "failed";
-  }
+  const results = await sendToDevices(transport, due.map((item) => item.subscription), payload);
+  const recorded = await mapInBatches(
+    due.map((item, index) => ({ ...item, result: results[index] ?? failedSend(null) })),
+    async (item) => {
+      try {
+        return await recordDelivery({ repository, ...item, now });
+      } catch {
+        return "failed" as const;
+      }
+    },
+  );
+  return [...outcomes, ...recorded];
 }
 
 export async function deliverPollNotificationEvent(params: {
@@ -425,20 +480,15 @@ export async function deliverPollNotificationEvent(params: {
     eventId: event.id,
   };
 
-  for (let i = 0; i < subscriptions.length; i += PUSH_DELIVERY_BATCH_SIZE) {
-    const batch = subscriptions.slice(i, i + PUSH_DELIVERY_BATCH_SIZE);
-    const outcomes = await Promise.all(
-      batch.map((subscription) =>
-        deliverToSubscription({
-          repository,
-          event,
-          subscription,
-          payload,
-          transport,
-          now,
-        }),
-      ),
-    );
+  for (let i = 0; i < subscriptions.length; i += PUSH_SEND_CHUNK_SIZE) {
+    const outcomes = await deliverToDevices({
+      repository,
+      event,
+      subscriptions: subscriptions.slice(i, i + PUSH_SEND_CHUNK_SIZE),
+      payload,
+      transport,
+      now,
+    });
 
     for (const outcome of outcomes) {
       if (outcome === "sent") sentCount += 1;
@@ -495,19 +545,13 @@ export async function deliverPollActivityNotification(params: {
     eventId,
   };
 
-  for (let i = 0; i < subscriptions.length; i += PUSH_DELIVERY_BATCH_SIZE) {
-    const batch = subscriptions.slice(i, i + PUSH_DELIVERY_BATCH_SIZE);
-    await Promise.all(
-      batch.map(async (subscription) => {
-        try {
-          const result = await params.transport.send(subscription, payload);
-          if (result.expired) {
-            await params.repository.deletePushSubscriptionByEndpoint(subscription.endpoint);
-          }
-        } catch {
-          // Best-effort activity alerts never fail the primary poll mutation
-        }
-      }),
-    );
-  }
+  const results = await sendToDevices(params.transport, subscriptions, payload);
+  const expired = subscriptions.filter((_, index) => results[index]?.expired);
+  await mapInBatches(expired, async (subscription) => {
+    try {
+      await params.repository.deletePushSubscriptionByEndpoint(subscription.endpoint);
+    } catch {
+      // Best-effort activity alerts never fail the primary poll mutation
+    }
+  });
 }

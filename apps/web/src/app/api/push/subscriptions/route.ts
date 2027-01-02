@@ -15,10 +15,12 @@ export async function GET() {
   }
 
   const pollRepo = getPollRepository();
-  const [subscriptions, preferences] = await Promise.all([
+  const [devices, preferences] = await Promise.all([
     pollRepo.listPushSubscriptionsForAccount(accountId),
     pollRepo.getNotificationPreferences(accountId),
   ]);
+  // Browsers only: a phone's Expo token stays on the server.
+  const subscriptions = devices.filter((device) => device.transport === "web");
   const vapidPublicKey = getPublicVapidKey();
 
   return NextResponse.json(

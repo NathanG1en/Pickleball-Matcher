@@ -31,7 +31,9 @@ Once the final is scored, a banner names the champion with a small drawing of th
 ## Team tournaments — `/g/[groupId]/tournaments/new` & `/g/[groupId]/tournaments/[tournamentId]`
 
 When the organizer picks **Team Tournament** in step 1 of `/g/[groupId]/tournaments/new`:
-- Organizers split selected roster players (or newly added guests) into two named teams (e.g. Team A vs. Team B) and optionally set a target point total.
-- On `/g/[groupId]/tournaments/[tournamentId]`, the page renders the team scoreboard (live totals for each team), a list of logged head-to-head lines (doubles or singles matchups between the two squads), and organizer controls to add lines, edit scores, rename the tournament, or mark it finished.
+- Organizers split selected roster players (or newly added guests) into two named teams (e.g. Team A vs. Team B), lock doubles pairs, and auto-balance or manually move players between teams.
+- On `/g/[groupId]/tournaments/[tournamentId]`, the page renders the team scoreboard (live totals for each team), a list of logged head-to-head lines (doubles or singles matchups between the two squads), and organizer controls to add lines, edit scores, rename the tournament, mark it finished, or delete it.
+
+Both routes are also available in the Expo mobile app (`apps/mobile/app/g/[groupId]/tournaments/new.tsx` and `[tournamentId].tsx`) via `/api/v1/groups/[groupId]/tournaments/*` with parity across division brackets, team tournaments, and member read-only views.
 
 

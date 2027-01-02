@@ -13,8 +13,8 @@ import {
   RellyText,
   ShadowPressable,
   TrashIcon,
-  usePopover,
 } from "@/components/ui";
+import { usePopover } from "@/components/ui/popover";
 
 export type SessionOption = "import" | "rename" | "date" | "duplicate" | "end" | "delete";
 
