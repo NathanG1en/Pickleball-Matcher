@@ -128,6 +128,7 @@ export default function PublicPlayerProfileScreen() {
         <PlayerAvatar
           name={data.player.name}
           color={data.player.avatarColor}
+          avatarIcon={data.player.avatarIcon}
           size={58}
         />
 

@@ -15,8 +15,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 
-import type { PlayerGender } from "@relly/core";
+import type { RosterPlayerSummary } from "@relly/api-client";
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
+import {
+  AddPlayerSheet,
+  ImportPlayersSheet,
+  PlayerPreviewSheet,
+  RosterPlayerMenuSheet,
+} from "@/components/groups/roster-sheets";
 import {
   BackButton,
   BoltIcon,
@@ -32,11 +38,9 @@ import {
   RellyText,
   SettingsIcon,
   ShareIcon,
-  TextField,
   TrainingIcon,
   TrophyIcon,
 } from "@/components/ui";
-import type { RosterPlayerSummary } from "@relly/api-client";
 import { useAuth } from "@/lib/auth-context";
 
 type GroupTab = "roster" | "activity" | "polls" | "leaderboard";
@@ -60,6 +64,7 @@ export default function GroupDashboardScreen() {
   const [tab, setTab] = useState<GroupTab>("roster");
   const [rosterSearch, setRosterSearch] = useState("");
   const [addPlayerSheetOpen, setAddPlayerSheetOpen] = useState(false);
+  const [importSheetOpen, setImportSheetOpen] = useState(false);
   const [startSessionSheetOpen, setStartSessionSheetOpen] = useState(false);
   const [pollSheetOpen, setPollSheetOpen] = useState(false);
   const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
@@ -67,8 +72,6 @@ export default function GroupDashboardScreen() {
   const [previewPlayer, setPreviewPlayer] = useState<RosterPlayerSummary | null>(null);
   const [memberMenuPlayer, setMemberMenuPlayer] = useState<RosterPlayerSummary | null>(null);
   const [sessionMenuId, setSessionMenuId] = useState<string | null>(null);
-  const [newName, setNewName] = useState("");
-  const [newGender, setNewGender] = useState<PlayerGender>("male");
 
   const dashboardQuery = useQuery({
     queryKey: ["group", groupId],
@@ -88,18 +91,43 @@ export default function GroupDashboardScreen() {
     enabled: Boolean(groupId) && tab === "polls",
   });
 
-  const addPlayer = useMutation({
-    mutationFn: () =>
-      api.groups.addPlayer(groupId, {
-        name: newName.trim(),
-        gender: newGender,
-      }),
-    onSuccess: () => {
-      setNewName("");
-      setAddPlayerSheetOpen(false);
-      void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
-    },
+  const togglePinMutation = useMutation({
+    mutationFn: (player: RosterPlayerSummary) =>
+      api.groups.updatePlayer(groupId, player.id, { pinned: !player.pinned }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["group", groupId] }),
   });
+
+  const toggleOrganizerMutation = useMutation({
+    mutationFn: (player: RosterPlayerSummary) =>
+      api.groups.updatePlayer(groupId, player.id, {
+        organizerAction: player.isOrganizer ? "demote" : "promote",
+      }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["group", groupId] }),
+    onError: (err) =>
+      Alert.alert("Could not update role", err instanceof Error ? err.message : "Please try again."),
+  });
+
+  const removePlayerMutation = useMutation({
+    mutationFn: (playerId: string) => api.groups.removePlayer(groupId, playerId),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["group", groupId] }),
+    onError: (err) =>
+      Alert.alert("Could not remove player", err instanceof Error ? err.message : "Please try again."),
+  });
+
+  function confirmRemovePlayer(player: RosterPlayerSummary) {
+    Alert.alert(
+      `Remove ${player.name}?`,
+      "They will be removed from this group's roster. Past match history is preserved.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: () => removePlayerMutation.mutate(player.id),
+        },
+      ],
+    );
+  }
 
   const startOpenPlay = useMutation({
     mutationFn: async () => {
@@ -126,9 +154,26 @@ export default function GroupDashboardScreen() {
     const list = data?.roster ?? [];
     const q = rosterSearch.trim().toLowerCase();
     return list
-      .filter((p) => (q ? p.name.toLowerCase().includes(q) : true))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .filter((p) =>
+        q
+          ? p.name.toLowerCase().includes(q) || (p.username ?? "").toLowerCase().includes(q)
+          : true,
+      )
+      .sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
   }, [data?.roster, rosterSearch]);
+
+  const existingAccountIds = useMemo(
+    () =>
+      new Set(
+        (data?.roster ?? [])
+          .map((p) => p.accountId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    [data?.roster],
+  );
 
   const qualifiedLeaderboard = useMemo(() => {
     return [...(data?.roster ?? [])]
@@ -363,12 +408,20 @@ export default function GroupDashboardScreen() {
                   </RellyText>
                   <View style={styles.rosterHeaderBtns}>
                     {data.permissions.canManageRoster ? (
-                      <Button
-                        label="+ Add"
-                        variant="secondary"
-                        size="sm"
-                        onPress={() => setAddPlayerSheetOpen(true)}
-                      />
+                      <>
+                        <Button
+                          label="Import"
+                          variant="secondary"
+                          size="sm"
+                          onPress={() => setImportSheetOpen(true)}
+                        />
+                        <Button
+                          label="+ Add"
+                          variant="secondary"
+                          size="sm"
+                          onPress={() => setAddPlayerSheetOpen(true)}
+                        />
+                      </>
                     ) : null}
                   </View>
                 </View>
@@ -408,46 +461,70 @@ export default function GroupDashboardScreen() {
                 </View>
 
                 <View style={styles.rosterWhiteList}>
-                  {filteredRoster.map((player, idx) => (
-                    <Pressable
-                      key={player.id}
-                      onPress={() => setPreviewPlayer(player)}
-                      accessibilityRole="button"
-                    >
-                      <View
-                        style={[styles.rosterRow, idx > 0 && styles.rosterRowBorder]}
+                  {filteredRoster.map((player, idx) => {
+                    const role = player.isHost
+                      ? "host"
+                      : player.isOrganizer
+                        ? "organizer"
+                        : null;
+                    const rowBg =
+                      role === "host"
+                        ? { backgroundColor: "#FEF9C3" }
+                        : role === "organizer"
+                          ? { backgroundColor: "#EEF2FF" }
+                          : null;
+                    return (
+                      <Pressable
+                        key={player.id}
+                        onPress={() => setPreviewPlayer(player)}
+                        accessibilityRole="button"
                       >
-                        <PlayerAvatar
-                          name={player.name}
-                          color={player.avatarColor}
-                          size={40}
-                        />
-                        <View style={styles.flex}>
-                          <RellyText variant="extrabold" style={styles.playerName}>
-                            {player.name}
-                          </RellyText>
-                          <RellyText variant="body" style={styles.subMeta}>
-                            {player.dupr}
-                          </RellyText>
-                        </View>
-                        <Pressable
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            setMemberMenuPlayer(player);
-                          }}
-                          hitSlop={8}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Options for ${player.name}`}
+                        <View
+                          style={[
+                            styles.rosterRow,
+                            rowBg,
+                            idx > 0 && styles.rosterRowBorder,
+                          ]}
                         >
-                          <View style={styles.rowMoreBtn}>
-                            <RellyText variant="extrabold" style={styles.moreDots}>
-                              ···
+                          <PlayerAvatar
+                            name={player.name}
+                            color={player.avatarColor}
+                            avatarIcon={player.avatarIcon}
+                            size={40}
+                            isPinned={player.pinned}
+                            role={role}
+                          />
+                          <View style={styles.flex}>
+                            <RellyText variant="extrabold" style={styles.playerName}>
+                              {player.name}
+                            </RellyText>
+                            <RellyText variant="body" style={styles.subMeta}>
+                              {player.username ? `@${player.username} · ${player.dupr}` : player.dupr}
                             </RellyText>
                           </View>
-                        </Pressable>
-                      </View>
-                    </Pressable>
-                  ))}
+                          {data.permissions.canManageRoster ? (
+                            <Pressable
+                              onPress={(e) => {
+                                e.stopPropagation();
+                                setMemberMenuPlayer(player);
+                              }}
+                              hitSlop={8}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Options for ${player.name}`}
+                            >
+                              <View style={styles.rowMoreBtn}>
+                                <RellyText variant="extrabold" style={styles.moreDots}>
+                                  ···
+                                </RellyText>
+                              </View>
+                            </Pressable>
+                          ) : player.username ? (
+                            <ChevronRightIcon size={18} color={colors.ink} />
+                          ) : null}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
                 </View>
               </View>
             ) : null}
@@ -761,75 +838,31 @@ export default function GroupDashboardScreen() {
         </Card>
       </BottomSheet>
 
-      {/* BOTTOM SHEET 1: Player Account Preview */}
-      <BottomSheet
-        visible={previewPlayer !== null}
+      {/* BOTTOM SHEET 1: Player Preview (`player-preview-sheet.tsx`) */}
+      <PlayerPreviewSheet
+        player={previewPlayer}
         onClose={() => setPreviewPlayer(null)}
-        title={previewPlayer?.name ?? "PLAYER"}
-        subtitle={previewPlayer ? `${previewPlayer.ratedGamesPlayed} rated games` : undefined}
-      >
-        {previewPlayer ? (
-          <View style={styles.previewContent}>
-            <View style={styles.identityRow}>
-              <PlayerAvatar
-                name={previewPlayer.name}
-                color={previewPlayer.avatarColor}
-                size={56}
-              />
-              <View style={styles.flex}>
-                <RellyText variant="display" style={styles.sectionTitle}>
-                  {previewPlayer.name}
-                </RellyText>
-                <RellyText variant="body" style={styles.meta}>
-                  {previewPlayer.ratedGamesPlayed} games played
-                </RellyText>
-              </View>
-              <View style={styles.ratingPill}>
-                <RellyText variant="mono" style={styles.ratingPillText}>
-                  {previewPlayer.dupr}
-                </RellyText>
-              </View>
-            </View>
-          </View>
-        ) : null}
-      </BottomSheet>
+        groupId={groupId}
+        canManage={Boolean(data?.permissions.canManageRoster)}
+        isHost={Boolean(data?.permissions.isHost)}
+        onTogglePin={(p) => togglePinMutation.mutate(p)}
+        onRemove={confirmRemovePlayer}
+      />
 
-      {/* BOTTOM SHEET 2: Add Player or Guest */}
-      <BottomSheet
+      {/* BOTTOM SHEET 2: Add Player (`add-player-sheet.tsx`) */}
+      <AddPlayerSheet
         visible={addPlayerSheetOpen}
         onClose={() => setAddPlayerSheetOpen(false)}
-        title="ADD PLAYER OR GUEST"
-        footer={
-          <Button
-            label="Save Player"
-            size="lg"
-            loading={addPlayer.isPending}
-            disabled={!newName.trim()}
-            onPress={() => addPlayer.mutate()}
-          />
-        }
-      >
-        <TextField
-          label="Player name"
-          value={newName}
-          onChangeText={setNewName}
-          placeholder="Jordan Lee"
-        />
-        <View style={styles.genderRow}>
-          {(["male", "female"] as const).map((g) => (
-            <Pressable key={g} style={styles.flex} onPress={() => setNewGender(g)}>
-              <View style={[styles.genderChip, newGender === g && styles.genderChipActive]}>
-                <RellyText
-                  variant="bold"
-                  style={[styles.genderText, newGender === g && styles.genderTextActive]}
-                >
-                  {g === "male" ? "Male" : "Female"}
-                </RellyText>
-              </View>
-            </Pressable>
-          ))}
-        </View>
-      </BottomSheet>
+        groupId={groupId}
+        existingAccountIds={existingAccountIds}
+      />
+
+      {/* BOTTOM SHEET 2B: Import Players (`import-players-panel.tsx`) */}
+      <ImportPlayersSheet
+        visible={importSheetOpen}
+        onClose={() => setImportSheetOpen(false)}
+        groupId={groupId}
+      />
 
       {/* BOTTOM SHEET 3: New Poll (Court Vote vs Open Signup) */}
       <BottomSheet
@@ -957,37 +990,16 @@ export default function GroupDashboardScreen() {
         ) : null}
       </BottomSheet>
 
-      {/* BOTTOM SHEET 5: Roster Member `···` Overflow Menu */}
-      <BottomSheet
-        visible={memberMenuPlayer !== null}
+      {/* BOTTOM SHEET 5: Roster Member `···` Overflow Menu (`roster-player-menu.tsx`) */}
+      <RosterPlayerMenuSheet
+        player={memberMenuPlayer}
         onClose={() => setMemberMenuPlayer(null)}
-        title={memberMenuPlayer?.name ?? "PLAYER OPTIONS"}
-        subtitle={memberMenuPlayer ? `DUPR ${memberMenuPlayer.dupr}` : undefined}
-      >
-        {memberMenuPlayer ? (
-          <>
-            <Button
-              label="View Player Preview"
-              variant="secondary"
-              onPress={() => {
-                const target = memberMenuPlayer;
-                setMemberMenuPlayer(null);
-                setPreviewPlayer(target);
-              }}
-            />
-            <Button
-              label="Share Group Invite"
-              variant="secondary"
-              onPress={() => {
-                setMemberMenuPlayer(null);
-                void Share.share({
-                  message: `Join ${data?.group.name ?? "our group"} on Relly: https://relly.app/g/${groupId}/join`,
-                });
-              }}
-            />
-          </>
-        ) : null}
-      </BottomSheet>
+        groupId={groupId}
+        isHost={Boolean(data?.permissions.isHost)}
+        onTogglePin={(p) => togglePinMutation.mutate(p)}
+        onToggleOrganizer={(p) => toggleOrganizerMutation.mutate(p)}
+        onRemove={confirmRemovePlayer}
+      />
 
       {/* BOTTOM SHEET 6: Past Session `···` Overflow Menu */}
       <BottomSheet

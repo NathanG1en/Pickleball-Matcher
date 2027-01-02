@@ -336,13 +336,19 @@ export interface GroupSummary {
 export interface RosterPlayerSummary {
   readonly id: string;
   readonly name: string;
+  readonly username?: string | null;
+  readonly gender?: PlayerGender | null;
   readonly accountId: string | null;
+  readonly guestShareToken?: string | null;
   readonly rating: number;
   readonly dupr: string;
   readonly ratedGamesPlayed: number;
   readonly avatarColor?: string | null;
   readonly avatarIcon?: string | null;
   readonly pinned?: boolean;
+  readonly isHost?: boolean;
+  readonly isOrganizer?: boolean;
+  readonly rank?: number | null;
 }
 
 export interface GroupDashboardResponse {
@@ -504,6 +510,38 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         input: { name: string; gender?: PlayerGender | null; initialRating?: number },
       ) =>
         request<{ player: RosterPlayerSummary }>("POST", `/api/v1/groups/${groupId}/players`, input),
+      addAccount: (groupId: string, accountId: string) =>
+        request<{ player: RosterPlayerSummary }>("POST", `/api/v1/groups/${groupId}/players`, {
+          accountId,
+        }),
+      updatePlayer: (
+        groupId: string,
+        playerId: string,
+        input: {
+          pinned?: boolean;
+          name?: string;
+          gender?: PlayerGender | null;
+          organizerAction?: "promote" | "demote";
+        },
+      ) =>
+        request<{ updated: true }>(
+          "PATCH",
+          `/api/v1/groups/${groupId}/players/${playerId}`,
+          input,
+        ),
+      removePlayer: (groupId: string, playerId: string) =>
+        request<{ deleted: true }>("DELETE", `/api/v1/groups/${groupId}/players/${playerId}`),
+      importPlayers: (
+        groupId: string,
+        entries: readonly {
+          name: string;
+          gender?: PlayerGender | null;
+          rating?: number;
+        }[],
+      ) =>
+        request<{ addedCount: number }>("POST", `/api/v1/groups/${groupId}/players/import`, {
+          entries,
+        }),
     },
 
     sessions: {

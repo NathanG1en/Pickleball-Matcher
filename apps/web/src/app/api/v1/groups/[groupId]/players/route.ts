@@ -3,17 +3,23 @@ import { z } from "zod";
 import { getActionRepository, getRosterService } from "@/app/actions/action-context";
 import { formatDupr, normalizeInitialRating } from "@/lib/domain/rating-display";
 import {
+  ApiHttpError,
   apiOk,
   parseJsonBody,
   requireApiGroupAction,
   withApiV1,
 } from "@/app/api/v1/_lib/http";
 
-const addPlayerSchema = z.object({
-  name: z.string().trim().min(1, "Player name is required.").max(48),
-  gender: z.enum(["male", "female"]).optional().nullable(),
-  initialRating: z.number().optional(),
-});
+const addPlayerSchema = z.union([
+  z.object({
+    accountId: z.string().min(1),
+  }),
+  z.object({
+    name: z.string().trim().min(1, "Player name is required.").max(48),
+    gender: z.enum(["male", "female"]).optional().nullable(),
+    initialRating: z.number().optional(),
+  }),
+]);
 
 export async function GET(
   request: Request,
@@ -27,7 +33,10 @@ export async function GET(
       players: players.map((p) => ({
         id: p.id,
         name: p.name,
+        username: p.username ?? null,
+        gender: p.gender ?? null,
         accountId: p.accountId ?? null,
+        guestShareToken: p.guestShareToken ?? null,
         rating: p.rating,
         dupr: formatDupr(p.rating),
         ratedGamesPlayed: p.ratedGamesPlayed,
@@ -47,14 +56,20 @@ export async function POST(
     const { groupId } = await context.params;
     await requireApiGroupAction(request, groupId, "organize");
     const body = addPlayerSchema.parse(await parseJsonBody(request));
-    const initialRating =
-      body.initialRating !== undefined ? normalizeInitialRating(body.initialRating) : 1000;
 
-    const player = await getRosterService().createGuest(groupId, {
-      name: body.name,
-      gender: body.gender ?? null,
-      initialRating,
-    });
+    const player =
+      "accountId" in body
+        ? await getRosterService().addAccount(groupId, body.accountId)
+        : await getRosterService().createGuest(groupId, {
+            name: body.name,
+            gender: body.gender ?? null,
+            initialRating:
+              body.initialRating !== undefined
+                ? normalizeInitialRating(body.initialRating)
+                : 1000,
+          });
+
+    if (!player) throw new ApiHttpError(400, "invalid", "Unable to add player.");
 
     return apiOk(
       {
