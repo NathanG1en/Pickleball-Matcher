@@ -4,8 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   TemporaryGroupClient,
   ExitWarning,
-  addPlayerToTemporaryState,
 } from "@/components/temporary/temporary-group-client";
+import { addPlayerToTemporaryState } from "@relly/core/temporary/session";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({

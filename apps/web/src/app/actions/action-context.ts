@@ -20,6 +20,7 @@ import { TrainingService } from "@/lib/domain/training-service";
 import { TournamentService } from "@/lib/domain/tournament-service";
 import { PlayerAccountService } from "@/lib/domain/player-account-service";
 import { McpConnectionService } from "@/lib/mcp/connection-service";
+import { QuickSessionService } from "@/lib/domain/quick-session-service";
 import { RosterService } from "@/lib/domain/roster-service";
 import { SessionAdminService } from "@/lib/domain/session-admin-service";
 import type {
@@ -80,6 +81,14 @@ export function getAccountRecovery(): AccountRecovery {
 export function getRosterService(): RosterService {
   return new RosterService(getActionRepository(), {
     nextId: (prefix) => `${prefix}_${serverDependencies().uuid().slice(0, 10)}`,
+  });
+}
+
+/** Saves a session played on one device into a group (#354). */
+export function getQuickSessionService(): QuickSessionService {
+  return new QuickSessionService(getActionRepository(), {
+    now: () => serverDependencies().session.now(),
+    nextId: (prefix) => `${prefix}_${serverDependencies().uuid().replace(/-/g, "").slice(0, 12)}`,
   });
 }
 

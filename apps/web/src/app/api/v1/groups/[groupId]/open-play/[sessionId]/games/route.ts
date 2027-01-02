@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   apiOk,
+  apiWriteRequest,
   getApiGroupAccess,
   getOpenPlayService,
   parseJsonBody,
@@ -29,7 +30,7 @@ export async function POST(
       groupId,
       sessionId,
       ...body,
-    });
+    }, apiWriteRequest(request, access.accountId));
     return apiOk(result, 201);
   });
 }

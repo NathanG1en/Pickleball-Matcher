@@ -2,7 +2,8 @@ import { canonicalPairs, validateStayTogetherPairs, validateStayTogetherLineup }
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import { DomainError } from "@/lib/domain/errors";
 import { autoCloseOpenPlaySessionIfInactive } from "@/lib/sessions/open-play-auto-close";
-import type { PlayRepository, ReplayRepository, Transactional } from "@/lib/domain/repositories";
+import type { PlayRepository, ReplayRepository, RequestReceiptRepository, Transactional } from "@/lib/domain/repositories";
+import { oncePerRequest, type WriteRequest } from "@/lib/domain/request-receipts";
 import { replayRatings } from "@/lib/domain/rating-replay";
 import { replayRatingsAndSynergies, replaySynergies } from "@/lib/domain/synergy-replay";
 import type {
@@ -29,7 +30,7 @@ import {
 } from "@/lib/matchmaking/proposal";
 
 /** The steps sessions use (#290): the play area, the roster and rating replays. */
-export type SessionServiceSteps = PlayRepository & ReplayRepository;
+export type SessionServiceSteps = PlayRepository & ReplayRepository & RequestReceiptRepository;
 export type SessionServiceRepository = Transactional<SessionServiceSteps>;
 
 async function requiredSession(repository: SessionServiceRepository, sessionId: string) {
@@ -381,7 +382,12 @@ export class SessionService {
   }
 
   /** Pass the group the caller was authorized for as `scope`: another group's match is refused as not found. */
-  async recordResult(input: RecordResultInput, scope?: { readonly groupId: string }): Promise<MatchRecord> {
+  async recordResult(
+    input: RecordResultInput,
+    scope?: { readonly groupId: string },
+    /** Sending the same request again answers with the saved match (#354). */
+    request?: WriteRequest,
+  ): Promise<MatchRecord> {
     if (
       !Number.isSafeInteger(input.team1Score) ||
       !Number.isSafeInteger(input.team2Score) ||
@@ -391,7 +397,7 @@ export class SessionService {
     ) {
       throw new DomainError("INVALID_RESULT", "Enter two different non-negative whole scores.");
     }
-    return this.repository.transaction(async (repository) => {
+    const save = async (repository: SessionServiceRepository): Promise<MatchRecord> => {
       await repository.lockSynergyState();
       const match = await requiredMatch(repository, input.matchId);
       const round = await requiredRound(repository, match.roundId);
@@ -413,7 +419,17 @@ export class SessionService {
         await replayRatings(session.groupId, repository);
       }
       return updated;
-    });
+    };
+    return this.repository.transaction((repository) =>
+      oncePerRequest(repository, request, "record_result", {
+        run: () => save(repository),
+        subject: (match) => match.id,
+        repeat: async (matchId) => {
+          if (matchId !== input.matchId) throw new DomainError("CONFLICT", "That request key was already used for another game.");
+          return requiredMatch(repository, matchId);
+        },
+      }),
+    );
   }
 
   async recordMultipleResults(
@@ -519,6 +535,8 @@ export class SessionService {
     roundId: string,
     expectedVersion?: number,
     results: readonly BatchRecordResultInput[] = [],
+    /** Sending the same request again answers with the finished round (#354). */
+    request?: WriteRequest,
   ): Promise<RoundRecord> {
     if (new Set(results.map((r) => r.matchId)).size !== results.length) {
       throw new DomainError("INVALID_RESULT", "A match can only appear once in a score batch.");
@@ -535,7 +553,7 @@ export class SessionService {
       }
     }
 
-    return this.repository.transaction(async (repository) => {
+    const save = async (repository: SessionServiceRepository) => {
       await repository.lockSynergyState();
       const initial = await repository.getRoundCompletionContext(roundId);
       if (!initial) throw new DomainError("NOT_FOUND", "Round not found.");
@@ -598,7 +616,17 @@ export class SessionService {
       }
 
       return updated;
-    });
+    };
+    return this.repository.transaction((repository) =>
+      oncePerRequest(repository, request, "complete_round", {
+        run: () => save(repository),
+        subject: (round) => round.id,
+        repeat: async (finishedId) => {
+          if (finishedId !== roundId) throw new DomainError("CONFLICT", "That request key was already used for another round.");
+          return requiredRound(repository, finishedId);
+        },
+      }),
+    );
   }
 
   async saveAndStartNextRound(input: {
@@ -609,6 +637,8 @@ export class SessionService {
     seed?: number;
     expectedSessionVersion?: number;
     expectedRoundVersion?: number;
+    /** Sending the same request again answers with the rounds it finished and started (#354). */
+    request?: WriteRequest;
   }): Promise<{ completedRound: RoundRecord; startedRound: StartedRoundRecord }> {
     if (new Set(input.results.map((r) => r.matchId)).size !== input.results.length) {
       throw new DomainError("INVALID_RESULT", "A match can only appear once in a score batch.");
@@ -625,7 +655,8 @@ export class SessionService {
       }
     }
 
-    return this.repository.transaction(async (repository) => {
+    const { request } = input;
+    const save = async (repository: SessionServiceRepository) => {
       await repository.lockSynergyState();
       const session = await requiredSession(repository, input.sessionId);
       if (session.status !== "active") {
@@ -774,7 +805,21 @@ export class SessionService {
       }, session.version);
 
       return { completedRound, startedRound: startedRoundRecord };
-    });
+    };
+    return this.repository.transaction((repository) =>
+      oncePerRequest(repository, request, "advance_round", {
+        run: () => save(repository),
+        subject: ({ completedRound }) => completedRound.id,
+        repeat: async (finishedId) => {
+          if (finishedId !== input.roundId) throw new DomainError("CONFLICT", "That request key was already used for another round.");
+          const completedRound = await requiredRound(repository, finishedId);
+          const startedRound = (await repository.listStartedRounds(input.sessionId))
+            .find(({ round }) => round.roundNumber === completedRound.roundNumber + 1);
+          if (!startedRound) throw new DomainError("CONFLICT", "That round was finished, then the next one was undone.");
+          return { completedRound, startedRound };
+        },
+      }),
+    );
   }
 
   async undoLatestRound(sessionId: string): Promise<RoundRecord> {

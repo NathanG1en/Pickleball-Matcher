@@ -6,6 +6,7 @@ import { PostgresPlayRepository } from "@/lib/db/postgres-play-repository";
 import { PostgresRatingRepository } from "@/lib/db/postgres-rating-repository";
 import { PostgresTournamentRepository } from "@/lib/db/postgres-tournament-repository";
 import { PostgresTrainingRepository } from "@/lib/db/postgres-training-repository";
+import { PostgresRequestReceipts } from "@/lib/db/postgres-request-receipts";
 import { PostgresRecapQueries } from "@/lib/db/postgres-recap-queries";
 import type { GameFields } from "@/lib/domain/types";
 import type {
@@ -16,6 +17,7 @@ import type {
   PlayRepository,
   RatingRepository,
   RecapQueries,
+  RequestReceiptRepository,
   TournamentRepository,
   TrainingRepository,
 } from "@/lib/domain/repositories";
@@ -32,6 +34,7 @@ export class PostgresRepositories implements DomainRepository {
   private readonly ratings: PostgresRatingRepository;
   private readonly tournaments: PostgresTournamentRepository;
   private readonly training: PostgresTrainingRepository;
+  private readonly receipts: PostgresRequestReceipts;
   private readonly recaps: PostgresRecapQueries;
 
   constructor(
@@ -46,6 +49,7 @@ export class PostgresRepositories implements DomainRepository {
     this.ratings = new PostgresRatingRepository(this);
     this.tournaments = new PostgresTournamentRepository(this);
     this.training = new PostgresTrainingRepository(this);
+    this.receipts = new PostgresRequestReceipts(this);
     this.recaps = new PostgresRecapQueries(this);
   }
 
@@ -214,6 +218,10 @@ export class PostgresRepositories implements DomainRepository {
   updateTrainingResult(...args: Parameters<TrainingRepository["updateTrainingResult"]>) { return this.training.updateTrainingResult(...args); }
   listPendingPartnerTrainingRequests(...args: Parameters<TrainingRepository["listPendingPartnerTrainingRequests"]>) { return this.training.listPendingPartnerTrainingRequests(...args); }
   respondToPartnerTrainingRequest(...args: Parameters<TrainingRepository["respondToPartnerTrainingRequest"]>) { return this.training.respondToPartnerTrainingRequest(...args); }
+
+  // Idempotency keys already used (#354): PostgresRequestReceipts.
+  lockRequestReceipt(...args: Parameters<RequestReceiptRepository["lockRequestReceipt"]>) { return this.receipts.lockRequestReceipt(...args); }
+  insertRequestReceipt(...args: Parameters<RequestReceiptRepository["insertRequestReceipt"]>) { return this.receipts.insertRequestReceipt(...args); }
 
   // Recap queries area (#224): PostgresRecapQueries.
   listPlayerSessionHistory(...args: Parameters<RecapQueries["listPlayerSessionHistory"]>) { return this.recaps.listPlayerSessionHistory(...args); }

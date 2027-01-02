@@ -7,6 +7,7 @@ import type {
   RatingRepository,
   TournamentRepository,
   TrainingRepository,
+  RequestReceiptRepository,
   RecapQueries,
 } from "@/lib/domain/repositories";
 import type { GameFields } from "@/lib/domain/types";
@@ -18,6 +19,7 @@ import { InMemoryPlayRepository } from "@/test-support/in-memory/play";
 import { InMemoryRatingRepository } from "@/test-support/in-memory/ratings";
 import { InMemoryTournamentRepository } from "@/test-support/in-memory/tournaments";
 import { InMemoryTrainingRepository } from "@/test-support/in-memory/training";
+import { InMemoryRequestReceipts } from "@/test-support/in-memory/request-receipts";
 import { InMemoryRecapQueries } from "@/test-support/in-memory/recaps";
 
 /**
@@ -37,6 +39,7 @@ export class InMemoryRepositories implements DomainRepository {
   private readonly ratings = new InMemoryRatingRepository(this);
   private readonly tournaments = new InMemoryTournamentRepository(this);
   private readonly training = new InMemoryTrainingRepository(this);
+  private readonly receipts = new InMemoryRequestReceipts(this);
   private readonly recaps = new InMemoryRecapQueries(this);
 
   constructor(seed: InMemorySeed = {}) {
@@ -74,6 +77,7 @@ export class InMemoryRepositories implements DomainRepository {
       personalTrainingPlanItems: structuredClone(seed.personalTrainingPlanItems ?? []),
       trainingResults: structuredClone(seed.trainingResults ?? []),
       trainingParticipants: structuredClone(seed.trainingParticipants ?? []),
+      requestReceipts: structuredClone(seed.requestReceipts ?? []),
     };
   }
 
@@ -237,6 +241,10 @@ export class InMemoryRepositories implements DomainRepository {
   listTrainingResultsForPersonalPlan(...args: Parameters<TrainingRepository["listTrainingResultsForPersonalPlan"]>) { return this.training.listTrainingResultsForPersonalPlan(...args); }
   listPersonalTrainingPlans(...args: Parameters<TrainingRepository["listPersonalTrainingPlans"]>) { return this.training.listPersonalTrainingPlans(...args); }
   listAccountTrainingResults(...args: Parameters<TrainingRepository["listAccountTrainingResults"]>) { return this.training.listAccountTrainingResults(...args); }
+
+  // Idempotency keys already used: InMemoryRequestReceipts (in-memory/request-receipts.ts).
+  lockRequestReceipt(...args: Parameters<RequestReceiptRepository["lockRequestReceipt"]>) { return this.receipts.lockRequestReceipt(...args); }
+  insertRequestReceipt(...args: Parameters<RequestReceiptRepository["insertRequestReceipt"]>) { return this.receipts.insertRequestReceipt(...args); }
 
   // Read-only history and recap queries: InMemoryRecapQueries (in-memory/recaps.ts).
   listPlayerSessionHistory(...args: Parameters<RecapQueries["listPlayerSessionHistory"]>) { return this.recaps.listPlayerSessionHistory(...args); }

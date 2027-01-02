@@ -8,8 +8,26 @@ import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
 import { ShuffleIcon } from "@/components/ui/icons";
 import { CustomDropdown } from "@/components/ui";
 import { saveTemporaryGroupAction } from "@/app/actions/temporary";
-import { candidateKey, generateRound } from "@/lib/matchmaking/generate-round";
-import type { GeneratedRound } from "@/lib/matchmaking/types";
+import {
+  commitQuickRound,
+  courtSpots,
+  defaultCourtSizes,
+  draftWithNames,
+  addPlayerToTemporaryState,
+  hasQuickScores,
+  isQuickRoundScored,
+  maxCourtsFor,
+  parsePlayerNames,
+  proposeQuickRound,
+  quickCourtFormat,
+  quickCourtSummary,
+  quickPlayerName,
+  reshuffleQuickRound,
+  startQuickSession,
+  unlinkedNameMatches,
+  withQuickScore,
+  type CourtSize,
+} from "@relly/core/temporary/session";
 import type { TemporaryGroupState, TemporaryRound } from "@/lib/temporary/types";
 
 const STORAGE_KEY = "pickleball-temporary-group-v1";
@@ -19,7 +37,7 @@ interface TemporarySetupDraft {
   groupName: string;
   playerNames: string;
   courtCount: number;
-  courtSizes: (2 | 3 | 4)[];
+  courtSizes: readonly CourtSize[];
   publicOnSave: boolean;
 }
 
@@ -96,23 +114,12 @@ export function TemporaryGroupClient({
   const currentGroup = userGroups.find((g) => g.id === selectedGroupId);
   const groupRoster = useMemo(() => currentGroup?.players ?? [], [currentGroup]);
 
-  const unincorporatedNameMatches = useMemo(() => {
-    if (!currentGroup || saveDestination !== "existing") return [];
-    const matches: { tempPlayer: { id: string; name: string }; existingPlayer: { id: string; name: string } }[] = [];
-    for (const tempPlayer of state?.players ?? []) {
-      const tempNameLower = tempPlayer.name.trim().toLowerCase();
-      const existing = groupRoster.find(
-        (p) => p.name.trim().toLowerCase() === tempNameLower
-      );
-      if (existing) {
-        const mappedId = playerMappings[tempPlayer.id];
-        if (mappedId !== existing.id) {
-          matches.push({ tempPlayer, existingPlayer: existing });
-        }
-      }
-    }
-    return matches;
-  }, [currentGroup, saveDestination, groupRoster, state?.players, playerMappings]);
+  const unincorporatedNameMatches = useMemo(
+    () => currentGroup && saveDestination === "existing"
+      ? unlinkedNameMatches(state?.players ?? [], groupRoster, playerMappings)
+      : [],
+    [currentGroup, saveDestination, groupRoster, state?.players, playerMappings],
+  );
 
   const persist = (next: TemporaryStoredData) => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -121,9 +128,8 @@ export function TemporaryGroupClient({
   const setAndPersist = (next: TemporaryGroupState) => persist({ ...stored, group: next });
   const updateDraft = (changes: Partial<TemporarySetupDraft>) => persist({ ...stored, draft: { ...stored.draft, ...changes } });
 
-  const parsedNames = useMemo(() => playerNames.split(/[\n,]/).map((name) => name.trim()).filter(Boolean), [playerNames]);
-  const courtCapacity = courtSizes.slice(0, courtCount).reduce((sum, size) => sum + size, 0);
-  const playingCapacity = state?.courtPlayerCounts.reduce((sum, size) => sum + size, 0) ?? 0;
+  const parsedNames = useMemo(() => parsePlayerNames(playerNames), [playerNames]);
+  const courtCapacity = courtSpots(courtSizes.slice(0, courtCount));
   const hasTemporaryState = state !== null || Boolean(playerNames.trim());
   const temporaryReturn = encodeURIComponent("/temporary?save=1");
 
@@ -160,83 +166,24 @@ export function TemporaryGroupClient({
 
   const begin = (event: React.FormEvent) => {
     event.preventDefault();
-    const players = parsedNames.map((name) => ({ id: crypto.randomUUID(), name, rating: 1_000 }));
-    if (players.length < 2 || players.length > 128 || courtCapacity > players.length) return;
-    setAndPersist({
-      name: (groupName || "Quick Session").trim(),
-      isPublic: false,
-      courtPlayerCounts: courtSizes.slice(0, courtCount),
-      players,
-      rounds: [],
-      currentRound: null,
-    });
+    const next = startQuickSession({ playerNames, courtCount, courtSizes }, () => crypto.randomUUID(), groupName);
+    if (next) setAndPersist(next);
   };
 
-  const generateProposal = (roundNumber: number) => {
-    if (!state) return null;
-    const games = new Map<string, number>();
-    const timesPlayedSingles = new Map<string, number>();
-    const timesPlayed2v1 = new Map<string, number>();
-    for (const round of state.rounds) {
-      for (const court of round.courts) {
-        const isSingles = court.team1.length === 1 && court.team2.length === 1;
-        const is2v1 = court.team1.length + court.team2.length === 3;
-        const courtPlayers = [...court.team1, ...court.team2];
-        if (isSingles) {
-          for (const id of courtPlayers) timesPlayedSingles.set(id, (timesPlayedSingles.get(id) ?? 0) + 1);
-        } else if (is2v1) {
-          for (const id of courtPlayers) timesPlayed2v1.set(id, (timesPlayed2v1.get(id) ?? 0) + 1);
-        } else {
-          for (const id of courtPlayers) games.set(id, (games.get(id) ?? 0) + 1);
-        }
-      }
-    }
-    const lastRound = state.rounds.at(-1);
-    const lastEffectiveSitting = new Set(lastRound?.sitting ?? []);
-    if (lastRound) {
-      for (const court of lastRound.courts) {
-        if (court.team1.length + court.team2.length < 4) {
-          for (const id of [...court.team1, ...court.team2]) lastEffectiveSitting.add(id);
-        }
-      }
-    }
-    const players = state.players.map((player) => ({
-      ...player,
-      gamesPlayed: games.get(player.id) ?? 0,
-      eligibleRounds: state.rounds.length,
-      satPreviousRound: lastEffectiveSitting.has(player.id),
-      timesPlayedSingles: timesPlayedSingles.get(player.id) ?? 0,
-      timesPlayed2v1: timesPlayed2v1.get(player.id) ?? 0,
-    }));
-    const seed = Math.floor(Math.random() * 0xffff_ffff);
-    const result = generateRound({
-      players,
-      courts: state.courtPlayerCounts.length,
-      courtPlayerCounts: state.courtPlayerCounts,
-      pairHistory: [],
-      seed,
-    });
-    if (!result.ok) {
-      setSaveError(result.error.message);
-      return null;
-    }
-    setSaveError(null);
-    return fromProposal(result.value, roundNumber);
+  const showRound = (proposal: ReturnType<typeof proposeQuickRound>) => {
+    if (!state) return;
+    setSaveError(proposal.ok ? null : proposal.error);
+    if (proposal.ok) setAndPersist({ ...state, currentRound: proposal.round });
   };
 
   const propose = () => {
-    if (!state) return;
-    const proposal = generateProposal(state.rounds.length + 1);
-    if (proposal) {
-      setAndPersist({ ...state, currentRound: proposal });
-    }
+    if (state) showRound(proposeQuickRound(state, state.rounds.length + 1, randomSeed()));
   };
 
   const reshuffle = () => {
     if (!state?.currentRound) return;
-    const hasScores = state.currentRound.courts.some((c) => c.team1Score !== null || c.team2Score !== null);
     if (
-      hasScores &&
+      hasQuickScores(state.currentRound) &&
       typeof window !== "undefined" &&
       typeof window.confirm === "function" &&
       !window.confirm(
@@ -245,40 +192,17 @@ export function TemporaryGroupClient({
     ) {
       return;
     }
-    const currentKey = candidateKey(state.currentRound);
-    let proposal = generateProposal(state.currentRound.roundNumber);
-    if (proposal && candidateKey(proposal) === currentKey) {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const retry = generateProposal(state.currentRound.roundNumber);
-        if (retry && candidateKey(retry) !== currentKey) {
-          proposal = retry;
-          break;
-        }
-      }
-    }
-    if (proposal && candidateKey(proposal) === currentKey) {
-      setSaveError("No alternative lineup was found. The current lineup remains the fairest available matchup.");
-      return;
-    }
-    if (proposal) {
-      setAndPersist({ ...state, currentRound: proposal });
-    }
+    showRound(reshuffleQuickRound(state, randomSeed));
   };
 
   const setScore = (courtIndex: number, team: 1 | 2, rawScore: string) => {
-    if (!state?.currentRound) return;
-    const score = rawScore === "" ? null : Number(rawScore);
-    const courts = state.currentRound.courts.map((court, index) => index !== courtIndex ? court : {
-      ...court,
-      [team === 1 ? "team1Score" : "team2Score"]: Number.isSafeInteger(score) && score! >= 0 ? score : null,
-    });
-    setAndPersist({ ...state, currentRound: { ...state.currentRound, courts } });
+    if (state?.currentRound) setAndPersist(withQuickScore(state, courtIndex, team, rawScore));
   };
 
   const handleAddPlayer = (event: React.FormEvent) => {
     event.preventDefault();
     if (!state) return;
-    const result = addPlayerToTemporaryState(state, newPlayerName);
+    const result = addPlayerToTemporaryState(state, newPlayerName, crypto.randomUUID());
     if (!result.ok) {
       setAddPlayerError(result.error);
       return;
@@ -289,8 +213,7 @@ export function TemporaryGroupClient({
   };
 
   const commitRound = () => {
-    if (!state?.currentRound || !isRoundScored(state.currentRound)) return;
-    setAndPersist({ ...state, rounds: [...state.rounds, state.currentRound], currentRound: null });
+    if (state) setAndPersist(commitQuickRound(state));
   };
 
   const saveToAccount = async () => {
@@ -428,7 +351,7 @@ export function TemporaryGroupClient({
                         onClick={() => {
                           const updated = { ...playerMappings };
                           for (const match of unincorporatedNameMatches) {
-                            updated[match.tempPlayer.id] = match.existingPlayer.id;
+                            updated[match.quickPlayer.id] = match.rosterPlayer.id;
                           }
                           setPlayerMappings(updated);
                         }}
@@ -441,9 +364,9 @@ export function TemporaryGroupClient({
                       These session players match existing roster names:
                     </p>
                     <ul className="list-disc list-inside space-y-0.5 text-red-950 font-bold">
-                      {unincorporatedNameMatches.map(({ tempPlayer, existingPlayer }) => (
-                        <li key={tempPlayer.id}>
-                          <span className="font-black text-black">&quot;{tempPlayer.name}&quot;</span> matches roster member <span className="font-black text-black">&quot;{existingPlayer.name}&quot;</span>
+                      {unincorporatedNameMatches.map(({ quickPlayer, rosterPlayer }) => (
+                        <li key={quickPlayer.id}>
+                          <span className="font-black text-black">&quot;{quickPlayer.name}&quot;</span> matches roster member <span className="font-black text-black">&quot;{rosterPlayer.name}&quot;</span>
                         </li>
                       ))}
                     </ul>
@@ -593,7 +516,7 @@ export function TemporaryGroupClient({
               </p>
             )}
             <p className="text-xs font-bold text-neutral-600 pt-1 border-t border-dashed border-neutral-300">
-              {state.courtPlayerCounts.length} court{state.courtPlayerCounts.length === 1 ? "" : "s"} · {playingCapacity} playing · {state.players.length - playingCapacity} sitting out
+              {quickCourtSummary(state)}
             </p>
           </section>
 
@@ -628,13 +551,13 @@ export function TemporaryGroupClient({
                       <div className="flex items-center justify-between border-b-2 border-neutral-100 pb-2">
                         <span className="font-display text-xl font-black uppercase">Court {court.courtNumber}</span>
                         <span className="text-xs font-bold px-2 py-0.5 rounded-md border border-black bg-roster-card">
-                          {court.team1.length + court.team2.length === 3 ? "2v1 · Unrated" : court.team1.length === 1 ? "Singles · Unrated" : "Doubles"}
+                          {quickCourtFormat(court)}
                         </span>
                       </div>
 
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-3 p-2.5 bg-neutral-50 rounded-xl border-2 border-black">
-                          <span className="text-sm font-black truncate">{court.team1.map((id) => playerName(state.players, id)).join(" & ")}</span>
+                          <span className="text-sm font-black truncate">{court.team1.map((id) => quickPlayerName(state.players, id)).join(" & ")}</span>
                           <input
                             aria-label={`Court ${court.courtNumber} team 1 score`}
                             type="number"
@@ -654,7 +577,7 @@ export function TemporaryGroupClient({
                         </div>
 
                         <div className="flex items-center justify-between gap-3 p-2.5 bg-neutral-50 rounded-xl border-2 border-black">
-                          <span className="text-sm font-black truncate">{court.team2.map((id) => playerName(state.players, id)).join(" & ")}</span>
+                          <span className="text-sm font-black truncate">{court.team2.map((id) => quickPlayerName(state.players, id)).join(" & ")}</span>
                           <input
                             aria-label={`Court ${court.courtNumber} team 2 score`}
                             type="number"
@@ -674,10 +597,10 @@ export function TemporaryGroupClient({
                 </div>
 
                 <div className="rounded-xl border-2 border-black bg-surface p-3 text-xs font-bold">
-                  Sitting: {state.currentRound.sitting.map((id) => playerName(state.players, id)).join(", ") || "Nobody"}
+                  Sitting: {state.currentRound.sitting.map((id) => quickPlayerName(state.players, id)).join(", ") || "Nobody"}
                 </div>
 
-                {!isRoundScored(state.currentRound) && (
+                {!isQuickRoundScored(state.currentRound) && (
                   <p className="text-xs font-bold text-neutral-900 bg-amber-100 rounded-lg p-2.5 border border-black">
                     Enter a whole, non-tied score for every court to save this round.
                   </p>
@@ -685,7 +608,7 @@ export function TemporaryGroupClient({
 
                 <button
                   type="button"
-                  disabled={!isRoundScored(state.currentRound)}
+                  disabled={!isQuickRoundScored(state.currentRound)}
                   onClick={commitRound}
                   className="w-full rounded-2xl border-2 border-black bg-black hover:bg-neutral-900 text-accent px-4 py-3.5 text-base font-bold shadow-[4px_4px_0px_0px_#000] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 transition-[transform,background-color,box-shadow,border-color,color,opacity] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                 >
@@ -738,10 +661,7 @@ export function TemporaryGroupClient({
               value={playerNames}
               aria-label="Player names · one per line"
               onChange={(event) => {
-                const value = event.target.value;
-                const count = value.split(/[\n,]/).map((name) => name.trim()).filter(Boolean).length;
-                const courts = count < 2 ? 1 : Math.min(32, Math.max(1, Math.floor(count / 4) + (count % 4 >= 2 ? 1 : 0)));
-                updateDraft({ playerNames: value, courtCount: courts, courtSizes: defaultCourtSizes(count, courts) });
+                updateDraft(draftWithNames(event.target.value));
               }}
               placeholder="Alex&#10;Jamie&#10;Morgan&#10;Riley"
               className="w-full rounded-xl border-2 border-black bg-white px-3.5 py-2.5 text-base font-bold normal-case shadow-[2px_2px_0px_0px_#000] focus:outline-none focus:ring-2 focus:ring-accent transition-shadow placeholder:font-normal placeholder:text-neutral-500"
@@ -762,7 +682,7 @@ export function TemporaryGroupClient({
                 const count = Number(val);
                 updateDraft({ courtCount: count, courtSizes: defaultCourtSizes(parsedNames.length, count) });
               }}
-              options={Array.from({ length: Math.max(1, Math.min(32, Math.floor(parsedNames.length / 2))) }, (_, index) => index + 1).map((count) => ({
+              options={Array.from({ length: maxCourtsFor(parsedNames.length) }, (_, index) => index + 1).map((count) => ({
                 value: String(count),
                 label: `${count} ${count === 1 ? "court" : "courts"}`,
               }))}
@@ -782,7 +702,7 @@ export function TemporaryGroupClient({
                   onChange={(val) =>
                     updateDraft({
                       courtSizes: courtSizes.map((value, item) =>
-                        item === index ? (Number(val) as 2 | 3 | 4) : value
+                        item === index ? (Number(val) as CourtSize) : value
                       ),
                     })
                   }
@@ -834,67 +754,7 @@ export function TemporaryGroupClient({
   );
 }
 
-export function addPlayerToTemporaryState(
-  state: TemporaryGroupState,
-  rawName: string,
-  id: string = crypto.randomUUID(),
-): { ok: true; state: TemporaryGroupState } | { ok: false; error: string } {
-  const name = rawName.trim();
-  if (!name) {
-    return { ok: false, error: "Enter a player name." };
-  }
-  if (state.players.length >= 128) {
-    return { ok: false, error: "Maximum of 128 players reached." };
-  }
-  const nextPlayers = [...state.players, { id, name, rating: 1_000 }];
-  const nextCurrentRound = state.currentRound
-    ? {
-        ...state.currentRound,
-        sitting: [...state.currentRound.sitting, id],
-      }
-    : null;
-  return {
-    ok: true,
-    state: {
-      ...state,
-      players: nextPlayers,
-      currentRound: nextCurrentRound,
-    },
-  };
-}
-
-function fromProposal(proposal: GeneratedRound, roundNumber: number): TemporaryRound {
-  return {
-    roundNumber,
-    seed: proposal.seed,
-    courts: proposal.courts.map((court) => ({
-      courtNumber: court.courtNumber,
-      team1: [...court.team1],
-      team2: [...court.team2],
-      team1Score: null,
-      team2Score: null,
-    })),
-    sitting: [...proposal.sitting],
-  };
-}
-
-function isRoundScored(round: TemporaryRound): boolean {
-  return round.courts.every((court) => court.team1Score !== null && court.team2Score !== null && court.team1Score !== court.team2Score);
-}
-
-function playerName(players: TemporaryGroupState["players"], playerId: string): string {
-  return players.find((player) => player.id === playerId)?.name ?? "Unknown player";
-}
-
-function defaultCourtSizes(playerCount: number, courtCount: number): (2 | 3 | 4)[] {
-  let remaining = playerCount;
-  return Array.from({ length: courtCount }, (_, index) => {
-    const placesNeededForLaterCourts = (courtCount - index - 1) * 2;
-    const size = Math.min(4, Math.max(2, remaining - placesNeededForLaterCourts)) as 2 | 3 | 4;
-    remaining -= size;
-    return size;
-  });
-}
+const randomSeed = () => Math.floor(Math.random() * 0xffff_ffff);
 
 function RoundSummary({ round, players }: { round: TemporaryRound; players: TemporaryGroupState["players"] }) {
   return (
@@ -910,18 +770,18 @@ function RoundSummary({ round, players }: { round: TemporaryRound; players: Temp
           <li key={court.courtNumber} className="flex items-center justify-between gap-2 text-sm font-bold bg-surface p-2.5 rounded-xl border border-black">
             <span className="text-xs font-bold text-neutral-600 shrink-0">Court {court.courtNumber}</span>
             <div className="flex items-center gap-2 truncate">
-              <span className="truncate">{court.team1.map((id) => playerName(players, id)).join(" & ")}</span>
+              <span className="truncate">{court.team1.map((id) => quickPlayerName(players, id)).join(" & ")}</span>
               <span className="font-display font-black px-2 py-0.5 rounded-md bg-neutral-100 border border-black text-xs">
                 {court.team1Score} – {court.team2Score}
               </span>
-              <span className="truncate">{court.team2.map((id) => playerName(players, id)).join(" & ")}</span>
+              <span className="truncate">{court.team2.map((id) => quickPlayerName(players, id)).join(" & ")}</span>
             </div>
           </li>
         ))}
       </ul>
       {round.sitting.length > 0 && (
         <p className="text-xs font-bold text-neutral-600 pt-1">
-          Sat out: {round.sitting.map((id) => playerName(players, id)).join(", ")}
+          Sat out: {round.sitting.map((id) => quickPlayerName(players, id)).join(", ")}
         </p>
       )}
     </article>

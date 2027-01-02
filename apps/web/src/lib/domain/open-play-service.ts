@@ -3,7 +3,8 @@ import { can, type GroupAccess } from "@/lib/auth/group-access";
 import { conflict, invalid, notAllowed, notFound } from "@/lib/domain/errors";
 import { OpenPlaySession, type GameLineup } from "@/lib/domain/open-play";
 import { openPlayStore, type OpenPlayStore } from "@/lib/domain/open-play-store";
-import type { GroupRepository, PlayRepository, Transactional } from "@/lib/domain/repositories";
+import type { GroupRepository, PlayRepository, RequestReceiptRepository, Transactional } from "@/lib/domain/repositories";
+import { oncePerRequest, type WriteRequest } from "@/lib/domain/request-receipts";
 import { replayRatingsAndSynergies } from "@/lib/domain/synergy-replay";
 import type {
   AttendanceRecord,
@@ -42,7 +43,8 @@ export interface GameInput extends GameLineup {
 export type OpenPlayServiceRepository = Transactional<
   OpenPlayAutoCloseSteps &
     Pick<PlayRepository, "listSessions" | "lockGroupSessionStart" | "saveAttendance"> &
-    Pick<GroupRepository, "createPlayer">
+    Pick<GroupRepository, "createPlayer"> &
+    RequestReceiptRepository
 >;
 
 export class OpenPlayService {
@@ -239,6 +241,7 @@ export class OpenPlayService {
     });
   }
 
+  /** With a `request`, sending the same game again answers with the saved one (#354). */
   async submitGame(
     access: GroupAccess,
     input: GameInput & {
@@ -246,8 +249,9 @@ export class OpenPlayService {
       /** Refuses an identical game saved within this window, checked behind the lock (#318). */
       repeatWindowMs?: number;
     },
+    request?: WriteRequest,
   ): Promise<{ session: SessionRecord; match: SessionGameRecord }> {
-    return this.repository.transaction(async (repository) => {
+    const save = async (repository: OpenPlayServiceRepository) => {
       await repository.lockSynergyState();
       const store = this.store(repository);
       const openPlay = await this.changeableSession(repository, store, access, input.groupId, input.sessionId,
@@ -268,7 +272,23 @@ export class OpenPlayService {
       const match = await store.insertGame(openPlay, decision.value);
       await replayRatingsAndSynergies(input.groupId, repository);
       return { session: openPlay.session, match };
-    });
+    };
+    return this.repository.transaction((repository) =>
+      oncePerRequest(repository, request, "submit_game", {
+        run: () => save(repository),
+        subject: ({ match }) => match.id,
+        // The session may have ended since: that doesn't undo the game already in it.
+        repeat: async (matchId) => {
+          const openPlay = await this.store(repository).load(input.sessionId);
+          if (!openPlay || openPlay.session.groupId !== input.groupId || !(await can(access, "view_session")).allowed) {
+            notFound("Open play session not found.");
+          }
+          const saved = openPlay.game(matchId);
+          if (!saved) conflict("This game was saved, then deleted from the session.");
+          return { session: openPlay.session, match: saved.match };
+        },
+      }),
+    );
   }
 
   async updateGame(
