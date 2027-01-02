@@ -271,6 +271,15 @@ export function PlayIcon({ size = 12, color = colors.ink }: IconProps) {
   );
 }
 
+export function PauseIcon({ size = 12, color = colors.ink, strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round">
+      <Path d="M8 5v14" />
+      <Path d="M16 5v14" />
+    </Svg>
+  );
+}
+
 export function InfoIcon({ size = 14, color = colors.mutedStrong, strokeWidth = 2.2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">

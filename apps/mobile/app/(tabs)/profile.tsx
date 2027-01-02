@@ -30,6 +30,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
 import { hardShadow } from "@/lib/hard-shadow";
+import { RECAP_ROUTE } from "@/lib/recap/routes";
 
 const PROFILE_TABS = ["Overview", "Activity", "Insights", "Matchups"] as const;
 const SETTINGS_TABS = ["Account", "Privacy", "Alerts"] as const;
@@ -321,9 +322,7 @@ export default function ProfileScreen() {
             </View>
             <Pressable
               accessibilityRole="button"
-              onPress={() =>
-                Alert.alert("Season Recap", "Your 2026 Recap is available on Relly web.")
-              }
+              onPress={() => router.push(RECAP_ROUTE)}
             >
               {({ pressed }) => (
                 <View
