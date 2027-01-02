@@ -26,6 +26,8 @@ Each match card shows its state:
 - **In Play:** both sides are known and there's no result yet.
 - **Waiting:** one or both sides are still to be decided by earlier matches. Undecided sides read "TBD".
 
+Once the final is scored, a banner names the champion with a small drawing of their line running through the bracket to the trophy. It plays once per browser session and replays on tap.
+
 ## Team tournaments — `/g/[groupId]/tournaments/new` & `/g/[groupId]/tournaments/[tournamentId]`
 
 When the organizer picks **Team Tournament** in step 1 of `/g/[groupId]/tournaments/new`:

@@ -1,5 +1,6 @@
 import React from "react";
 
+import { useArrivals } from "@/components/moments/use-arrivals";
 import { ShowMoreToggle } from "@/components/ui/show-more-toggle";
 import { UserPlusIcon, XIcon } from "@/components/ui/icons";
 import { formatDupr } from "@/lib/domain/rating-display";
@@ -38,6 +39,7 @@ export function CheckedInPlayersSection({
   onOpenAddSheet,
   onRemovePlayer,
 }: CheckedInPlayersSectionProps) {
+  useArrivals(chipsRef, checkedInCount);
   return (
     <section
       data-testid="checked-in-players-box"
@@ -92,7 +94,7 @@ export function CheckedInPlayersSection({
               return (
                 <div
                   key={p.id}
-                  data-chip
+                  data-chip={p.id}
                   className={`inline-flex items-center gap-1.5 pl-3 pr-3 py-1 rounded-full border-2 border-black text-sm leading-none ${
                     isViewer ? "bg-accent" : "bg-white"
                   }`}

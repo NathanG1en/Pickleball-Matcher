@@ -4,7 +4,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { PickleCelebration, isPickleScore } from "@/components/results/pickle-celebration";
 import { RoundGenerationIndicator } from "@/components/rounds/round-generation-indicator";
 import { Badge } from "@/components/ui/badge";
-import { ChevronDownIcon, CrownIcon, ShuffleIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, ShuffleIcon } from "@/components/ui/icons";
+import { FlipScore } from "@/components/moments/flip-score";
+import { RoundBalls } from "@/components/moments/round-balls";
+import { BenchScene, PaddleTapScene, ServeScene } from "@/components/moments/scenes";
+import { WinnerCrown } from "@/components/moments/winner-crown";
 
 import { ClientTime } from "@/components/ui/client-date-time";
 import type { PlayCountRow } from "@/lib/sessions/play-count";
@@ -124,9 +128,11 @@ export function getViewerRoundState(
 }
 
 function ViewerRoundCard({
+  roundId,
   state,
   showFirstServer = true,
 }: {
+  roundId: string;
   state: NonNullable<ViewerRoundState>;
   showFirstServer?: boolean;
 }) {
@@ -135,12 +141,15 @@ function ViewerRoundCard({
       <section
         data-testid="viewer-round-card"
         aria-live="polite"
-        className="rounded-2xl border-[3px] border-black bg-white p-4"
+        className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border-[3px] border-black bg-white p-4"
       >
-        <h2 className="font-display text-3xl font-black uppercase leading-none text-black">You&apos;re sitting out</h2>
-        <p className="mt-2 text-sm font-bold text-neutral-800">
-          Take a breather. You&apos;ll have priority when the next round is made.
-        </p>
+        <div className="min-w-40 flex-1">
+          <h2 className="font-display text-3xl font-black uppercase leading-none text-black">You&apos;re sitting out</h2>
+          <p className="mt-2 text-sm font-bold text-neutral-800">
+            Take a breather. You&apos;ll have priority when the next round is made.
+          </p>
+        </div>
+        <BenchScene onceKey={`bench:${roundId}`} />
       </section>
     );
   }
@@ -161,7 +170,8 @@ function ViewerRoundCard({
       <h2 className="font-display text-3xl font-black uppercase leading-none text-black">
         You&apos;re on Court {match.courtNumber}
       </h2>
-      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+      <dl className="grid min-w-36 flex-1 grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="font-bold text-black/70">With</dt>
         <dd className="font-black text-black">{partners.length > 0 ? partners.join(" & ") : "Singles"}</dd>
         <dt className="font-bold text-black/70">Vs</dt>
@@ -175,6 +185,9 @@ function ViewerRoundCard({
           </>
         )}
       </dl>
+      {firstServingTeam && <ServeScene viewerServes={firstServingTeam === team} onceKey={`serve:${match.id}`} />}
+      {isFinal && <PaddleTapScene onceKey={`tap:${match.id}`} />}
+      </div>
       {match.status === "cancelled" ? (
         <p className="mt-3 text-sm font-bold text-black">This game was cancelled by the organizer.</p>
       ) : isFinal ? (
@@ -218,6 +231,7 @@ export function getMatchWinnerState(scores: { team1: string; team2: string }): {
 }
 
 export function ResultsEntryView({
+  roundId,
   roundNumber,
   pickledMatchId = null,
   matches,
@@ -316,7 +330,8 @@ export function ResultsEntryView({
     ? `Courts ${needingCourts.join(", ")} need scores`
     : `All courts ready for Round ${roundNumber + 1}!`;
 
-  const doneCount = matches.filter((m) => m.status === "cancelled" || m.status === "completed" || isValidScorePair(getScores(m))).length;
+  const courtsDone = matches.map((m) => m.status === "cancelled" || m.status === "completed" || isValidScorePair(getScores(m)));
+  const doneCount = courtsDone.filter(Boolean).length;
   const hasUtilityStrip = Boolean(
     (sittingNames && sittingNames.length > 0) ||
     (playCountRows && playCountRows.length > 0) ||
@@ -369,6 +384,7 @@ export function ResultsEntryView({
       {!canManage && viewerState && (
         <ViewerRoundCard
           key={`${roundNumber}-${viewerState.kind}`}
+          roundId={roundId}
           state={viewerState}
           showFirstServer={showFirstServer}
         />
@@ -590,14 +606,11 @@ export function ResultsEntryView({
                       placeholder="–"
                       className="min-w-12 w-12 min-h-9 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black text-center focus:outline-none focus:ring-2 focus:ring-inset focus:ring-black/20 disabled:opacity-40"
                     />
-                  ) : scoreVal !== "" ? (
-                    <span className="min-w-12 px-2 min-h-9 py-1 bg-white border-[1.5px] border-black text-black rounded-lg text-base font-display font-black inline-flex items-center justify-center">
-                      {scoreVal}
-                    </span>
                   ) : (
-                    <span className="text-xs font-bold text-neutral-600 italic px-1">
-                      In Play
-                    </span>
+                    <FlipScore
+                      value={scoreVal}
+                      empty={<span className="text-xs font-bold text-neutral-600 italic px-1">In Play</span>}
+                    />
                   )}
                   {canManage && !isCancelled && (
                     <button
@@ -612,7 +625,7 @@ export function ResultsEntryView({
                           : "bg-warning hover:bg-yellow-400 text-black"
                       }`}
                     >
-                      <CrownIcon className={`h-3.5 w-3.5 shrink-0 ${isWinner ? "fill-current" : ""}`} />
+                      <WinnerCrown isWinner={isWinner} />
                       <span>{isWinner ? "Won" : "Win"}</span>
                     </button>
                   )}
@@ -725,6 +738,7 @@ export function ResultsEntryView({
                 <span className="rounded-md bg-neutral-200 px-1.5 py-0.5 text-[11px] font-bold text-black">
                   {doneCount} of {matches.length} done
                 </span>
+                <RoundBalls done={courtsDone} />
               </div>
               {saveAndStartBlockedReason ? (
                 <p
