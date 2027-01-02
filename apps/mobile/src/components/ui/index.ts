@@ -21,3 +21,9 @@ export {
   type SegmentedTabsProps,
 } from "./segmented-tabs";
 export { TextField, type TextFieldProps } from "./text-field";
+export { BottomActionBar } from "./bottom-action-bar";
+export { ConfirmDialog, Dialog, DialogCloseButton, DialogFrame } from "./dialog";
+export { Popover, usePopover } from "./popover";
+export { PressBox, type PressBoxProps } from "./press-box";
+export { SelectMenu, type SelectOption } from "./select-menu";
+export { CheckboxRow, ToggleRow } from "./toggle-switch";
