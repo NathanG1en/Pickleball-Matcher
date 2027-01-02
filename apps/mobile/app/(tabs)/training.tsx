@@ -218,7 +218,7 @@ export default function TrainingTabScreen() {
             </View>
 
             <View style={styles.dashedEmpty}>
-              <RellyMascot pose="peek" size={84} />
+              <RellyMascot pose="confused" size={84} />
               <RellyText variant="extrabold" style={styles.emptyTitle}>
                 No drills in this week yet
               </RellyText>
