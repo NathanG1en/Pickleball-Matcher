@@ -35,7 +35,7 @@ function RootNavigator() {
     if (isLoading) return;
     const inAuthGroup = segments[0] === "(auth)";
     if (!account && !inAuthGroup) {
-      router.replace("/(auth)/login");
+      router.replace("/(auth)/welcome");
     } else if (account && inAuthGroup) {
       router.replace("/(tabs)");
     }

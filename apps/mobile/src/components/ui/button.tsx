@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import * as Haptics from "expo-haptics";
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
+  View,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -20,6 +22,8 @@ export interface ButtonProps extends Omit<PressableProps, "style" | "children"> 
   readonly size?: ButtonSize;
   readonly loading?: boolean;
   readonly haptic?: boolean;
+  readonly leftIcon?: ReactNode;
+  readonly rightIcon?: ReactNode;
   readonly style?: StyleProp<ViewStyle>;
 }
 
@@ -46,13 +50,16 @@ export function Button({
   loading = false,
   disabled = false,
   haptic = true,
+  leftIcon,
+  rightIcon,
   onPress,
   style,
   ...rest
 }: ButtonProps) {
   const isDisabled = disabled || loading;
   const isGhost = variant === "ghost";
-  const minHeight = touchTargets[size];
+  const minHeight = size === "lg" ? 54 : touchTargets[size];
+  const borderRadius = size === "lg" ? 16 : radii.control;
 
   return (
     <Pressable
@@ -65,45 +72,56 @@ export function Button({
         }
         onPress?.(event);
       }}
-      style={({ pressed }) => [
-        styles.base,
-        {
-          minHeight,
-          backgroundColor: isDisabled ? colors.disabledBg : VARIANT_BG[variant],
-          borderWidth: isGhost ? 0 : borders.default,
-          borderColor: isDisabled ? colors.disabledBorder : colors.ink,
-          boxShadow:
-            isDisabled || isGhost
-              ? undefined
-              : pressed
-                ? "1px 1px 0px #000000"
-                : size === "sm"
-                  ? "2px 2px 0px #000000"
-                  : "3px 3px 0px #000000",
-          transform:
-            !isDisabled && !isGhost && pressed
-              ? [{ translateX: 1.5 }, { translateY: 1.5 }]
-              : [{ translateX: 0 }, { translateY: 0 }],
-        },
-        style,
-      ]}
       {...rest}
     >
-      {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={isDisabled ? colors.disabledText : VARIANT_TEXT[variant]}
-        />
-      ) : (
-        <Text
+      {({ pressed }) => (
+        <View
           style={[
-            styles.label,
-            size === "sm" && styles.labelSm,
-            { color: isDisabled ? colors.disabledText : VARIANT_TEXT[variant] },
+            styles.base,
+            {
+              minHeight,
+              borderRadius,
+              backgroundColor: isDisabled ? colors.disabledBg : VARIANT_BG[variant],
+              borderWidth: isGhost ? 0 : borders.default,
+              borderColor: isDisabled ? colors.disabledBorder : colors.ink,
+              boxShadow:
+                isDisabled || isGhost
+                  ? undefined
+                  : pressed
+                    ? "1px 1px 0px #000000"
+                    : size === "sm"
+                      ? "2px 2px 0px #000000"
+                      : "3px 3px 0px #000000",
+              transform:
+                !isDisabled && !isGhost && pressed
+                  ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                  : [{ translateX: 0 }, { translateY: 0 }],
+            },
+            style,
           ]}
         >
-          {label}
-        </Text>
+          {loading ? (
+            <ActivityIndicator
+              size="small"
+              color={isDisabled ? colors.disabledText : VARIANT_TEXT[variant]}
+            />
+          ) : (
+            <View style={styles.contentRow}>
+              {leftIcon}
+              <Text
+                style={[
+                  styles.label,
+                  size === "sm" && styles.labelSm,
+                  size === "lg" && styles.labelLg,
+                  { color: isDisabled ? colors.disabledText : VARIANT_TEXT[variant] },
+                ]}
+              >
+                {label}
+              </Text>
+              {rightIcon}
+            </View>
+          )}
+        </View>
       )}
     </Pressable>
   );
@@ -112,10 +130,16 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     borderRadius: radii.control,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
+  },
+  contentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
   },
   label: {
     fontFamily: "PlusJakartaSans_700Bold",
@@ -124,5 +148,10 @@ const styles = StyleSheet.create({
   },
   labelSm: {
     fontSize: 14,
+  },
+  labelLg: {
+    fontFamily: "PlusJakartaSans_800ExtraBold",
+    fontSize: 17,
+    letterSpacing: -0.2,
   },
 });
