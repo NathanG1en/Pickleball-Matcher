@@ -4,6 +4,7 @@ import type {
   PlayerSkillLevel,
   RoundProposal,
 } from "@relly/core";
+import type { PlayerRecapData } from "@relly/core/recap/pages";
 
 export interface ApiSuccessEnvelope<T> {
   readonly ok: true;
@@ -64,6 +65,46 @@ export type OAuthExchangeResponse =
       readonly email: string | null;
       readonly suggestedName: string | null;
     };
+
+export interface HomeGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly liveSession: {
+    readonly id: string;
+    readonly roundNumber: number;
+    readonly type: "regular" | "open_play";
+  } | null;
+}
+
+/** An open poll the viewer can vote in. */
+export interface HomeCourtPoll {
+  readonly pollId: string;
+  readonly groupId: string;
+  readonly groupName: string;
+  readonly pollType: "vote" | "open_signup";
+  readonly title: string | null;
+  readonly viewerVoted: boolean;
+  readonly slotCount: number;
+  readonly playAtIso: string;
+  readonly votingDeadlineIso: string;
+}
+
+export interface HomeResponse {
+  /** Groups with a live session first, then by name. */
+  readonly groups: readonly HomeGroup[];
+  readonly courtPolls: readonly HomeCourtPoll[];
+  readonly heroPrompt: {
+    readonly prefix: string | null;
+    readonly text: string;
+    readonly pose: "wave" | "hyped";
+  };
+  /** `seen` hides the invitation; `opened` also takes the mascot off the recap card. */
+  readonly recap: {
+    readonly year: number;
+    readonly seen: boolean;
+    readonly opened: boolean;
+  } | null;
+}
 
 export interface ProfileSessionHistoryItem {
   readonly sessionId: string;
@@ -497,6 +538,16 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         avatarIcon?: string | null;
         isPublic?: boolean;
       }) => request<{ account: ApiSelfAccount }>("PATCH", "/api/v1/profile", input),
+    },
+
+    home: {
+      get: () => request<HomeResponse>("GET", "/api/v1/home"),
+    },
+
+    recap: {
+      get: () => request<{ recap: PlayerRecapData }>("GET", "/api/v1/recap"),
+      markStatus: (status: "seen" | "opened") =>
+        request<{ year: number; status: "seen" | "opened" }>("POST", "/api/v1/recap", { status }),
     },
 
     groups: {
