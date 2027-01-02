@@ -43,3 +43,11 @@ Court polls support two modes:
 - Platform-specific one-line instructions adapt automatically: iPhone/iPad outside Home Screen mode shows Safari Share → Add to Home Screen guidance, Android shows Chrome / `⋮ → Add to Home screen` guidance (or Chrome permission steps if blocked), and unsupported in-app browsers prompt Android users to open in Chrome.
 - Push delivery runs server-side using VAPID keys and the PWA service worker (`/sw.js`), formatting play times in the host's local timezone. Untitled polls default to the group name for both the poll title and notification heading, and publish alerts rotate through a set of pickleball-themed messages filled with the sender's name, play day (`today`, `tomorrow`, `in X days` within a week, or short date like `Dec 20` further out), and play time. Tapping a notification opens `/g/[groupId]/polls/[pollId]` even when the app is closed.
 - Publish and confirmation actions commit database state before delivering push alerts and reuse a single durable notification event per action to avoid duplicate alerts on retries. Expired push subscriptions (`404`/`410`) are automatically pruned without blocking other recipients.
+
+### In the mobile app
+
+- The iOS and Android app gets the same alerts, with the same settings, whichever app they were saved in. Setup and design are in [mobile-push-alerts.md](../mobile-push-alerts.md).
+- Alerts are off until the player turns them on for that phone, in **Profile → `···` → Settings → Alerts**, a group's bell, or a poll's **`···` → Poll Notifications**. Only then does the phone ask for permission.
+- If notifications are blocked, the app says to turn them on in the phone's Settings, and **Open Settings** (or the switch) goes there.
+- Logging out stops alerts on that phone. They return when the same player signs in again. A different player on the phone starts with alerts off.
+- Tapping an alert opens its poll, also when the app was closed. A signed-out player signs in first.
