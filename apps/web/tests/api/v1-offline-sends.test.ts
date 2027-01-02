@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createRellyApiClient, type RellyApiClient, type SessionSnapshotResponse } from "@relly/api-client";
@@ -73,12 +75,12 @@ describe("/api/v1 writes sent again", () => {
   let playerIds: string[];
 
   async function join(username: string) {
-    const { token, account } = await clientFor(null).auth.signup({ username, name: username, gender: "female", password: "test-password-1" });
+    const { token, account } = await clientFor(null).auth.signup({ username, name: username, gender: "female", password: randomUUID() });
     return { client: clientFor(token), accountId: account.id };
   }
 
   beforeEach(async () => {
-    process.env.ORGANIZER_SESSION_SECRET = "test-session-secret-that-is-at-least-32-bytes";
+    process.env.ORGANIZER_SESSION_SECRET = randomUUID();
     repository = new InMemoryRepositories();
     setTestDependencies({
       repository,
