@@ -92,6 +92,45 @@ function AlertsOffNotice({ device }: { readonly device: DeviceAlerts }) {
   );
 }
 
+/** A group's or poll's switches, with a way back to the settings they follow when they have none. */
+function ScopedAlertsSheet({
+  visible,
+  onClose,
+  title,
+  source,
+  resetLabel,
+  device,
+  alerts,
+}: {
+  readonly visible: boolean;
+  readonly onClose: () => void;
+  readonly title: string;
+  readonly source: string;
+  readonly resetLabel: string;
+  readonly device: DeviceAlerts;
+  readonly alerts: AlertPreferences;
+}) {
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={title}
+      subtitle={device.enabled ? `On for this device · ${source}` : undefined}
+      headerRight={
+        device.enabled && alerts.hasOverride ? (
+          <Pressable accessibilityRole="button" disabled={alerts.busy} hitSlop={10} onPress={alerts.reset}>
+            <RellyText variant="extrabold" style={styles.reset}>
+              {resetLabel}
+            </RellyText>
+          </Pressable>
+        ) : undefined
+      }
+    >
+      {device.enabled ? <AlertSwitches alerts={alerts} /> : <AlertsOffNotice device={device} />}
+    </BottomSheet>
+  );
+}
+
 /** One poll's alerts, opened from its `···` menu (`PollNotificationPreferencesCard` in the PWA). */
 export function PollAlertsSheet({
   visible,
@@ -120,23 +159,42 @@ export function PollAlertsSheet({
       : "Using default alerts";
 
   return (
-    <BottomSheet
+    <ScopedAlertsSheet
       visible={visible}
       onClose={onClose}
       title="THIS POLL'S ALERTS"
-      subtitle={device.enabled ? `On for this device · ${source}` : undefined}
-      headerRight={
-        device.enabled && alerts.hasOverride ? (
-          <Pressable accessibilityRole="button" disabled={alerts.busy} hitSlop={10} onPress={alerts.reset}>
-            <RellyText variant="extrabold" style={styles.reset}>
-              Reset
-            </RellyText>
-          </Pressable>
-        ) : undefined
-      }
-    >
-      {device.enabled ? <AlertSwitches alerts={alerts} /> : <AlertsOffNotice device={device} />}
-    </BottomSheet>
+      source={source}
+      resetLabel="Reset"
+      device={device}
+      alerts={alerts}
+    />
+  );
+}
+
+/** One group's alerts, opened from the bell on its Polls tab. */
+export function GroupAlertsSheet({
+  visible,
+  onClose,
+  groupId,
+  groupName,
+}: {
+  readonly visible: boolean;
+  readonly onClose: () => void;
+  readonly groupId: string;
+  readonly groupName: string;
+}) {
+  const device = useDeviceAlerts();
+  const alerts = useAlertPreferences({ groupId });
+  return (
+    <ScopedAlertsSheet
+      visible={visible}
+      onClose={onClose}
+      title={`${groupName.toUpperCase()} ALERTS`}
+      source={alerts.hasOverride ? `Custom for ${groupName}` : "Using default alerts"}
+      resetLabel="Use default"
+      device={device}
+      alerts={alerts}
+    />
   );
 }
 

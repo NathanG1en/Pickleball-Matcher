@@ -16,8 +16,9 @@ Compared in a browser build (`390×844`, 2× scale) against the running PWA on p
 | Session Settings — Partners | [live-settings-partners.png](images/live-settings-partners.png) | Stay Together editor with active pair + Remove, and Partner Requests list with pending count, Refresh, Approve, and Decline match (mobile renders Approve with the lime accent fill). |
 | Session Settings — Prefs | [live-settings-prefs.png](images/live-settings-prefs.png) | Matchup Confirmation, First Server Indicator, and Manual Edit Prompts toggles match and persist via `/api/v1/profile/ui-preferences`. |
 | Live Session — Add Pickup Game | [live-pickup-dialog.png](images/live-pickup-dialog.png) | Doubles/Singles switcher, Team 1 & Team 2 player dropdowns and score inputs, rated checkbox, and Cancel / Submit Game actions match. |
-| Live Session — Player View | [live-player-view.png](images/live-player-view.png) | Non-organizer view shows `Live Games` pill, lime `You're on Court 2` card, Stats-only utility strip, and boxed read-only scores (`11`, `7`, `In Play`). Animated `ServeScene` illustration is omitted on mobile. |
-| Live Session — Waiting for Round | [live-waiting-player.png](images/live-waiting-player.png) | Non-organizer waiting card (`Waiting for Next Round`) and `MyAttendanceSection` (`I'm leaving after this round`) match. Animated `RallyScene` illustration is omitted on mobile. |
+| Live Session — Player View | [live-player-view.png](images/live-player-view.png) | Non-organizer view shows `Live Games` pill, lime `You're on Court 2` card, Stats-only utility strip, and boxed read-only scores (`11`, `7`, `In Play`). The serve drawing matches, plays once per game and replays on tap. |
+| Live Session — Sitting Out | [live-player-sitting.png](images/live-player-sitting.png) | White `You're sitting out` card with the bench drawing matches. |
+| Live Session — Waiting for Round | [live-waiting-player.png](images/live-waiting-player.png) | Non-organizer waiting card (`Waiting for Next Round`) and `MyAttendanceSection` (`I'm leaving after this round`) match. The dink rally drawing matches. |
 
 ## Notes
 

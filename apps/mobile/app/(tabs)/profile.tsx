@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import { AVATAR_COLORS, getSkillTier, type PlayerGender } from "@relly/core";
-import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { borders, colors, radii, spacing, tones } from "@relly/design-tokens";
 import {
   ChemistrySpotlightCard,
   ProfileMatchupsTab,
@@ -16,6 +16,7 @@ import {
 import { AlertSettings } from "@/components/notifications/alert-preferences";
 import { RecoveryEmailCard } from "@/components/profile/recovery-email-card";
 import { SettingsEmailSection } from "@/components/profile/settings-email-section";
+import { SettingsPasswordSection } from "@/components/profile/settings-password-section";
 import {
   BottomSheet,
   Button,
@@ -602,6 +603,7 @@ export default function ProfileScreen() {
               Signed in as @{account.username}
             </RellyText>
             <SettingsEmailSection account={account} />
+            <SettingsPasswordSection hasPassword={account.hasPassword} />
             <Button
               label="Edit Display Name & Gender"
               variant="secondary"
@@ -695,7 +697,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: radii.pill,
     borderWidth: 1.5,
-    borderColor: "#D4D4D4",
+    borderColor: tones.neutral300,
     backgroundColor: colors.white,
   },
   tabPillActive: { backgroundColor: colors.ink, borderColor: colors.ink },

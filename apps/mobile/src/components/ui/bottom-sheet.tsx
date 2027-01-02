@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { borders, colors, radii, spacing, tones } from "@relly/design-tokens";
 import { RellyText } from "@/components/ui/relly-text";
 import { hardShadow } from "@/lib/hard-shadow";
 
@@ -65,7 +65,7 @@ export function BottomSheet({
 
             <View style={styles.header}>
               <View style={styles.headerCopy}>
-                <RellyText variant="display" style={styles.title} numberOfLines={1}>
+                <RellyText variant="display" style={styles.title} numberOfLines={2}>
                   {title}
                 </RellyText>
                 {subtitle ? (
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#D4D4D4",
+    backgroundColor: tones.neutral300,
   },
   header: {
     flexDirection: "row",

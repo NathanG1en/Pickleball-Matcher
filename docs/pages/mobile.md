@@ -6,6 +6,8 @@ Mobile text uses Plus Jakarta Sans for body text and the wordmark, Barlow Conden
 
 Poll alerts are turned on per phone in Profile settings, a group's bell, or a poll's menu. See [polls.md](polls.md#in-the-mobile-app).
 
+**Settings › Account** changes the recovery email and the password. An account made with Google or Apple can set its first password there. Changing the password signs out every other device.
+
 Account recovery, email verification and social sign-in are described in [auth.md](auth.md#mobile-app).
 
 ## Google sign-in
