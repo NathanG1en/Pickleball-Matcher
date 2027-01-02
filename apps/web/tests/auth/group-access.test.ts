@@ -239,6 +239,18 @@ describe("group access policy, spelled out (#226)", () => {
     expect(await allowed(repo, null, null, "view_session")).toBe(false);
   });
 
+  it("opens a public group's tournaments to anyone, and a private group's only to its people", async () => {
+    const group = (await repo.getGroup(GROUP))!;
+    const roster = await repo.listPlayers(GROUP, { includeInactive: true });
+    for (const isPublic of [true, false]) {
+      for (const [label, accountId, guestId] of ACTORS) {
+        const subject = new GroupAccess(repo, GROUP, actorOf(accountId, guestId), { group: { ...group, isPublic }, roster });
+        const expected = isPublic || (await legacy.viewSession(repo, accountId, guestId));
+        expect((await can(subject, "view_tournament")).allowed, `${label}, ${isPublic ? "public" : "private"}`).toBe(expected);
+      }
+    }
+  });
+
   it("names the closed window as the reason a member cannot revise", async () => {
     const windowed = repository({ groupExists: true, hostOnRoster: true, permissions: PERMISSION_SETS[2] });
     const old = new Date(NOW.getTime() - 48 * HOUR);

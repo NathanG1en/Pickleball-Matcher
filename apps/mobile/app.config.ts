@@ -19,6 +19,10 @@ const config: ExpoConfig = {
   },
   android: {
     package: "com.relly.pickleball",
+    // Firebase settings for push alerts: an EAS file variable (docs/mobile-push-alerts.md).
+    ...(process.env.GOOGLE_SERVICES_JSON
+      ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON }
+      : {}),
     adaptiveIcon: {
       backgroundColor: "#ccff00",
     },
@@ -39,12 +43,15 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     "expo-apple-authentication",
+    "expo-notifications",
   ],
   experiments: {
     typedRoutes: true,
   },
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
+    // The Expo project that sends push alerts (docs/mobile-push-alerts.md).
+    eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID },
   },
 };
 

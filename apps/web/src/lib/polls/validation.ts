@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isPushServiceEndpoint } from "./push-endpoint";
+import { isExpoPushToken, isPushServiceEndpoint } from "./push-endpoint";
 
 const SAFE_MAP_PROTOCOLS = new Set(["http:", "https:"]);
 
@@ -254,6 +254,17 @@ export const pushSubscriptionInputSchema = z.object({
 export const deletePushSubscriptionInputSchema = z.object({
   endpoint: z.string().url("Push subscription endpoint must be a valid URL.").max(2048).optional(),
 });
+
+const expoPushTokenSchema = z.string().trim().refine(isExpoPushToken, "That isn't a push token from the app.");
+
+/** One install of the mobile app (#354). */
+export const expoPushTokenInputSchema = z.object({
+  token: expoPushTokenSchema,
+  deviceId: z.string().trim().regex(/^[\w-]{16,64}$/, "Invalid device ID."),
+  deviceLabel: z.string().trim().max(120).optional().nullable(),
+});
+
+export const deleteExpoPushTokenInputSchema = z.object({ token: expoPushTokenSchema });
 
 export const pollNotificationPreferencesSchema = z.object({
   notifyNewCourtProposals: z.boolean(),

@@ -25,6 +25,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { colors } from "@relly/design-tokens";
+import { useAlertRegistration } from "@/hooks/use-alert-registration";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 
 function RootNavigator() {
@@ -42,6 +43,8 @@ function RootNavigator() {
     }
   }, [account, isLoading, segments, router]);
 
+  useAlertRegistration();
+
   if (isLoading) {
     return (
       <View style={styles.splash}>
@@ -58,6 +61,8 @@ function RootNavigator() {
       <Stack.Screen name="g/[groupId]/join" />
       <Stack.Screen name="g/[groupId]/sessions/new" />
       <Stack.Screen name="g/[groupId]/sessions/[sessionId]" />
+      <Stack.Screen name="g/[groupId]/tournaments/new" />
+      <Stack.Screen name="g/[groupId]/tournaments/[tournamentId]" />
       <Stack.Screen name="g/[groupId]/polls/new" />
       <Stack.Screen name="g/[groupId]/polls/[pollId]" />
       <Stack.Screen name="players/discover" />

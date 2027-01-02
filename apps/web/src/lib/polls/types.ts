@@ -100,10 +100,16 @@ export interface CourtPollVoter {
   readonly avatarIcon: string | null;
 }
 
+/** "web" is a browser subscription; "expo" is the mobile app (#354). */
+export type PushSubscriptionTransport = "web" | "expo";
+
 export interface PushSubscriptionRecord {
   readonly id: string;
   readonly accountId: string;
+  readonly transport: PushSubscriptionTransport;
+  /** The push service address, or the Expo push token for the mobile app. */
   readonly endpoint: string;
+  /** Browser keys. Empty for the mobile app. */
   readonly p256dh: string;
   readonly auth: string;
   readonly userAgent: string | null;

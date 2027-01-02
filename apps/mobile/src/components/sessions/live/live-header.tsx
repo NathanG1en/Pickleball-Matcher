@@ -15,8 +15,8 @@ import {
   Popover,
   PressBox,
   RellyText,
-  usePopover,
 } from "@/components/ui";
+import { usePopover } from "@/components/ui/popover";
 import { useAuth } from "@/lib/auth-context";
 import type { LiveSnapshot } from "@/lib/live-session";
 import {
