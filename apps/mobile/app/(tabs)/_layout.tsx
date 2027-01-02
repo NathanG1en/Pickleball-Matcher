@@ -106,7 +106,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="players" options={{ title: "Players" }} />
       <Tabs.Screen name="training" options={{ title: "Training" }} />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />
-      <Tabs.Screen name="quick-session" options={{ href: null }} />
       <Tabs.Screen name="recap" options={{ href: null }} />
     </Tabs>
   );

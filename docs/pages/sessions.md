@@ -100,6 +100,16 @@ Each court is a card (`court-match-N`) with both teams and a score input for eac
   - **Flattened Rounds:** Unboxed **Rounds** section (with accent bar and completed-games/rounds subtitle, excluding all-cancelled rounds from the round count) directly on the dot-grid canvas with dark `Round N` pill anchors and horizontal divider lines, an **All (N) | My Games** segmented filter toggle (for signed-in players; **My Games** excludes cancelled matches), initial 3-round collapse with a **Show All N Rounds** button, compact white match cards (court label left, compact time + duration and `✎` edit icon right, bold winning team with `#C6F832` score box, and the signed-in viewer's name highlighted in lime `#C6F832`), muted horizontal strips for cancelled matches (`Court 2 · Pickup — Cancelled`), and a `confused` Relly empty-state card when no rounds were played or the viewer played zero rounds.
   - **Navigation:** Persistent mobile bottom navigation remains visible on session pages with **Groups** highlighted as active, and the page main container reserves `pb-24 md:pb-8` bottom padding to prevent content clipping. On mobile, scrolling past the session header (and across all 3 steps of `/sessions/new`, including Stay Together Pairings, whose **Start Session** bar stays anchored to the bottom above the mobile nav) reveals a slim contextual top bar with a compact Back button on the left (returning to the previous step, group, or profile), the active round / session title (tap to scroll to top), and contextual controls on the right: for organizers on regular sessions, compact **Settings** (when active) and **`···`** options menu buttons; on Open Play sessions, a yellow **Leave** button (when checked in) and/or **`···`** options menu (for organizers); and for regular non-organizer viewers, a live/completed status pill.
 
+## Without a connection (in the mobile app)
+
+The PWA needs a connection to save a score. The mobile app keeps what an organizer or player enters and sends it later.
+
+- **Saved on the phone:** court scores, finishing a round, and open play games. The session screen shows "You're offline. 2 scores waiting to send.", and a court whose score is waiting shows **Waiting to send**.
+- **Sending:** starts by itself when the connection returns, from any screen. Each score counts once, even if it is sent twice.
+- **Finished round:** once a round waits to be sent, its scores, **Add Game**, **Reshuffle** and **Cancel** are locked. The next round starts when it has been sent.
+- **Not saved:** if the server refuses a score because someone changed it, the session ended, or the player lost access, a dialog shows the score, the reason and **Discard**. It offers **Try Again** for a score or game, and **Open Session** for a round. Trying again on a changed score replaces the newer one. If the dialog is closed, the same message stays on the session screen.
+- **Different accounts:** waiting scores belong to whoever entered them. After signing out they stay on the phone, unsent, until the same person signs in there again.
+
 ## Open Play Live Session — `/g/[groupId]/sessions/[sessionId]`
 
 Open Play allows participants to check in, self-organize matches, and record results on the fly without rigid round scheduling.

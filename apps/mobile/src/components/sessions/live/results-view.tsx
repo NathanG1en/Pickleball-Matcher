@@ -31,6 +31,8 @@ export interface ResultsEntryProps {
   readonly viewerPlayerId: string | null;
   readonly canManage: boolean;
   readonly isPending: boolean;
+  /** The round was finished on this phone and waits to be sent. */
+  readonly isLocked: boolean;
   readonly showFirstServer: boolean;
   readonly upcomingProposal: RoundProposal | null;
   readonly playCountRows?: readonly PlayCountRow[];
@@ -51,6 +53,7 @@ export function ResultsEntryView({
   viewerPlayerId,
   canManage,
   isPending,
+  isLocked,
   showFirstServer,
   upcomingProposal,
   playCountRows,
@@ -81,12 +84,12 @@ export function ResultsEntryView({
         {canManage && (onAddGame || onReshuffle) ? (
           <View style={styles.roundActions}>
             {onAddGame ? (
-              <PressBox disabled={isPending} onPress={onAddGame} style={styles.actionBtn}>
+              <PressBox disabled={isPending || isLocked} onPress={onAddGame} style={styles.actionBtn}>
                 <RellyText variant="bold" style={styles.actionText}>+ Add Game</RellyText>
               </PressBox>
             ) : null}
             {onReshuffle ? (
-              <PressBox disabled={isPending} onPress={onReshuffle} style={styles.actionBtn}>
+              <PressBox disabled={isPending || isLocked} onPress={onReshuffle} style={styles.actionBtn}>
                 <ShuffleIcon size={14} color={colors.ink} />
                 <RellyText variant="bold" style={styles.actionText}>Reshuffle</RellyText>
               </PressBox>
@@ -216,6 +219,7 @@ export function ResultsEntryView({
             viewerPlayerId={viewerPlayerId}
             canManage={canManage}
             isPending={isPending}
+            isLocked={isLocked}
             showFirstServer={showFirstServer}
             scoreEntry={scoreEntry}
             onCancelMatch={onCancelMatch}
@@ -305,6 +309,7 @@ function CourtScoreCard({
   viewerPlayerId,
   canManage,
   isPending,
+  isLocked,
   showFirstServer,
   scoreEntry,
   onCancelMatch,
@@ -313,6 +318,7 @@ function CourtScoreCard({
   readonly viewerPlayerId: string | null;
   readonly canManage: boolean;
   readonly isPending: boolean;
+  readonly isLocked: boolean;
   readonly showFirstServer: boolean;
   readonly scoreEntry: ScoreEntry;
   readonly onCancelMatch?: (match: MatchScoreEntry) => void;
@@ -323,6 +329,7 @@ function CourtScoreCard({
   const isCancelled = match.status === "cancelled";
   const isCompleted = match.status === "completed";
   const isSaving = isPending || scoreEntry.savingIds.has(match.id);
+  const isQueued = scoreEntry.isQueued(match);
   const isSingles = match.team1Names.length === 1 && match.team2Names.length === 1;
   const firstServingTeam =
     showFirstServer && !isCancelled && !isCompleted ? getFirstServingTeam(match.id) : null;
@@ -370,7 +377,7 @@ function CourtScoreCard({
               value={scoreVal}
               onChangeText={(value) => scoreEntry.type(match, team === 1 ? "team1" : "team2", value)}
               onBlur={() => scoreEntry.finishTyping(match)}
-              editable={!isCancelled}
+              editable={!isCancelled && !isLocked}
               keyboardType="number-pad"
               placeholder="–"
               placeholderTextColor={colors.muted}
@@ -388,7 +395,7 @@ function CourtScoreCard({
           {canManage && !isCancelled ? (
             <PressBox
               offset={0}
-              disabled={isSaving}
+              disabled={isSaving || isLocked}
               accessibilityLabel={`Select Court ${match.courtNumber} Team ${team} as Winner`}
               onPress={() => scoreEntry.pickWinner(match, team)}
               style={[styles.winBtn, isWinner ? styles.winBtnActive : styles.winBtnIdle]}
@@ -427,6 +434,10 @@ function CourtScoreCard({
             <View style={styles.savingPill}>
               <RellyText variant="bold" style={styles.savingText}>Saving…</RellyText>
             </View>
+          ) : isQueued && !isCancelled ? (
+            <View style={styles.savingPill}>
+              <RellyText variant="bold" style={styles.savingText}>Waiting to send</RellyText>
+            </View>
           ) : isCompleted && !isCancelled ? (
             <View style={styles.recordedPill}>
               <RellyText variant="bold" style={styles.recordedText}>✓ Recorded</RellyText>
@@ -436,11 +447,11 @@ function CourtScoreCard({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Cancel match"
-              disabled={isSaving}
+              disabled={isSaving || isLocked}
               hitSlop={8}
               onPress={() => onCancelMatch(match)}
             >
-              <RellyText variant="bold" style={[styles.cancelLink, isSaving && styles.disabledOpacity]}>
+              <RellyText variant="bold" style={[styles.cancelLink, (isSaving || isLocked) && styles.disabledOpacity]}>
                 Cancel
               </RellyText>
             </Pressable>
@@ -500,6 +511,7 @@ export function RoundProgressBar({
   matches,
   scoreEntry,
   isPending,
+  isQueued,
   confirmMatchups,
   onSaveAndStartNext,
 }: {
@@ -507,6 +519,8 @@ export function RoundProgressBar({
   readonly matches: readonly MatchScoreEntry[];
   readonly scoreEntry: ScoreEntry;
   readonly isPending: boolean;
+  /** Finished on this phone, and not sent yet. */
+  readonly isQueued: boolean;
   readonly confirmMatchups: boolean;
   readonly onSaveAndStartNext: () => void;
 }) {
@@ -515,7 +529,7 @@ export function RoundProgressBar({
     (m) => Boolean(scoreEntry.fieldErrors[m.id]) || (m.status !== "cancelled" && isTiedScore(scoreEntry.scoresFor(m))),
   );
   const allReady = matches.length > 0 && matches.every((m) => m.status === "cancelled" || isValidScorePair(scoreEntry.scoresFor(m)));
-  const disabled = !allReady || hasScoreErrors || isPending || isSaving;
+  const disabled = !allReady || hasScoreErrors || isPending || isSaving || isQueued;
   const blocked = isPending || isSaving ? null : saveAndStartBlocker(matches, scoreEntry.scoresFor, hasScoreErrors);
   const needingCourts = matches
     .filter((m) => m.status !== "cancelled" && !isValidScorePair(scoreEntry.scoresFor(m)))
@@ -545,7 +559,7 @@ export function RoundProgressBar({
           numberOfLines={1}
           style={[styles.progressHelper, !blocked && styles.progressReady]}
         >
-          {blocked ? helper : `All courts ready for Round ${roundNumber + 1}!`}
+          {isQueued ? `R${roundNumber + 1} starts once this is sent` : blocked ? helper : `All courts ready for Round ${roundNumber + 1}!`}
         </RellyText>
       </View>
       <Button

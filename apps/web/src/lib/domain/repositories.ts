@@ -309,6 +309,21 @@ export interface TrainingRepository {
   ): Promise<boolean>;
 }
 
+/** A write that was sent with an idempotency key, and what it wrote. */
+export interface RequestReceipt {
+  readonly accountId: string;
+  readonly key: string;
+  readonly action: string;
+  readonly subjectId: string;
+}
+
+/** Idempotency keys already used (#354). Services go through `oncePerRequest`. */
+export interface RequestReceiptRepository {
+  /** The account's receipt for this key, holding the key for the rest of the transaction. */
+  lockRequestReceipt(accountId: string, key: string): Promise<RequestReceipt | null>;
+  insertRequestReceipt(receipt: RequestReceipt): Promise<void>;
+}
+
 /** Read-only history and recap queries across sessions. */
 export interface RecapQueries {
   listPlayerSessionHistory(accountId: string): Promise<readonly PlayerSessionHistoryRecord[]>;
@@ -334,7 +349,7 @@ export type Transactional<R> = R & {
  */
 export interface DomainRepository
   extends IdentityRepository, GroupRepository, PlayRepository, RatingRepository,
-    TournamentRepository, TrainingRepository, RecapQueries {
+    TournamentRepository, TrainingRepository, RequestReceiptRepository, RecapQueries {
   /**
    * Run `operation` atomically. Nested calls act as savepoints: the inner work
    * sees the outer transaction's writes, and an inner failure rolls back only

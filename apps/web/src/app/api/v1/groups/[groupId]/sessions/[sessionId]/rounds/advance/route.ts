@@ -1,5 +1,5 @@
 import { getActionSessionService } from "@/app/actions/action-context";
-import { apiOk, parseJsonBody, withApiV1 } from "@/app/api/v1/_lib/http";
+import { apiOk, apiWriteRequest, parseJsonBody, withApiV1 } from "@/app/api/v1/_lib/http";
 import { lineupSchema, proposalFromLineup, requireApiSessionOrganizer, type SessionRouteContext } from "@/app/api/v1/_lib/sessions";
 import { z } from "zod";
 
@@ -22,7 +22,7 @@ export async function POST(request: Request, context: SessionRouteContext) {
   return withApiV1(async () => {
     const { groupId, sessionId } = await context.params;
     const body = advanceBodySchema.parse(await parseJsonBody(request));
-    await requireApiSessionOrganizer(request, groupId, sessionId, body.roundId);
+    const { access } = await requireApiSessionOrganizer(request, groupId, sessionId, body.roundId);
     return apiOk(await getActionSessionService().saveAndStartNextRound({
       sessionId,
       roundId: body.roundId,
@@ -31,6 +31,7 @@ export async function POST(request: Request, context: SessionRouteContext) {
       seed: body.proposal?.seed,
       expectedSessionVersion: body.sessionVersion,
       expectedRoundVersion: body.roundVersion,
+      request: apiWriteRequest(request, access.accountId),
     }), 201);
   });
 }

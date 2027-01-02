@@ -1,7 +1,7 @@
 import "server-only";
 
 import { NextResponse } from "next/server";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 
 import { AuthorizationError } from "@/lib/auth/authorize";
 import { can, GroupAccess, type GroupAction } from "@/lib/auth/group-access";
@@ -15,6 +15,7 @@ import {
 import type { ApiSelfAccount } from "@relly/api-client";
 import { DomainError } from "@/lib/domain/errors";
 import { OpenPlayService } from "@/lib/domain/open-play-service";
+import type { WriteRequest } from "@/lib/domain/request-receipts";
 import { formatDupr } from "@/lib/domain/rating-display";
 import { PollError } from "@/lib/polls/errors";
 import type { GroupRecord, PlayerAccountRecord, PlayerRecord } from "@/lib/domain/types";
@@ -164,6 +165,20 @@ export function serializeSelfAccount(account: PlayerAccountRecord): ApiSelfAccou
 
 export function getOpenPlayService(): OpenPlayService {
   return new OpenPlayService(getActionRepository(), defaultDependencies);
+}
+
+const requestKeySchema = z.string().trim().min(1).max(128);
+
+/**
+ * The write's idempotency key (`X-Idempotency-Key`), scoped to the signed-in account (#354).
+ * The service saves it with the write, so sending the same key again can't save twice.
+ */
+export function apiWriteRequest(request: Request, accountId: string | null): WriteRequest | undefined {
+  const header = request.headers.get("x-idempotency-key");
+  if (header === null || !accountId) return undefined;
+  const key = requestKeySchema.safeParse(header);
+  if (!key.success) throw new ApiHttpError(422, "invalid", "The X-Idempotency-Key header must be 1 to 128 characters.");
+  return { accountId, key: key.data };
 }
 
 /** Builds a GroupAccess instance for an `/api/v1` request using Bearer or cookie auth. */

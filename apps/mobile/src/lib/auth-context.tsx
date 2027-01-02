@@ -16,8 +16,11 @@ import {
   type RellyApiClient,
 } from "@relly/api-client";
 import { pushDevice } from "@/lib/push-notifications";
+import { restoreSession } from "@/lib/stored-session";
 
 const TOKEN_STORAGE_KEY = "relly_auth_token_v1";
+/** Who the token belongs to, for starting the app without a connection. */
+const ACCOUNT_STORAGE_KEY = "relly_auth_account_v1";
 
 function resolveApiBaseUrl(): string {
   const envUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
@@ -38,6 +41,11 @@ function resolveApiBaseUrl(): string {
     }
   }
   return "http://localhost:3000";
+}
+
+async function forgetStoredSession() {
+  await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY).catch(() => {});
+  await SecureStore.deleteItemAsync(ACCOUNT_STORAGE_KEY).catch(() => {});
 }
 
 interface AuthContextValue {
@@ -62,7 +70,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     const oldToken = await SecureStore.getItemAsync(TOKEN_STORAGE_KEY).catch(() => null);
     setToken(null);
     setAccount(null);
-    await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY).catch(() => {});
+    await forgetStoredSession();
     // This account's alerts stop on this phone, using the session that just ended.
     if (oldToken) {
       await pushDevice.release(
@@ -78,7 +86,11 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
       createRellyApiClient({
         baseUrl: apiBaseUrl,
         getToken: async () => token ?? (await SecureStore.getItemAsync(TOKEN_STORAGE_KEY)),
-        onUnauthorized: signOut,
+        onUnauthorized: async () => {
+          // A late answer to an earlier sign-in must not end the current one.
+          const stored = await SecureStore.getItemAsync(TOKEN_STORAGE_KEY).catch(() => null);
+          if (!token || token === stored) await signOut();
+        },
       }),
     [apiBaseUrl, token, signOut],
   );
@@ -97,31 +109,33 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
   useEffect(() => {
     let active = true;
     (async () => {
-      try {
-        const stored = await SecureStore.getItemAsync(TOKEN_STORAGE_KEY);
-        if (!stored || !active) return;
-        setToken(stored);
-        const client = createRellyApiClient({
-          baseUrl: resolveApiBaseUrl(),
-          getToken: () => stored,
-        });
-        const res = await client.auth.me();
-        if (active) setAccount(res.account);
-      } catch {
-        await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY).catch(() => {});
-        if (active) {
-          setToken(null);
-          setAccount(null);
-        }
-        await pushDevice.release(null);
-      } finally {
-        if (active) setIsLoading(false);
+      const restored = await restoreSession<ApiSelfAccount>({
+        readToken: () => SecureStore.getItemAsync(TOKEN_STORAGE_KEY).catch(() => null),
+        readAccount: () => SecureStore.getItemAsync(ACCOUNT_STORAGE_KEY),
+        fetchAccount: async (stored) => {
+          const client = createRellyApiClient({ baseUrl: resolveApiBaseUrl(), getToken: () => stored });
+          return (await client.auth.me()).account;
+        },
+      });
+      if (restored.status === "ended") {
+        await forgetStoredSession();
+        await pushDevice.release(null).catch(() => undefined);
       }
+      if (!active) return;
+      if (restored.status === "open") {
+        setToken(restored.token);
+        setAccount(restored.account);
+      }
+      setIsLoading(false);
     })();
     return () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (account) void SecureStore.setItemAsync(ACCOUNT_STORAGE_KEY, JSON.stringify(account)).catch(() => {});
+  }, [account]);
 
   const value = useMemo<AuthContextValue>(
     () => ({ account, token, isLoading, apiBaseUrl, api, setSession, signOut, refreshAccount }),

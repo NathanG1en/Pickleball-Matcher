@@ -6,6 +6,8 @@ Each screen follows its PWA page, so the other pages in this folder describe bot
 
 Mobile text uses Plus Jakarta Sans for body text and the wordmark, Barlow Condensed for page headings, and JetBrains Mono for monospaced text. Buttons and form labels use the same font families as the rest of the app.
 
+Scores entered without a connection are kept on the phone and sent later; see [sessions.md](sessions.md#without-a-connection-in-the-mobile-app). [Quick Session](quick-session.md) needs no account or connection.
+
 Poll alerts are turned on per phone in Profile settings, a group's bell, or a poll's menu. See [polls.md](polls.md#in-the-mobile-app).
 
 **Settings › Account** changes the recovery email and the password. An account made with Google or Apple can set its first password there. Changing the password signs out every other device.

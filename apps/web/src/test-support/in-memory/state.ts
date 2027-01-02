@@ -1,4 +1,4 @@
-import type { RosterOwner } from "@/lib/domain/repositories";
+import type { RequestReceipt, RosterOwner } from "@/lib/domain/repositories";
 import type {
   AttendanceRecord,
   EmailVerificationTokenRecord,
@@ -59,6 +59,7 @@ export interface InMemoryState {
   personalTrainingPlanItems: PersonalTrainingPlanItemRecord[];
   trainingResults: TrainingResultRecord[];
   trainingParticipants: TrainingResultParticipantRecord[];
+  requestReceipts: RequestReceipt[];
 }
 
 export type InMemorySeed = Partial<Omit<InMemoryState, "ratingSnapshots">> & {

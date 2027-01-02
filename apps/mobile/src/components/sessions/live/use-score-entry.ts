@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import type { SessionSnapshotResponse } from "@relly/api-client";
 import { calculateWinnerSelection, isPickleScore, isValidScorePair, type MatchScoreEntry } from "@relly/core/rounds/score-entry";
 import { isStaleSessionError } from "@relly/core/sessions/stale-session";
-import { useAuth } from "@/lib/auth-context";
+import { isWaiting, type SessionSaves } from "@/hooks/use-offline-scores";
 import { withSavedMatch } from "@/lib/live-session";
+import type { QueueDraft } from "@/lib/offline-queue";
 import type { MatchScoreDraft, SessionScoreDraftMap } from "@/lib/score-drafts";
 import { errorMessage, type SessionWrites } from "./use-session-writes";
 
@@ -26,14 +27,18 @@ export function useScoreEntry({
   drafts,
   changeDrafts,
   writes,
+  saves,
+  describe,
 }: {
   groupId: string;
   sessionId: string;
   drafts: SessionScoreDraftMap;
   changeDrafts: ChangeDrafts;
   writes: SessionWrites;
+  saves: SessionSaves;
+  /** What the offline queue shows for a match. */
+  describe: (match: MatchScoreEntry) => Pick<QueueDraft, "title" | "sessionName"> & { readonly roundId: string };
 }) {
-  const { api } = useAuth();
   const queryClient = useQueryClient();
   const queryKey = ["session", groupId, sessionId];
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -47,18 +52,33 @@ export function useScoreEntry({
     return () => Object.values(pending).forEach(clearTimeout);
   }, []);
 
-  const scoresFor = (match: MatchScoreEntry): MatchScoreDraft =>
-    drafts[match.id] ?? {
-      team1: match.team1Score === null ? "" : String(match.team1Score),
-      team2: match.team2Score === null ? "" : String(match.team2Score),
-    };
+  /** The latest score kept in the offline queue for a match. */
+  const queuedScore = (matchId: string) => {
+    for (const { write } of saves.entries.filter(isWaiting).reverse()) {
+      if (write.kind === "match" && write.matchId === matchId) return write.score;
+      const inRound = write.kind === "round" ? write.results.find((result) => result.matchId === matchId) : undefined;
+      if (inRound) return inRound;
+    }
+    return undefined;
+  };
+
+  const scoresFor = (match: MatchScoreEntry): MatchScoreDraft => {
+    const { team1Score, team2Score } = queuedScore(match.id) ?? match;
+    return (
+      drafts[match.id] ?? {
+        team1: team1Score === null ? "" : String(team1Score),
+        team2: team2Score === null ? "" : String(team2Score),
+      }
+    );
+  };
 
   const save = async (match: MatchScoreEntry, scores: MatchScoreDraft) => {
     clearTimeout(timers.current[match.id]);
     if (match.status === "cancelled" || inFlight.current.has(match.id) || !isValidScorePair(scores)) return;
     const team1Score = Number(scores.team1);
     const team2Score = Number(scores.team2);
-    if (match.status === "completed" && team1Score === match.team1Score && team2Score === match.team2Score) return;
+    const known = queuedScore(match.id) ?? (match.status === "completed" ? match : null);
+    if (known && team1Score === known.team1Score && team2Score === known.team2Score) return;
 
     inFlight.current.add(match.id);
     setSavingIds(new Set(inFlight.current));
@@ -69,12 +89,24 @@ export function useScoreEntry({
         .getQueryData<SessionSnapshotResponse>(queryKey)
         ?.startedRounds.flatMap((round) => round.matches)
         .find((item) => item.id === match.id);
-      const saved = await api.sessions.recordResult(groupId, sessionId, match.id, {
-        team1Score,
-        team2Score,
-        matchVersion: latest?.version ?? match.version,
+      const { roundId, title, sessionName } = describe(match);
+      const saved = await saves.save({
+        groupId,
+        sessionId,
+        title,
+        sessionName,
+        scores: [{ team1: match.team1Names.join(" & "), team2: match.team2Names.join(" & "), team1Score, team2Score }],
+        write: {
+          kind: "match",
+          roundId,
+          matchId: match.id,
+          score: { team1Score, team2Score, matchVersion: latest?.version ?? match.version },
+        },
       });
-      queryClient.setQueryData<SessionSnapshotResponse>(queryKey, (current) => withSavedMatch(current, saved.match));
+      if (saved.status === "sent") {
+        const { match: savedMatch } = saved;
+        if (savedMatch) queryClient.setQueryData<SessionSnapshotResponse>(queryKey, (current) => withSavedMatch(current, savedMatch));
+      }
       // Keep anything typed while the save was on its way.
       changeDrafts((current) => {
         const draft = current[match.id];
@@ -82,7 +114,7 @@ export function useScoreEntry({
       });
       setPickledMatchId(isPickleScore(team1Score, team2Score) ? match.id : null);
     } catch (failure) {
-      const message = errorMessage(failure, "Couldn't save. Your score is kept on this phone.");
+      const message = errorMessage(failure, "Couldn't save. Your score is still in the box: try again.");
       if (isStaleSessionError(message)) await writes.report(failure, message);
       else setFieldErrors((current) => ({ ...current, [match.id]: message }));
     } finally {
@@ -96,6 +128,8 @@ export function useScoreEntry({
 
   return {
     scoresFor,
+    /** Saved on this phone and not sent yet. */
+    isQueued: (match: MatchScoreEntry) => queuedScore(match.id) !== undefined,
     savingIds,
     fieldErrors,
     pickledMatchId,

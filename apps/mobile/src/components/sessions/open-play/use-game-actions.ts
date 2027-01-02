@@ -7,7 +7,9 @@ import {
   optimisticGame,
   unratedMatchPlayers,
 } from "@relly/core/open-play/game-entry";
+import { areGamesDuplicate } from "@relly/core/sessions/duplicate-games";
 import type { OpenPlayGame } from "@relly/core/open-play/open-play-games";
+import { type SessionSaves } from "@/hooks/use-offline-scores";
 import { useAuth } from "@/lib/auth-context";
 import { requestError, type SessionCache } from "../session-data";
 import type { GameEdit } from "./use-game-edit";
@@ -30,6 +32,9 @@ const isPickleScore = (game: GameEntry) =>
 export function useGameActions({
   groupId,
   sessionId,
+  sessionName,
+  saves,
+  playerName,
   isViewerCheckedIn,
   presentPlayerIds,
   games,
@@ -42,6 +47,9 @@ export function useGameActions({
 }: {
   readonly groupId: string;
   readonly sessionId: string;
+  readonly sessionName: string;
+  readonly saves: SessionSaves;
+  readonly playerName: (playerId: string) => string;
   readonly isViewerCheckedIn: boolean;
   readonly presentPlayerIds: ReadonlySet<string>;
   readonly games: readonly OpenPlayGame[];
@@ -78,8 +86,23 @@ export function useGameActions({
       ],
     }));
     try {
-      await api.openPlay.submitGame(groupId, sessionId, entry);
+      const names = (playerIds: readonly string[]) => playerIds.map(playerName).join(" & ");
+      const saved = await saves.save({
+        groupId,
+        sessionId,
+        title: "Open play game",
+        sessionName,
+        scores: [{ team1: names(team1PlayerIds), team2: names(team2PlayerIds), team1Score, team2Score }],
+        write: { kind: "game", ...entry },
+      });
       form.rememberSubmitted({ matchType: form.matchType, team1PlayerIds, team2PlayerIds });
+      if (saved.status === "queued") {
+        // Shown with the scores waiting to be sent instead, until the server has it.
+        await removeCachedGame(localId);
+        showToast("Saved on this phone to send later.");
+        onRecorded();
+        return;
+      }
       await cache.refresh();
       showToast("Game submitted successfully!");
       setPickled(isPickleScore(entry));
@@ -93,6 +116,10 @@ export function useGameActions({
       setIsSubmitting(false);
     }
   }
+
+  /** The same game is already waiting in the offline queue. */
+  const isQueued = (entry: GameEntry) =>
+    saves.entries.some(({ write }) => write.kind === "game" && areGamesDuplicate(entry, write));
 
   async function submit() {
     setError(null);
@@ -111,7 +138,7 @@ export function useGameActions({
       return;
     }
     const entry = { team1PlayerIds, team2PlayerIds, team1Score: check.team1Score, team2Score: check.team2Score };
-    if (findDuplicateGame(entry, games)) setDuplicate(entry);
+    if (findDuplicateGame(entry, games) || isQueued(entry)) setDuplicate(entry);
     else await record(entry);
   }
 

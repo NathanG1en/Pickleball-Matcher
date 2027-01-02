@@ -1,9 +1,48 @@
 appId: com.relly.pickleball
 ---
-# Verifies offline-first Quick Play matchmaking works without network calls
-- launchApp
-- tapOn: "Quick Play"
-- assertVisible: "Quick Play (Offline)"
-- assertVisible: "Court 1"
-- tapOn: "Shuffle Courts"
-- assertVisible: "Court 1"
+# A Quick Session from Welcome to a saved round, signed out and with no connection.
+# Maestro can only turn on airplane mode on Android. On iOS, turn the network off by hand.
+- launchApp:
+    clearState: true
+- assertVisible: "Start a Quick Session"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: enabled
+- tapOn: "Start a Quick Session"
+- tapOn: "Player names, one per line"
+- inputText: "Harry"
+- pressKey: Enter
+- inputText: "Hermione"
+- pressKey: Enter
+- inputText: "Ron"
+- pressKey: Enter
+- inputText: "Ginny"
+- hideKeyboard
+- assertVisible: "4 names entered.*"
+- tapOn: "Start Quick Session"
+- tapOn: "Generate First Round"
+- assertVisible: "COURT 1"
+- tapOn: "Court 1 team 1 score"
+- inputText: "11"
+- tapOn: "Court 1 team 2 score"
+- inputText: "7"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save Round"
+- tapOn: "Save Round"
+- scrollUntilVisible:
+    element: "1 saved"
+- assertVisible: "Generate Next Round"
+# The round is still there after the app is closed.
+- launchApp:
+    stopApp: true
+- tapOn: "Start a Quick Session"
+- scrollUntilVisible:
+    element: "1 saved"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - setAirplaneMode: disabled

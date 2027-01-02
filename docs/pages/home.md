@@ -82,6 +82,8 @@ Three primary action cards provide fast, direct access to core features across b
 2. **Find Players:** Look up registered players by name or `@username`.
 3. **Create A Group:** Invite members and track your sessions.
 
+The mobile app has a fourth card, **Quick Session**, and an "In a rush? Start a Quick Session" link on its signed-out Welcome screen. Both open [Quick Session](quick-session.md).
+
 ## User States & Actions
 
 - **Signed In:**

@@ -1665,6 +1665,10 @@ export class SqliteDomainRepository implements DomainRepository {
     }
   }
 
+  async lockRequestReceipt(): Promise<null> { return null; /* Simulations send no idempotency keys. */ }
+
+  async insertRequestReceipt(): Promise<void> { throw new Error("Simulations send no idempotency keys."); }
+
   async lockSynergyState(): Promise<void> { /* Simulations are single threaded. */ }
 
   async replaceSynergyState(records: readonly PlayerSynergyRecord[]): Promise<void> {

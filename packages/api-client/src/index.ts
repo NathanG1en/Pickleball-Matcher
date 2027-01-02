@@ -15,6 +15,7 @@ import type {
   SessionGame,
   SessionRecord,
   StartedRoundRecord,
+  TemporaryGroupState,
   TournamentDivision,
   TournamentRecord,
   TournamentStatus,
@@ -459,6 +460,14 @@ function pollAlertScopeQuery(scope: PollAlertScope): string {
   const parts = Object.entries(scope).flatMap(([key, id]) => (id ? [`${key}=${encodeURIComponent(id)}`] : []));
   return parts.length > 0 ? `?${parts.join("&")}` : "";
 }
+
+/** A group the player organizes, and the members a quick session's players can be linked to. */
+export interface QuickSessionGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly players: readonly { readonly id: string; readonly name: string }[];
+}
+
 export interface RellyApiClientOptions {
   readonly baseUrl: string;
   readonly getToken?: () => string | null | Promise<string | null>;
@@ -467,6 +476,7 @@ export interface RellyApiClientOptions {
 }
 
 export interface RequestOptions {
+  /** Sending the same key again never saves the write twice: the server answers with the first one. */
   readonly idempotencyKey?: string;
   readonly signal?: AbortSignal;
 }
@@ -588,6 +598,16 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         request<{ uiPreferences: ResolvedUiPreferences }>("PATCH", "/api/v1/profile/ui-preferences", patch),
     },
 
+    /** Sessions played on this phone without the server (Quick Play), saved into a group. */
+    quickSessions: {
+      listGroups: () => request<{ groups: readonly QuickSessionGroup[] }>("GET", "/api/v1/quick-sessions"),
+      save: (input: TemporaryGroupState & {
+        readonly targetGroupId?: string;
+        readonly playerMappings?: Readonly<Record<string, string>>;
+      }, reqOptions?: RequestOptions) =>
+        request<{ groupId: string }>("POST", "/api/v1/quick-sessions", input, reqOptions),
+    },
+
     home: {
       get: () => request<HomeResponse>("GET", "/api/v1/home"),
     },
@@ -706,13 +726,11 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         input: {
           results: readonly MatchScoreInput[];
         },
-        reqOptions?: RequestOptions,
       ) =>
         request<{ matches: readonly unknown[] }>(
           "POST",
           `/api/v1/groups/${groupId}/sessions/${sessionId}/results`,
           input,
-          reqOptions,
         ),
       changeAttendance: (
         groupId: string,
@@ -762,8 +780,8 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         proposal?: LineupInput;
       }, reqOptions?: RequestOptions) =>
         request<{ completedRound: Jsonified<RoundRecord>; startedRound: Jsonified<StartedRoundRecord> }>("POST", `/api/v1/groups/${groupId}/sessions/${sessionId}/rounds/advance`, input, reqOptions),
-      recordResult: (groupId: string, sessionId: string, matchId: string, input: Omit<MatchScoreInput, "matchId">) =>
-        request<{ match: MatchRecord }>("PATCH", `/api/v1/groups/${groupId}/sessions/${sessionId}/matches/${matchId}`, input),
+      recordResult: (groupId: string, sessionId: string, matchId: string, input: Omit<MatchScoreInput, "matchId">, reqOptions?: RequestOptions) =>
+        request<{ match: MatchRecord }>("PATCH", `/api/v1/groups/${groupId}/sessions/${sessionId}/matches/${matchId}`, input, reqOptions),
       cancelMatch: (groupId: string, sessionId: string, matchId: string) =>
         request<{ match: MatchRecord }>("DELETE", `/api/v1/groups/${groupId}/sessions/${sessionId}/matches/${matchId}`),
       partnerRequests: (groupId: string, sessionId: string) =>

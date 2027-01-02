@@ -2,15 +2,19 @@
 
 The quick session experience is **currently unrouted and not reachable in the app**. The `/temporary` page and the **Start a Quick Session** link on the signed-out home page have been removed, while the component, supporting types/validation, server action, and unit tests are retained for reference and potential future re-enabling.
 
+The mobile app does have it: see [quick-session.md](pages/quick-session.md). Both use the same rules in `packages/core/src/temporary/session.ts`, and both save through `QuickSessionService`.
+
 ## Files Retained
 
-- **Component:** [`src/components/temporary/temporary-group-client.tsx`](../src/components/temporary/temporary-group-client.tsx) (`TemporaryGroupClient`)
-- **Server Action:** [`src/app/actions/temporary.ts`](../src/app/actions/temporary.ts) (`saveTemporaryGroupAction`)
-- **Types:** [`src/lib/temporary/types.ts`](../src/lib/temporary/types.ts) (`TemporaryGroupState`, `TemporaryRound`)
-- **Validation:** [`src/lib/validation/temporary.ts`](../src/lib/validation/temporary.ts) (`saveTemporaryGroupSchema`)
+- **Component:** [`src/components/temporary/temporary-group-client.tsx`](../apps/web/src/components/temporary/temporary-group-client.tsx) (`TemporaryGroupClient`)
+- **Server Action:** [`src/app/actions/temporary.ts`](../apps/web/src/app/actions/temporary.ts) (`saveTemporaryGroupAction`)
+- **Shared rules:** [`packages/core/src/temporary/session.ts`](../packages/core/src/temporary/session.ts)
+- **Saving:** [`src/lib/domain/quick-session-service.ts`](../apps/web/src/lib/domain/quick-session-service.ts) (`QuickSessionService`), also behind `/api/v1/quick-sessions`
+- **Types:** [`src/lib/temporary/types.ts`](../apps/web/src/lib/temporary/types.ts) (`TemporaryGroupState`, `TemporaryRound`)
+- **Validation:** [`src/lib/validation/temporary.ts`](../apps/web/src/lib/validation/temporary.ts) (`saveTemporaryGroupSchema`)
 - **Tests:**
-  - [`tests/components/temporary-group.test.tsx`](../tests/components/temporary-group.test.tsx)
-  - [`tests/actions/temporary.test.ts`](../tests/actions/temporary.test.ts)
+  - [`tests/components/temporary-group.test.tsx`](../apps/web/tests/components/temporary-group.test.tsx)
+  - [`tests/actions/temporary.test.ts`](../apps/web/tests/actions/temporary.test.ts)
 
 ## Overview
 

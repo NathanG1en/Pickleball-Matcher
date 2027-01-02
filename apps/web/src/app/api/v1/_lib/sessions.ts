@@ -40,13 +40,16 @@ export async function requireApiSessionOrganizer(
   return { access, session };
 }
 
-/** Organizer access to one game; once the session ended, whoever may still correct its results. */
+/**
+ * Organizer access to one game; once the session ended, whoever may still correct its results.
+ * Returns the account making the change.
+ */
 export async function requireApiMatchEditor(
   request: Request,
   { groupId, sessionId, matchId }: { groupId: string; sessionId: string; matchId: string },
   deniedMessage: string,
   now: Date,
-): Promise<void> {
+): Promise<string | null> {
   const { access } = await requireApiGroupAction(request, groupId, "view_session");
   const session = await groupSession(groupId, sessionId);
   const repository = getActionRepository();
@@ -56,7 +59,7 @@ export async function requireApiMatchEditor(
   const decision = session.status === "completed"
     ? await can(access, "revise_completed_session", { endedAt: session.endedAt, now })
     : await can(access, "organize");
-  if (decision.allowed) return;
+  if (decision.allowed) return access.accountId;
   throw new ApiHttpError(
     403,
     "not_allowed",

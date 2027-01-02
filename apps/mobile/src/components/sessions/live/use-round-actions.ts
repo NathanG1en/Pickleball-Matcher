@@ -5,10 +5,10 @@ import type { RoundProposal } from "@relly/core";
 import { keptLineupFromRound } from "@relly/core/rounds/kept-lineup";
 import type { Lineup } from "@relly/core/rounds/lineup-editing";
 import { readyScores, type LiveScoreRow } from "@relly/core/sessions/live-session-view";
+import { isWaiting, type SessionSaves } from "@/hooks/use-offline-scores";
 import { useAuth } from "@/lib/auth-context";
 import { presentPlayerIds, type LiveSnapshot } from "@/lib/live-session";
 import type { SessionScoreDraftMap } from "@/lib/score-drafts";
-import { submitRound } from "./submit-round";
 import type { NextLineup } from "./use-next-lineup";
 import type { ChangeDrafts, ScoreEntry } from "./use-score-entry";
 import type { SessionWrites } from "./use-session-writes";
@@ -26,11 +26,15 @@ export function useRoundActions({
   snapshot,
   lineup,
   writes,
+  saves,
+  sessionName,
   scores,
 }: {
   snapshot: LiveSnapshot;
   lineup: NextLineup;
   writes: SessionWrites;
+  saves: SessionSaves;
+  sessionName: string;
   scores: {
     readonly rows: readonly LiveScoreRow[];
     readonly drafts: SessionScoreDraftMap;
@@ -89,6 +93,10 @@ export function useRoundActions({
     }, "Failed to end session.");
 
   return {
+    /** Finished here without a connection. The next round starts once the server has it. */
+    isRoundQueued: saves.entries.some(
+      (entry) => isWaiting(entry) && entry.write.kind === "round" && entry.write.roundId === inProgress?.round.id,
+    ),
     savedScores,
     pickupGames,
     /** Nothing would be lost by sending the round in progress back to setup. */
@@ -118,17 +126,29 @@ export function useRoundActions({
       if (!inProgress) return;
       scores.entry.cancelAutoSave();
       void writes.run(async () => {
-        await submitRound(api, {
+        const ready = readyScores(scores.rows, scores.drafts);
+        const saved = await saves.save({
           groupId,
           sessionId,
-          sessionVersion: session.version,
-          roundId: inProgress.round.id,
-          roundVersion: inProgress.round.version,
-          results: readyScores(scores.rows, scores.drafts).map(({ version, ...score }) => ({ ...score, matchVersion: version })),
-          nextLineup: lineup.upcoming ? lineupInput(lineup.upcoming) : null,
-          reviewNext: viewer.uiPreferences.confirmMatchups,
+          title: `Round ${inProgress.round.roundNumber}`,
+          sessionName,
+          scores: ready.flatMap(({ matchId, team1Score, team2Score }) => {
+            const match = scores.rows.find(({ id }) => id === matchId);
+            return match ? [{ team1: match.team1Names.join(" & "), team2: match.team2Names.join(" & "), team1Score, team2Score }] : [];
+          }),
+          write: {
+            kind: "round",
+            roundId: inProgress.round.id,
+            roundNumber: inProgress.round.roundNumber,
+            roundVersion: inProgress.round.version,
+            sessionVersion: session.version,
+            results: ready.map(({ version, ...score }) => ({ ...score, matchVersion: version })),
+            nextLineup: lineup.upcoming ? lineupInput(lineup.upcoming) : null,
+            reviewNext: viewer.uiPreferences.confirmMatchups,
+          },
         });
-        clearDrafts();
+        // A queued round keeps its typed scores on screen until the server has them.
+        if (saved.status === "sent") clearDrafts();
       }, "Failed to advance to next round.");
     },
 

@@ -31,6 +31,8 @@ import {
   Toast,
   useToast,
 } from "@/components/ui";
+import { SessionOutbox } from "@/components/offline/session-outbox";
+import type { SessionSaves } from "@/hooks/use-offline-scores";
 import { useAuth } from "@/lib/auth-context";
 import { useDismissedDuplicates } from "@/lib/dismissed-duplicates";
 import { requestError, toSessionPlayer, useSessionCache, type SessionSnapshot } from "../session-data";
@@ -56,7 +58,15 @@ import { useGameForm } from "./use-game-form";
 const NO_DELETED_GAMES: ReadonlySet<string> = new Set();
 
 /** An open play session, live or finished, as its host, an organizer, a member or a visitor sees it. */
-export function OpenPlaySessionView({ groupId, data }: { readonly groupId: string; readonly data: SessionSnapshot }) {
+export function OpenPlaySessionView({
+  groupId,
+  data,
+  saves,
+}: {
+  readonly groupId: string;
+  readonly data: SessionSnapshot;
+  readonly saves: SessionSaves;
+}) {
   const { session, viewer, attendance, groupName } = data;
   const { api } = useAuth();
   const cache = useSessionCache(groupId, session.id);
@@ -125,6 +135,9 @@ export function OpenPlaySessionView({ groupId, data }: { readonly groupId: strin
   const gameActions = useGameActions({
     groupId,
     sessionId: session.id,
+    sessionName: session.name?.trim() || formatSessionDate(session.startedAt),
+    saves,
+    playerName: (playerId) => playerMap.get(playerId)?.name ?? "Unknown player",
     isViewerCheckedIn,
     presentPlayerIds,
     games,
@@ -263,6 +276,7 @@ export function OpenPlaySessionView({ groupId, data }: { readonly groupId: strin
         </PageHeader>
 
         <View style={styles.body}>
+          <SessionOutbox saves={saves} />
           {isActive ? (
             <>
               <View style={styles.headerCard}>
