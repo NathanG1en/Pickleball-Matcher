@@ -24,6 +24,7 @@ Tracks 1:1 visual parity between the Relly mobile PWA (`apps/web` at `390×844` 
 | **Groups Directory** | `/players/groups` | `app/(tabs)/groups.tsx` | Verified 1:1 on iPhone 17 Sim | `353-parity-tabs-nav-and-cards` |
 | **Players Directory** | `/players/find` | `app/(tabs)/players.tsx` | Verified 1:1 on iPhone 17 Sim | `353-parity-tabs-nav-and-cards` |
 | **Training Hub** | `/training` | `app/(tabs)/training.tsx` | Verified 1:1 on iPhone 17 Sim | `353-parity-tabs-nav-and-cards` |
-| **Profile** | `/players` | `app/(tabs)/profile.tsx` | Verified 1:1 on iPhone 17 Sim | `353-parity-tabs-nav-and-cards` |
-| **Group Dashboard** | `/g/[groupId]` | `app/g/[groupId]/index.tsx` | Pressable fixed; ready for Sim diff | `353-parity-tabs-nav-and-cards` |
-| **Live Session & Open Play** | `/g/[groupId]/sessions/[sessionId]` | `app/g/[groupId]/sessions/[sessionId].tsx` | Ported; ready for Sim diff | `353-mobile-parity-live-session` |
+| **Profile (Overview/Activity/Insights/Matchups)** | `/players` | `app/(tabs)/profile.tsx` | Verified 1:1 on iPhone 17 Sim | `353-parity-profile-tabs` |
+| **Group Dashboard (Roster/Activity/Polls/Leaderboard)** | `/g/[groupId]` | `app/g/[groupId]/index.tsx` | Verified 1:1 on iPhone 17 Sim | `353-parity-group-dashboard` |
+| **Start Session (3-Step Wizard)** | `/g/[groupId]/sessions/new` | `app/g/[groupId]/sessions/new.tsx` | Verified 1:1 on iPhone 17 Sim | `353-parity-live-session` |
+| **Live Session & Open Play** | `/g/[groupId]/sessions/[sessionId]` | `app/g/[groupId]/sessions/[sessionId].tsx` | Ported; ready for live-round diff | `353-mobile-parity-live-session` |
