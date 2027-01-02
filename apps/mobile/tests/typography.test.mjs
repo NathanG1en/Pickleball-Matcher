@@ -4,9 +4,9 @@ import { getFontFamily } from "../src/lib/typography.ts";
 
 test("mobile typography uses the app font families", () => {
   assert.equal(getFontFamily("body"), "PlusJakartaSans_600SemiBold");
-  assert.equal(getFontFamily("display"), "BarlowCondensed_800ExtraBold");
+  assert.equal(getFontFamily("display"), "BarlowCondensed_700Bold");
   assert.equal(getFontFamily("mono"), "JetBrainsMono_700Bold");
-  assert.equal(getFontFamily("wordmark"), "PlusJakartaSans_800ExtraBold");
+  assert.equal(getFontFamily("wordmark"), "BricolageGrotesque_800ExtraBold");
 });
 
 test("explicit text styles retain their font family", () => {

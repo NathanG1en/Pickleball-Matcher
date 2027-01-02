@@ -19,6 +19,8 @@ import {
   ChevronRightIcon,
   GlobeIcon,
   LockIcon,
+  MobileScrollStatusPill,
+  PageHeader,
   PlayerAvatar,
   RellyText,
   Screen,
@@ -121,61 +123,83 @@ export default function PublicPlayerProfileScreen() {
   const tier = duprNum !== null && Number.isFinite(duprNum) ? getSkillTier(duprNum) : null;
 
   return (
-    <Screen>
-      <BackButton label="Players" />
+    <Screen
+      scrollHeader={{
+        align: "center",
+        onBack: () => router.back(),
+        backLabel: "Back to players",
+        leading: (
+          <PlayerAvatar
+            name={data.player.name}
+            color={data.player.avatarColor}
+            avatarIcon={data.player.avatarIcon}
+            size={28}
+          />
+        ),
+        title: data.player.name,
+        subtitle: `@${data.player.username}`,
+        rightSlot:
+          perms.canViewRatingStats && data.player.dupr ? (
+            <MobileScrollStatusPill label={data.player.dupr} tone="accent" />
+          ) : undefined,
+      }}
+    >
+      <PageHeader>
+        <BackButton label="Players" />
 
-      <Card style={styles.heroCard}>
-        <PlayerAvatar
-          name={data.player.name}
-          color={data.player.avatarColor}
-          avatarIcon={data.player.avatarIcon}
-          size={58}
-        />
+        <Card style={styles.heroCard}>
+          <PlayerAvatar
+            name={data.player.name}
+            color={data.player.avatarColor}
+            avatarIcon={data.player.avatarIcon}
+            size={58}
+          />
 
-        <View style={styles.identityBlock}>
-          <RellyText variant="display" style={styles.name}>
-            {data.player.name}
-          </RellyText>
-          <RellyText variant="body" style={styles.username}>
-            @{data.player.username}
-            {data.player.gender
-              ? `  ·  ${data.player.gender === "female" ? "Female" : "Male"}`
-              : ""}
-          </RellyText>
-          <View style={styles.visibilityPill}>
-            <GlobeIcon size={13} color={colors.ink} />
-            <RellyText variant="bold" style={styles.visibilityText}>
-              {data.player.visibilityLabel || "Everyone"}
+          <View style={styles.identityBlock}>
+            <RellyText variant="display" style={styles.name}>
+              {data.player.name}
             </RellyText>
+            <RellyText variant="body" style={styles.username}>
+              @{data.player.username}
+              {data.player.gender
+                ? `  ·  ${data.player.gender === "female" ? "Female" : "Male"}`
+                : ""}
+            </RellyText>
+            <View style={styles.visibilityPill}>
+              <GlobeIcon size={13} color={colors.ink} />
+              <RellyText variant="bold" style={styles.visibilityText}>
+                {data.player.visibilityLabel || "Everyone"}
+              </RellyText>
+            </View>
           </View>
-        </View>
 
-        {perms.canViewRatingStats && tier && data.player.dupr ? (
-          <>
-            <View style={styles.divider} />
-            <View style={styles.tierRow}>
-              <View>
-                <RellyText variant="bold" style={styles.tierLabel}>
-                  SKILL TIER
-                </RellyText>
-                <RellyText variant="extrabold" style={styles.tierValue}>
-                  {tier.name}
-                </RellyText>
-              </View>
-              <View style={styles.ratingRow}>
-                <RellyText variant="bold" style={styles.tierLabel}>
-                  RATING
-                </RellyText>
-                <View style={styles.ratingPill}>
-                  <RellyText variant="mono" style={styles.ratingPillText}>
-                    {data.player.dupr}
+          {perms.canViewRatingStats && tier && data.player.dupr ? (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.tierRow}>
+                <View>
+                  <RellyText variant="bold" style={styles.tierLabel}>
+                    SKILL TIER
+                  </RellyText>
+                  <RellyText variant="extrabold" style={styles.tierValue}>
+                    {tier.name}
                   </RellyText>
                 </View>
+                <View style={styles.ratingRow}>
+                  <RellyText variant="bold" style={styles.tierLabel}>
+                    RATING
+                  </RellyText>
+                  <View style={styles.ratingPill}>
+                    <RellyText variant="mono" style={styles.ratingPillText}>
+                      {data.player.dupr}
+                    </RellyText>
+                  </View>
+                </View>
               </View>
-            </View>
-          </>
-        ) : null}
-      </Card>
+            </>
+          ) : null}
+        </Card>
+      </PageHeader>
 
       {/* Horizontal pill tabs */}
       <ScrollView

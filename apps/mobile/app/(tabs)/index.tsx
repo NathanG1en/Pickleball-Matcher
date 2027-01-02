@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, type ComponentRef } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -8,7 +8,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 
 import type { GroupSummary } from "@relly/api-client";
@@ -18,9 +18,11 @@ import {
   Card,
   ChevronRightIcon,
   GroupsIcon,
+  MobileScrollHeader,
   PlayersIcon,
   RellyMascot,
   RellyText,
+  useScrollHeader,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
@@ -42,8 +44,8 @@ function liveSessionLabel(live: NonNullable<GroupSummary["activeSession"]>): str
 export default function HomeScreen() {
   const { api, account } = useAuth();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const [showStickyHeader, setShowStickyHeader] = useState(false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollHeader = useScrollHeader();
 
   const groupsQuery = useQuery({
     queryKey: ["groups"],
@@ -66,25 +68,20 @@ export default function HomeScreen() {
         </Svg>
       </View>
 
-      {showStickyHeader ? (
-        <View style={[styles.stickyBar, { paddingTop: insets.top }]}>
-          <View style={styles.stickyInner}>
-            <RellyMascot pose="peek" size="xs" hideExclamation playbackMode="hover" />
-            <RellyText variant="wordmark" style={styles.stickyWordmark}>
-              relly
-            </RellyText>
-          </View>
-        </View>
-      ) : null}
+      <MobileScrollHeader
+        visible={scrollHeader.visible}
+        align="left"
+        isWordmark
+        leading={<RellyMascot pose="peek" size="xs" hideExclamation playbackMode="hover" />}
+        title="relly"
+        onTapTitle={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+      />
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.content}
         scrollEventThrottle={16}
-        onScroll={(e) => {
-          const y = e.nativeEvent.contentOffset.y;
-          if (y > 220 && !showStickyHeader) setShowStickyHeader(true);
-          else if (y <= 220 && showStickyHeader) setShowStickyHeader(false);
-        }}
+        onScroll={scrollHeader.onScroll}
         refreshControl={
           <RefreshControl
             refreshing={groupsQuery.isRefetching}
@@ -92,96 +89,99 @@ export default function HomeScreen() {
           />
         }
       >
-        {/* 1. LIVE NOW grouped banner */}
-        {liveGroups.length > 0 ? (
-          <View style={styles.liveCard}>
-            <View style={styles.liveHeader}>
-              <View style={styles.liveDot} />
-              <RellyText variant="extrabold" style={styles.liveHeaderText}>
-                LIVE NOW ({liveGroups.length})
-              </RellyText>
-            </View>
-            {liveGroups.map((group, idx) => (
-              <Pressable
-                key={group.id}
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({
-                    pathname: "/g/[groupId]/sessions/[sessionId]",
-                    params: { groupId: group.id, sessionId: group.activeSession!.id },
-                  })
-                }
-                style={[styles.liveRow, idx > 0 && styles.liveRowBorder]}
-              >
-                <View style={styles.flex}>
-                  <RellyText variant="display" style={styles.liveGroupName}>
-                    {group.name}
-                  </RellyText>
-                  <RellyText variant="body" style={styles.liveSubtext}>
-                    {liveSessionLabel(group.activeSession!)}
-                  </RellyText>
-                </View>
-                <View style={styles.courtPill}>
-                  <RellyText variant="bold" style={styles.courtPillText}>
-                    Court →
-                  </RellyText>
-                </View>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
-        {/* 2. Centered Relly Hero Card with compact account status footer */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroCenter}>
-            <RellyMascot pose="wave" size="lg" idleLoopSegment={[45, 96]} />
-            <RellyText variant="bold" style={styles.heroPrompt}>
-              Fair rounds. Fresh partners.
-            </RellyText>
-          </View>
-
-          {account ? (
-            <View style={styles.accountFooter}>
-              <View style={styles.accountIdentity}>
-                <View style={styles.initialCircle}>
-                  <RellyText variant="display" style={styles.initialLetter}>
-                    {account.username.charAt(0).toUpperCase()}
-                  </RellyText>
-                </View>
-                <View style={styles.flex}>
-                  <RellyText variant="bold" style={styles.playingAsLabel}>
-                    Playing as
-                  </RellyText>
-                  <RellyText variant="bold" style={styles.usernameText} numberOfLines={1}>
-                    @{account.username}
-                  </RellyText>
-                </View>
+        {/* Measured together: the banner loads late and pushes the hero down without resizing it. */}
+        <View style={styles.pageHeader} onLayout={scrollHeader.onHeaderLayout}>
+          {/* 1. LIVE NOW grouped banner */}
+          {liveGroups.length > 0 ? (
+            <View style={styles.liveCard}>
+              <View style={styles.liveHeader}>
+                <View style={styles.liveDot} />
+                <RellyText variant="extrabold" style={styles.liveHeaderText}>
+                  LIVE NOW ({liveGroups.length})
+                </RellyText>
               </View>
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push("/(tabs)/profile")}
-              >
-                {({ pressed }) => (
-                  <View
-                    style={[
-                      styles.viewProfileBtn,
-                      {
-                        boxShadow: pressed ? "1px 1px 0px #000000" : "2.5px 2.5px 0px #000000",
-                        transform: pressed
-                          ? [{ translateX: 1.5 }, { translateY: 1.5 }]
-                          : [{ translateX: 0 }, { translateY: 0 }],
-                      },
-                    ]}
-                  >
-                    <RellyText variant="bold" style={styles.viewProfileText}>
-                      View Profile →
+              {liveGroups.map((group, idx) => (
+                <Pressable
+                  key={group.id}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/g/[groupId]/sessions/[sessionId]",
+                      params: { groupId: group.id, sessionId: group.activeSession!.id },
+                    })
+                  }
+                  style={[styles.liveRow, idx > 0 && styles.liveRowBorder]}
+                >
+                  <View style={styles.flex}>
+                    <RellyText variant="display" style={styles.liveGroupName}>
+                      {group.name}
+                    </RellyText>
+                    <RellyText variant="body" style={styles.liveSubtext}>
+                      {liveSessionLabel(group.activeSession!)}
                     </RellyText>
                   </View>
-                )}
-              </Pressable>
+                  <View style={styles.courtPill}>
+                    <RellyText variant="bold" style={styles.courtPillText}>
+                      Court →
+                    </RellyText>
+                  </View>
+                </Pressable>
+              ))}
             </View>
           ) : null}
+
+          {/* 2. Centered Relly Hero Card with compact account status footer */}
+          <View style={styles.heroCard}>
+            <View style={styles.heroCenter}>
+              <RellyMascot pose="wave" size="lg" idleLoopSegment={[45, 96]} />
+              <RellyText variant="bold" style={styles.heroPrompt}>
+                Fair rounds. Fresh partners.
+              </RellyText>
+            </View>
+
+            {account ? (
+              <View style={styles.accountFooter}>
+                <View style={styles.accountIdentity}>
+                  <View style={styles.initialCircle}>
+                    <RellyText variant="display" style={styles.initialLetter}>
+                      {account.username.charAt(0).toUpperCase()}
+                    </RellyText>
+                  </View>
+                  <View style={styles.flex}>
+                    <RellyText variant="bold" style={styles.playingAsLabel}>
+                      Playing as
+                    </RellyText>
+                    <RellyText variant="bold" style={styles.usernameText} numberOfLines={1}>
+                      @{account.username}
+                    </RellyText>
+                  </View>
+                </View>
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push("/(tabs)/profile")}
+                >
+                  {({ pressed }) => (
+                    <View
+                      style={[
+                        styles.viewProfileBtn,
+                        {
+                          boxShadow: pressed ? "1px 1px 0px #000000" : "2.5px 2.5px 0px #000000",
+                          transform: pressed
+                            ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                            : [{ translateX: 0 }, { translateY: 0 }],
+                        },
+                      ]}
+                    >
+                      <RellyText variant="bold" style={styles.viewProfileText}>
+                        View Profile →
+                      </RellyText>
+                    </View>
+                  )}
+                </Pressable>
+              </View>
+            ) : null}
+          </View>
         </View>
 
         {/* 3. Your Groups Card */}
@@ -363,6 +363,7 @@ const styles = StyleSheet.create({
   },
   stickyWordmark: { fontSize: 22, color: colors.ink },
   content: { padding: spacing.lg, gap: 20, paddingBottom: spacing.xxl },
+  pageHeader: { gap: 20 },
   liveCard: {
     borderRadius: radii.card,
     borderWidth: 1.5,

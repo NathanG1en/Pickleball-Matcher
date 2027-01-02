@@ -10,6 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Project Instructions & Agent Guidelines
 
+**Repo layout** (#351): this is a pnpm monorepo. Paths below that start with `src/`, `tests/` or `migrations/` are inside `apps/web/`. Run `pnpm` scripts from the repo root (`pnpm lint`, `pnpm typecheck`, `pnpm test`) wherever an entry says `npm run`, and run `npx playwright` from `apps/web/`. For the mobile app, read section 5 first.
+
 ## 1. Test Updates & End-to-End (E2E) Guidelines
 
 ### Page Documentation
@@ -51,7 +53,7 @@ Key E2E specs for reference:
 - **Deployment Environments**: **Netlify** (`netlify.toml`, Node.js serverless runtime) is the production deployment; **Cloudflare Workers** (`wrangler.jsonc`, `.github/workflows/deploy-cloudflare.yml`) is used only for testing development/branch changes. Base production performance, runtime, and database-pooling recommendations on Netlify + Neon rather than Cloudflare Workers.
 - **New Packages**: package versions must be at least 7 days old (`.npmrc`). CI and the Cloudflare workflows run `npm run check:packages` before installing. Don't add an exception or raise a version past the limit without the user's approval.
 - **Player Accounts**: Group creation requires an authenticated player account. The creator is automatically added to the group roster as the host player. Account for the host player in expected player counts (e.g., host + 13 added players = 14 players on roster).
-- **Client-Server Convention** (#235): every write from the browser is a server action in `src/app/actions/` that returns `ActionResult` and handles errors through `runAction` / `guardAction` (`action-result.ts`). Reads come from Server Components; add a route handler under `src/app/api/` only for a read the browser must fetch itself (`polls/places` autocomplete, `polls/weather`, `push/*` status, `session/status`, live-session sync; `polls/weather` is a POST only to send its list of lookups) or for auth and external callers. The client dispatches server actions one at a time, so lookups that run while typing or in parallel stay route handlers.
+- **Client-Server Convention** (#235): every write from the browser is a server action in `src/app/actions/` that returns `ActionResult` and handles errors through `runAction` / `guardAction` (`action-result.ts`). Reads come from Server Components; add a route handler under `src/app/api/` only for a read the browser must fetch itself (`polls/places` autocomplete, `polls/weather`, `push/*` status, `session/status`, live-session sync; `polls/weather` is a POST only to send its list of lookups) or for auth and external callers. The mobile app reads and writes through `/api/v1` (section 5). The client dispatches server actions one at a time, so lookups that run while typing or in parallel stay route handlers.
 - **Where Code Goes** (#288, #291): put each piece in the layer that owns it, and copy `TournamentService` with `src/app/actions/tournaments.ts` as the reference example.
   - *Server action*: parse with Zod → check access → call one service method → `revalidatePath`. Transport concerns (cookies, sign-in throttle, Neon Auth calls) stay here too.
   - *Domain service* (`src/lib/domain/*-service.ts`): every rule, lookup and write behind that action. Extend the service that owns the concept; start a new one for a new concept. `group-organizers.ts` still has rules inline: move a rule into a service when you change it.
@@ -104,6 +106,39 @@ Key E2E specs for reference:
 - **Placeholder Values Only**: this repo is public. Tests, fixtures, docs and screenshots use obviously made-up values (`player@example.com`, `test-password-1`); GitGuardian fails a PR for realistic-looking ones, even in an earlier commit.
 - **Keep This File Current**: when a change sets or replaces a convention, edit its entry here in the same PR, and link the issue. Prefer an ESLint rule or a test where one can enforce it.
 - **Commit Message Style**: Do not add prefixes like `bug(...)`, `fix(...)`, `feat(...)`, etc. Explain the change made in plain, descriptive language alongside the issue tag.
+
+## 5. Mobile App Migration (PWA to React Native)
+
+`apps/mobile` is an Expo app that must match the PWA in `apps/web`. Read `MIGRATIONS.md` for progress and known gaps before starting.
+
+### Match the PWA by running it
+The running PWA is the reference. Do not port a screen from its source code alone, and do not call it matched until you have compared screenshots of both apps.
+
+1. **Start both apps** against a disposable local database filled with made-up players: `pnpm dev` (port 3000) and `pnpm mobile`. Use the same account and data in both.
+2. **Open the PWA first**, in a browser at 390×844, and go to the screen.
+3. **Use it and take screenshots of its behavior.** Capture the first view, then each state you can reach: scrolled, every tab, open sheets and menus, filled forms, validation errors, empty and loading states, and the result of each action. Note what each tap does and where it goes.
+4. **Read the PWA code** for that screen to find rules a screenshot can't show, such as permissions, polling and copy variants.
+5. **Build or fix the mobile screen**, reusing `apps/mobile/src/components/ui/`, `@relly/design-tokens` and `@relly/core`.
+6. **Repeat the same steps in the mobile app** and take a screenshot at each one:
+   ```bash
+   xcrun simctl openurl booted "exp://127.0.0.1:8081/--/<route>"
+   xcrun simctl io booted screenshot <name>.png
+   ```
+7. **Open each pair of screenshots and compare them.** Check layout, spacing, fonts, colors, icons, copy and data, then whether each action had the same result. Fix the differences and capture again until only native ones remain, such as the status bar, keyboard and share sheet.
+8. **Record the result** in `docs/mobile-visual-parity.md`: the states you compared, the device, and any difference left. Write "Verified" only for states you compared. Update `MIGRATIONS.md` if a gap opened or closed.
+
+`PARITY_USERNAME=... PARITY_PASSWORD=... node scripts/capture-mobile-parity-refs.mjs`, run from `apps/web/`, captures sign-in and the five tabs, at rest and scrolled. Add other screens with `PARITY_ROUTES`, and capture other states yourself. If you cannot run the simulator, say the screen is not compared.
+
+Repo screenshots are public: commit only ones showing made-up players, groups and ratings. Put working captures outside the repo.
+
+### Mobile code rules
+- **API** (#352): mobile reads and writes go through `/api/v1` and `@relly/api-client`. A route wraps its handler in `withApiV1`, parses with Zod, checks `can()`, and calls the same domain service as the web action. Put rules in the service, never in the route or the app. Hide private fields on the server, not in the app.
+- **Finish the whole path**: a control must do what it says. Check that a switch is saved on the server and that a queued write is both added and sent.
+- **Pressable styles**: never use `style={({ pressed }) => ...}` on `Pressable`; NativeWind drops those styles. Style a child `<View>` from render-prop children instead.
+- **Fonts**: use `RellyText`, and choose a weight by font face name, never `fontWeight`.
+- **Transforms**: never pass `transform: undefined`; pass zero offsets.
+- **Branches**: branch from `202-react-native-migration` and merge back into it, not into `development`.
+- **Checks**: run `pnpm typecheck` and `pnpm --filter @relly/mobile test`. Lint and `audit:ui` do not cover `apps/mobile`, so check design rules by hand.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 

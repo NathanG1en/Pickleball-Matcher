@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 
@@ -8,6 +9,8 @@ import {
   BottomSheet,
   Button,
   Card,
+  MobileScrollIconButton,
+  PageHeader,
   PlayerAvatar,
   RellyText,
   Screen,
@@ -62,6 +65,7 @@ export function OpenPlayLiveView({
   submittingGame,
   endingSession,
 }: OpenPlayLiveViewProps) {
+  const router = useRouter();
   const [format, setFormat] = useState<FormatMode>("2v2");
   const [team1Ids, setTeam1Ids] = useState<string[]>([]);
   const [team2Ids, setTeam2Ids] = useState<string[]>([]);
@@ -154,9 +158,25 @@ export function OpenPlayLiveView({
   }, [games, gamesFilter, viewerPlayer]);
 
   return (
-    <Screen>
+    <Screen
+      scrollHeader={{
+        title: session.name || "Open Play",
+        onBack: () => router.back(),
+        backLabel: "Back to group",
+        rightSlot: (
+          <MobileScrollIconButton
+            accessibilityLabel="Open session options"
+            onPress={() => setOptionsSheetOpen(true)}
+          >
+            <RellyText variant="extrabold" style={styles.moreText}>
+              ···
+            </RellyText>
+          </MobileScrollIconButton>
+        ),
+      }}
+    >
       {/* Top Bar */}
-      <View style={styles.topBar}>
+      <PageHeader style={styles.topBar}>
         <BackButton label="Group" />
         <Pressable
           accessibilityRole="button"
@@ -181,7 +201,7 @@ export function OpenPlayLiveView({
             </View>
           )}
         </Pressable>
-      </View>
+      </PageHeader>
 
       {/* Unboxed Header */}
       <View style={styles.headerBlock}>

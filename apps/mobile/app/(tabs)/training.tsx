@@ -13,6 +13,9 @@ import {
   Button,
   Card,
   FlameIcon,
+  MobileScrollIconButton,
+  PageHeader,
+  PlusIcon,
   RellyMascot,
   RellyText,
   Screen,
@@ -66,10 +69,26 @@ export default function TrainingTabScreen() {
   const inWeekChallengeIds = (activePlan?.items ?? []).map((i) => i.challengeId);
 
   return (
-    <Screen>
-      <RellyText variant="display" style={styles.title}>
-        TRAINING & CHALLENGES
-      </RellyText>
+    <Screen
+      scrollHeader={{
+        align: "center",
+        title: "Training",
+        rightSlot: (
+          <MobileScrollIconButton
+            variant="accent"
+            accessibilityLabel="Browse drills"
+            onPress={() => setTab("library")}
+          >
+            <PlusIcon size={16} color={colors.ink} strokeWidth={2.6} />
+          </MobileScrollIconButton>
+        ),
+      }}
+    >
+      <PageHeader>
+        <RellyText variant="display" style={styles.title}>
+          TRAINING & CHALLENGES
+        </RellyText>
+      </PageHeader>
 
       {/* Segmented pill bar matching web */}
       <View style={styles.tabBar}>

@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -28,6 +28,8 @@ import {
   BottomSheet,
   Button,
   Card,
+  MobileScrollIconButton,
+  PageHeader,
   PlayerAvatar,
   RellyText,
   Screen,
@@ -59,6 +61,7 @@ export default function LiveSessionScreen() {
     groupId: string;
     sessionId: string;
   }>();
+  const router = useRouter();
   const { api, account } = useAuth();
   const queryClient = useQueryClient();
 
@@ -384,8 +387,40 @@ export default function LiveSessionScreen() {
   }
 
   return (
-    <Screen>
-      <View style={styles.topRow}>
+    <Screen
+      scrollHeader={
+        session
+          ? {
+              align: "center",
+              onBack: () => router.back(),
+              backLabel: "Back to group",
+              title:
+                session.currentRoundNumber > 0
+                  ? `Round ${session.currentRoundNumber}`
+                  : session.name || "Session",
+              rightSlot: (
+                <>
+                  <MobileScrollIconButton
+                    accessibilityLabel="Open session settings"
+                    onPress={() => setSessionSettingsOpen(true)}
+                  >
+                    <SettingsIcon size={16} color={colors.ink} />
+                  </MobileScrollIconButton>
+                  <MobileScrollIconButton
+                    accessibilityLabel="Open session options"
+                    onPress={() => setSessionOverflowOpen(true)}
+                  >
+                    <RellyText variant="extrabold" style={styles.headerMoreText}>
+                      ···
+                    </RellyText>
+                  </MobileScrollIconButton>
+                </>
+              ),
+            }
+          : undefined
+      }
+    >
+      <PageHeader style={styles.topRow}>
         <BackButton label="Group" />
         <View style={styles.topActions}>
           {session?.status === "active" ? (
@@ -435,7 +470,7 @@ export default function LiveSessionScreen() {
             )}
           </Pressable>
         </View>
-      </View>
+      </PageHeader>
 
       {!isOnline ? (
         <Card style={styles.warningCard}>
