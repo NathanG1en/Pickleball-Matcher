@@ -11,6 +11,7 @@ import {
   Card,
   ChevronRightIcon,
   FilterIcon,
+  MobileScrollIconButton,
   PlayersIcon,
   RellyText,
   Screen,
@@ -50,7 +51,21 @@ export default function PlayersTabScreen() {
   }, [genderFilter, minRatingBand, playersQuery.data?.players]);
 
   return (
-    <Screen>
+    <Screen
+      scrollHeader={{
+        align: "center",
+        title: "Find Players",
+        rightSlot: (
+          <MobileScrollIconButton
+            variant={activeFilterCount > 0 ? "accent" : "white"}
+            accessibilityLabel="Filter players"
+            onPress={() => setFilterSheetOpen(true)}
+          >
+            <FilterIcon size={16} color={colors.ink} />
+          </MobileScrollIconButton>
+        ),
+      }}
+    >
       <RellyText variant="display" style={styles.title}>
         FIND PLAYERS
       </RellyText>

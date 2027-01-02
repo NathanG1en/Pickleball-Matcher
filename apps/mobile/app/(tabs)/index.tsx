@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -8,7 +8,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 
 import type { GroupSummary } from "@relly/api-client";
@@ -18,6 +18,7 @@ import {
   Card,
   ChevronRightIcon,
   GroupsIcon,
+  MobileScrollHeader,
   PlayersIcon,
   RellyMascot,
   RellyText,
@@ -42,7 +43,7 @@ function liveSessionLabel(live: NonNullable<GroupSummary["activeSession"]>): str
 export default function HomeScreen() {
   const { api, account } = useAuth();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [showStickyHeader, setShowStickyHeader] = useState(false);
 
   const groupsQuery = useQuery({
@@ -66,18 +67,17 @@ export default function HomeScreen() {
         </Svg>
       </View>
 
-      {showStickyHeader ? (
-        <View style={[styles.stickyBar, { paddingTop: insets.top }]}>
-          <View style={styles.stickyInner}>
-            <RellyMascot pose="peek" size="xs" hideExclamation playbackMode="hover" />
-            <RellyText variant="wordmark" style={styles.stickyWordmark}>
-              relly
-            </RellyText>
-          </View>
-        </View>
-      ) : null}
+      <MobileScrollHeader
+        visible={showStickyHeader}
+        align="left"
+        isWordmark
+        leading={<RellyMascot pose="peek" size="xs" hideExclamation playbackMode="hover" />}
+        title="relly"
+        onTapTitle={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+      />
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.content}
         scrollEventThrottle={16}
         onScroll={(e) => {

@@ -19,6 +19,7 @@ import {
   ChevronRightIcon,
   GlobeIcon,
   LockIcon,
+  MobileScrollStatusPill,
   PlayerAvatar,
   RellyText,
   Screen,
@@ -121,7 +122,28 @@ export default function PublicPlayerProfileScreen() {
   const tier = duprNum !== null && Number.isFinite(duprNum) ? getSkillTier(duprNum) : null;
 
   return (
-    <Screen>
+    <Screen
+      scrollHeader={{
+        align: "center",
+        threshold: 160,
+        onBack: () => router.back(),
+        backLabel: "Back to players",
+        leading: (
+          <PlayerAvatar
+            name={data.player.name}
+            color={data.player.avatarColor}
+            avatarIcon={data.player.avatarIcon}
+            size={28}
+          />
+        ),
+        title: data.player.name,
+        subtitle: `@${data.player.username}`,
+        rightSlot:
+          perms.canViewRatingStats && data.player.dupr ? (
+            <MobileScrollStatusPill label={data.player.dupr} tone="accent" />
+          ) : undefined,
+      }}
+    >
       <BackButton label="Players" />
 
       <Card style={styles.heroCard}>

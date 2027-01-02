@@ -19,6 +19,7 @@ import {
   Card,
   ChevronRightIcon,
   GlobeIcon,
+  MobileScrollStatusPill,
   PlayerAvatar,
   RellyMascot,
   RellyText,
@@ -145,7 +146,27 @@ export default function ProfileScreen() {
   const groups = groupsQuery.data?.groups ?? [];
 
   return (
-    <Screen>
+    <Screen
+      scrollHeader={
+        account
+          ? {
+              align: "center",
+              threshold: 160,
+              leading: (
+                <PlayerAvatar
+                  name={account.name}
+                  color={account.avatarColor}
+                  avatarIcon={account.avatarIcon}
+                  size={28}
+                />
+              ),
+              title: account.name,
+              subtitle: `@${account.username}`,
+              rightSlot: <MobileScrollStatusPill label={account.dupr} tone="accent" />,
+            }
+          : undefined
+      }
+    >
       {account ? (
         <Card style={styles.heroCard}>
           <View style={styles.heroTopRow}>

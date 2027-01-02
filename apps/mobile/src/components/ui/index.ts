@@ -3,6 +3,13 @@ export { BottomSheet, type BottomSheetProps } from "./bottom-sheet";
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./button";
 export { Card, type CardProps } from "./card";
 export * from "./icons";
+export {
+  MobileScrollHeader,
+  MobileScrollIconButton,
+  MobileScrollStatusPill,
+  type MobileScrollHeaderConfig,
+  type MobileScrollHeaderProps,
+} from "./mobile-scroll-header";
 export { PlayerAvatar } from "./player-avatar";
 export { RellyMascot, type RellyPose, type RellySize } from "./relly-mascot";
 export { RellyText, type RellyTextProps, type RellyTextVariant } from "./relly-text";

@@ -124,7 +124,15 @@ export default function NewPollScreen() {
   }
 
   return (
-    <Screen>
+    <Screen
+      scrollHeader={{
+        align: "center",
+        onBack: () => router.back(),
+        backLabel: "Back to group",
+        title: pollType === "open_signup" ? "New Open Signup" : "New Court Poll",
+        subtitle: groupName || undefined,
+      }}
+    >
       <BackButton label="Group" />
 
       <View style={styles.headerBlock}>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -38,8 +38,12 @@ import {
   ChevronRightIcon,
   GroupPaddleBadgeIcon,
   GroupsIcon,
+  MobileScrollHeader,
+  MobileScrollIconButton,
+  MobileScrollStatusPill,
   PlayCircleIcon,
   PlayerAvatar,
+  PlusIcon,
   RellyText,
   SettingsIcon,
   ShareIcon,
@@ -66,6 +70,8 @@ export default function GroupDashboardScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { api } = useAuth();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [showScrollHeader, setShowScrollHeader] = useState(false);
   const [tab, setTab] = useState<GroupTab>("roster");
   const [rosterSearch, setRosterSearch] = useState("");
   const [addPlayerSheetOpen, setAddPlayerSheetOpen] = useState(false);
@@ -207,7 +213,14 @@ export default function GroupDashboardScreen() {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.content}
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          const y = e.nativeEvent.contentOffset.y;
+          if (y > 140 && !showScrollHeader) setShowScrollHeader(true);
+          else if (y <= 140 && showScrollHeader) setShowScrollHeader(false);
+        }}
         refreshControl={
           <RefreshControl
             refreshing={dashboardQuery.isRefetching}
@@ -620,6 +633,43 @@ export default function GroupDashboardScreen() {
           </>
         ) : null}
       </ScrollView>
+
+      {data ? (
+        <MobileScrollHeader
+          visible={showScrollHeader}
+          align="center"
+          onBack={() => router.back()}
+          backLabel="Back to groups"
+          title={data.group.name}
+          onTapTitle={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          rightSlot={
+            data.activeSession ? (
+              <MobileScrollStatusPill
+                label="Live"
+                tone="live-soft"
+                onPress={() =>
+                  router.push({
+                    pathname: "/g/[groupId]/sessions/[sessionId]",
+                    params: { groupId, sessionId: data.activeSession!.id },
+                  })
+                }
+              />
+            ) : data.permissions.canStartSession ? (
+              <MobileScrollIconButton
+                variant="accent"
+                accessibilityLabel="Start session"
+                onPress={() =>
+                  data.permissions.canOrganize
+                    ? setStartSessionSheetOpen(true)
+                    : startOpenPlay.mutate()
+                }
+              >
+                <PlusIcon size={16} color={colors.ink} strokeWidth={2.6} />
+              </MobileScrollIconButton>
+            ) : undefined
+          }
+        />
+      ) : null}
 
       {/* BOTTOM SHEET 0: Start New Session (2-format sheet for hosts/organizers) */}
       <BottomSheet

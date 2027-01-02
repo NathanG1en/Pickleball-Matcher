@@ -4,7 +4,16 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
-import { Button, Card, PlayersIcon, RellyText, Screen, TextField } from "@/components/ui";
+import {
+  Button,
+  Card,
+  MobileScrollIconButton,
+  PlayersIcon,
+  PlusIcon,
+  RellyText,
+  Screen,
+  TextField,
+} from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
 /**
@@ -42,7 +51,21 @@ export default function GroupsTabScreen() {
   }, [groupsQuery.data?.groups, search]);
 
   return (
-    <Screen>
+    <Screen
+      scrollHeader={{
+        align: "left",
+        title: "Find a group",
+        rightSlot: (
+          <MobileScrollIconButton
+            variant="accent"
+            accessibilityLabel="Create group"
+            onPress={() => setShowCreate(true)}
+          >
+            <PlusIcon size={16} color={colors.ink} strokeWidth={2.6} />
+          </MobileScrollIconButton>
+        ),
+      }}
+    >
       <View style={styles.headerRow}>
         <RellyText variant="display" style={styles.title}>
           FIND A GROUP

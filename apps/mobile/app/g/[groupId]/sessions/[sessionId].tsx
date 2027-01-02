@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -28,6 +28,7 @@ import {
   BottomSheet,
   Button,
   Card,
+  MobileScrollStatusPill,
   PlayerAvatar,
   RellyText,
   Screen,
@@ -59,6 +60,7 @@ export default function LiveSessionScreen() {
     groupId: string;
     sessionId: string;
   }>();
+  const router = useRouter();
   const { api, account } = useAuth();
   const queryClient = useQueryClient();
 
@@ -384,7 +386,29 @@ export default function LiveSessionScreen() {
   }
 
   return (
-    <Screen>
+    <Screen
+      scrollHeader={
+        session
+          ? {
+              align: "center",
+              threshold: 100,
+              onBack: () => router.back(),
+              backLabel: "Back to group",
+              title: session.name || "Live Session",
+              rightSlot: (
+                <MobileScrollStatusPill
+                  label={
+                    session.status === "active"
+                      ? `Round ${session.currentRoundNumber}`
+                      : "Completed"
+                  }
+                  tone={session.status === "active" ? "live" : "neutral"}
+                />
+              ),
+            }
+          : undefined
+      }
+    >
       <View style={styles.topRow}>
         <BackButton label="Group" />
         <View style={styles.topActions}>
