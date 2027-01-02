@@ -1,4 +1,9 @@
-import type { PlayerGender, PlayerSkillLevel, RoundProposal } from "@relly/core";
+import type {
+  ChallengeTemplateRecord,
+  PlayerGender,
+  PlayerSkillLevel,
+  RoundProposal,
+} from "@relly/core";
 
 export interface ApiSuccessEnvelope<T> {
   readonly ok: true;
@@ -216,6 +221,51 @@ export interface PublicPlayerProfileResponse {
     readonly name: string;
     readonly playerCount: number;
   }[];
+}
+
+export interface TrainingPlanItemSummary {
+  readonly id: string;
+  readonly planId: string;
+  readonly challengeId: string;
+  readonly customGoalDescription?: string | null;
+  readonly targetBenchmark?: number | null;
+  readonly sortOrder: number;
+  readonly challenge?: ChallengeTemplateRecord;
+}
+
+export interface TrainingPlanSummary {
+  readonly plan: {
+    readonly id: string;
+    readonly accountId: string;
+    readonly year: number;
+    readonly weekNumber: number;
+    readonly title: string;
+    readonly focusNotes?: string | null;
+  };
+  readonly items: readonly TrainingPlanItemSummary[];
+  readonly completedChallengeIds: readonly string[];
+}
+
+export interface TrainingResultItem {
+  readonly id: string;
+  readonly challengeId: string;
+  readonly accountId?: string | null;
+  readonly groupId?: string | null;
+  readonly scorePrimary: number;
+  readonly scoreSecondary?: number | null;
+  readonly metricValue: number;
+  readonly notes?: string | null;
+  readonly recordedAt: string;
+}
+
+export interface TrainingSummaryResponse {
+  readonly plans: readonly TrainingPlanSummary[];
+  readonly recentResults: readonly TrainingResultItem[];
+  readonly drills: readonly ChallengeTemplateRecord[];
+  readonly currentYear: number;
+  readonly currentWeekNumber: number;
+  readonly streakWeeks: number;
+  readonly personalBests: Readonly<Record<string, number>>;
 }
 
 export interface PollSummaryItem {
@@ -678,12 +728,46 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
     },
 
     training: {
-      summary: () =>
+      summary: () => request<TrainingSummaryResponse>("GET", "/api/v1/training"),
+      addPlanDrill: (input: {
+        challengeId: string;
+        weekOverride?: { year: number; weekNumber: number };
+      }) =>
+        request<{ planId: string; alreadyPresent: boolean }>(
+          "POST",
+          "/api/v1/training/plan/drills",
+          input,
+        ),
+      removePlanDrill: (input: {
+        challengeId: string;
+        weekOverride?: { year: number; weekNumber: number };
+      }) =>
+        request<{ planId: string; removed: boolean }>(
+          "DELETE",
+          "/api/v1/training/plan/drills",
+          input,
+        ),
+      recordResult: (input: {
+        challengeId: string;
+        groupId?: string | null;
+        planItemId?: string | null;
+        scorePrimary: number;
+        scoreSecondary?: number;
+        completed?: boolean;
+        notes?: string | null;
+        practiceDate?: string;
+      }) =>
         request<{
-          plans: readonly unknown[];
-          recentResults: readonly unknown[];
-          drills: readonly { id: string; title: string; skillCategory: string }[];
-        }>("GET", "/api/v1/training"),
+          resultId: string;
+          metricValue: number;
+          isPersonalBest: boolean;
+          pointsEarned: number;
+          metTargetBenchmark: boolean;
+        }>("POST", "/api/v1/training/results", {
+          completed: true,
+          participantPlayerIds: [],
+          ...input,
+        }),
     },
 
     players: {
