@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
+import type { PlayerGender } from "@relly/core";
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
 import {
   BottomSheet,
@@ -9,7 +11,6 @@ import {
   Card,
   ChevronRightIcon,
   FilterIcon,
-  PlayerAvatar,
   PlayersIcon,
   RellyText,
   Screen,
@@ -17,33 +18,36 @@ import {
 import { useAuth } from "@/lib/auth-context";
 
 /**
- * 1:1 match of `apps/web/src/app/(app)/players/find/page.tsx` (`06-players.png`):
- * `FIND PLAYERS`, search bar + filter icon button, and shadowed white player cards
- * with yellow `You` pill, `@username · Rating: X.XX`, and right chevron.
+ * 1:1 match of `apps/web/src/app/players/find/page.tsx` (`docs/pages/players.md`):
+ * - Includes ALL registered accounts (both public and private)
+ * - Shows `gender` only when allowed by the player's Profile visibility
+ * - Shows `Rating: X.XX` only when allowed by the player's Rating visibility
+ * - Players with hidden gender or rating are excluded when that filter is active
+ * - Tapping any player opens `/players/[username]` with full server-side privacy intact
  */
 export default function PlayersTabScreen() {
+  const router = useRouter();
   const { api, account } = useAuth();
   const [query, setQuery] = useState("");
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
-  const [minDupr, setMinDupr] = useState<number | null>(null);
-  const [selectedPlayer, setSelectedPlayer] = useState<{
-    readonly id: string;
-    readonly name: string;
-    readonly username: string;
-    readonly dupr: string;
-    readonly avatarColor: string | null;
-  } | null>(null);
+  const [genderFilter, setGenderFilter] = useState<PlayerGender | null>(null);
+  const [minRatingBand, setMinRatingBand] = useState<number | null>(null);
 
   const playersQuery = useQuery({
     queryKey: ["players-discover", query.trim()],
     queryFn: () => api.players.discover(query.trim()),
   });
 
+  const activeFilterCount = (genderFilter ? 1 : 0) + (minRatingBand ? 1 : 0);
+
   const players = useMemo(() => {
     const list = playersQuery.data?.players ?? [];
-    if (minDupr === null) return list;
-    return list.filter((p) => Number(p.dupr) >= minDupr);
-  }, [minDupr, playersQuery.data?.players]);
+    return list.filter((p) => {
+      if (genderFilter && p.gender !== genderFilter) return false;
+      if (minRatingBand !== null && p.ratingBand < minRatingBand) return false;
+      return true;
+    });
+  }, [genderFilter, minRatingBand, playersQuery.data?.players]);
 
   return (
     <Screen>
@@ -63,6 +67,13 @@ export default function PlayersTabScreen() {
             placeholderTextColor={colors.muted}
             style={styles.searchInput}
           />
+          {query.length > 0 ? (
+            <Pressable onPress={() => setQuery("")} hitSlop={8} accessibilityLabel="Clear search">
+              <RellyText variant="extrabold" style={styles.clearBtn}>
+                ✕
+              </RellyText>
+            </Pressable>
+          ) : null}
         </View>
         <Pressable
           accessibilityRole="button"
@@ -73,6 +84,7 @@ export default function PlayersTabScreen() {
             <View
               style={[
                 styles.filterBtn,
+                activeFilterCount > 0 && styles.filterBtnActive,
                 {
                   boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
                   transform: pressed
@@ -82,6 +94,13 @@ export default function PlayersTabScreen() {
               ]}
             >
               <FilterIcon size={18} color={colors.ink} />
+              {activeFilterCount > 0 ? (
+                <View style={styles.filterBadge}>
+                  <RellyText variant="extrabold" style={styles.filterBadgeText}>
+                    {activeFilterCount}
+                  </RellyText>
+                </View>
+              ) : null}
             </View>
           )}
         </Pressable>
@@ -90,18 +109,30 @@ export default function PlayersTabScreen() {
       {players.length === 0 ? (
         <Card style={styles.emptyCard}>
           <RellyText variant="body" style={styles.meta}>
-            No matching public players.
+            No matching players.
           </RellyText>
         </Card>
       ) : (
         <View style={styles.list}>
           {players.map((player) => {
             const isSelf = account?.id === player.id;
+            const genderLabel =
+              player.gender === "male" ? "Male" : player.gender === "female" ? "Female" : null;
+
             return (
               <Pressable
                 key={player.id}
                 accessibilityRole="button"
-                onPress={() => setSelectedPlayer(player)}
+                onPress={() => {
+                  if (isSelf) {
+                    router.push("/(tabs)/profile");
+                  } else {
+                    router.push({
+                      pathname: "/players/[username]",
+                      params: { username: player.username },
+                    });
+                  }
+                }}
               >
                 {({ pressed }) => (
                   <View
@@ -132,10 +163,15 @@ export default function PlayersTabScreen() {
                         <RellyText variant="bold" style={styles.handle}>
                           @{player.username}
                         </RellyText>
-                        {"  ·  Rating: "}
-                        <RellyText variant="bold" style={styles.handle}>
-                          {player.dupr}
-                        </RellyText>
+                        {genderLabel ? `  ·  ${genderLabel}` : ""}
+                        {player.dupr ? (
+                          <>
+                            {"  ·  Rating: "}
+                            <RellyText variant="bold" style={styles.handle}>
+                              {player.dupr}
+                            </RellyText>
+                          </>
+                        ) : null}
                       </RellyText>
                     </View>
                     <ChevronRightIcon size={18} color={colors.ink} />
@@ -147,81 +183,78 @@ export default function PlayersTabScreen() {
         </View>
       )}
 
-      {/* Filter Players BottomSheet */}
+      {/* Filter Players BottomSheet (`docs/pages/players.md`) */}
       <BottomSheet
         visible={filterSheetOpen}
         onClose={() => setFilterSheetOpen(false)}
         title="FILTER PLAYERS"
-        footer={
-          <Button label="Done" size="lg" onPress={() => setFilterSheetOpen(false)} />
-        }
-      >
-        <RellyText variant="bold" style={styles.name}>
-          Minimum Skill Level
-        </RellyText>
-        <View style={styles.filterRow}>
-          {[
-            { label: "Any", value: null },
-            { label: "3.0+", value: 3.0 },
-            { label: "3.5+", value: 3.5 },
-            { label: "4.0+", value: 4.0 },
-          ].map((opt) => (
-            <Pressable key={opt.label} onPress={() => setMinDupr(opt.value)}>
-              <View style={[styles.chip, minDupr === opt.value && styles.chipActive]}>
-                <RellyText variant="bold" style={styles.chipText}>
-                  {opt.label}
-                </RellyText>
-              </View>
+        headerRight={
+          activeFilterCount > 0 ? (
+            <Pressable
+              onPress={() => {
+                setGenderFilter(null);
+                setMinRatingBand(null);
+              }}
+            >
+              <RellyText variant="bold" style={styles.resetLink}>
+                Reset all
+              </RellyText>
             </Pressable>
-          ))}
-        </View>
-      </BottomSheet>
-
-      {/* Player Preview BottomSheet */}
-      <BottomSheet
-        visible={selectedPlayer !== null}
-        onClose={() => setSelectedPlayer(null)}
-        title={selectedPlayer?.name ?? "PLAYER"}
-        subtitle={selectedPlayer ? `@${selectedPlayer.username}` : undefined}
+          ) : null
+        }
+        footer={<Button label="Done" size="lg" onPress={() => setFilterSheetOpen(false)} />}
       >
-        {selectedPlayer ? (
-          <View style={styles.previewRow}>
-            <PlayerAvatar
-              name={selectedPlayer.name}
-              color={selectedPlayer.avatarColor}
-              size={54}
-            />
-            <View style={styles.flex}>
-              <RellyText variant="extrabold" style={styles.name}>
-                {selectedPlayer.name}
-              </RellyText>
-              <RellyText variant="body" style={styles.meta}>
-                @{selectedPlayer.username}
-              </RellyText>
-            </View>
-            <View style={styles.ratingPill}>
-              <RellyText variant="mono" style={styles.ratingText}>
-                {selectedPlayer.dupr}
-              </RellyText>
-            </View>
+        <View style={styles.filterGroup}>
+          <RellyText variant="bold" style={styles.name}>
+            Gender
+          </RellyText>
+          <View style={styles.filterRow}>
+            {[
+              { label: "All", value: null as PlayerGender | null },
+              { label: "Male", value: "male" as PlayerGender },
+              { label: "Female", value: "female" as PlayerGender },
+            ].map((opt) => (
+              <Pressable key={opt.label} onPress={() => setGenderFilter(opt.value)}>
+                <View style={[styles.chip, genderFilter === opt.value && styles.chipActive]}>
+                  <RellyText variant="bold" style={styles.chipText}>
+                    {opt.label}
+                  </RellyText>
+                </View>
+              </Pressable>
+            ))}
           </View>
-        ) : null}
+        </View>
+
+        <View style={styles.filterGroup}>
+          <RellyText variant="bold" style={styles.name}>
+            Minimum Rating (DUPR)
+          </RellyText>
+          <View style={styles.filterRow}>
+            {[
+              { label: "All", value: null as number | null },
+              { label: "3.0+", value: 3.0 },
+              { label: "3.5+", value: 3.5 },
+              { label: "4.0+", value: 4.0 },
+              { label: "4.5+", value: 4.5 },
+            ].map((opt) => (
+              <Pressable key={opt.label} onPress={() => setMinRatingBand(opt.value)}>
+                <View style={[styles.chip, minRatingBand === opt.value && styles.chipActive]}>
+                  <RellyText variant="bold" style={styles.chipText}>
+                    {opt.label}
+                  </RellyText>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        </View>
       </BottomSheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: {
-    fontSize: 34,
-    lineHeight: 36,
-    color: colors.ink,
-  },
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
+  title: { fontSize: 34, lineHeight: 36, color: colors.ink },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   searchBox: {
     flex: 1,
     flexDirection: "row",
@@ -242,6 +275,7 @@ const styles = StyleSheet.create({
     fontSize: typography.minInputFontSize,
     color: colors.ink,
   },
+  clearBtn: { fontSize: 15, color: colors.mutedStrong },
   filterBtn: {
     width: 48,
     height: 48,
@@ -251,13 +285,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     alignItems: "center",
     justifyContent: "center",
+    position: "relative",
   },
-  emptyCard: {
-    paddingVertical: spacing.lg,
+  filterBtnActive: { backgroundColor: colors.accent },
+  filterBadge: {
+    position: "absolute",
+    top: -6,
+    right: -6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.ink,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  list: {
-    gap: 12,
-  },
+  filterBadgeText: { fontSize: 11, color: colors.accent },
+  emptyCard: { paddingVertical: spacing.lg },
+  list: { gap: 12 },
   playerCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -270,19 +314,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 15,
   },
-  flex: {
-    flex: 1,
-    gap: 4,
-  },
-  nameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  name: {
-    fontSize: 16,
-    color: colors.ink,
-  },
+  flex: { flex: 1, gap: 4 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  name: { fontSize: 16, color: colors.ink },
   youPill: {
     backgroundColor: colors.warning,
     borderWidth: 1.5,
@@ -291,18 +325,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 1,
   },
-  youPillText: {
-    fontSize: 11,
-    color: colors.ink,
-  },
-  meta: {
-    fontSize: 13,
-    color: colors.mutedStrong,
-  },
-  handle: {
-    fontSize: 13,
-    color: colors.ink,
-  },
+  youPillText: { fontSize: 11, color: colors.ink },
+  meta: { fontSize: 13, color: colors.mutedStrong },
+  handle: { fontSize: 13, color: colors.ink },
+  resetLink: { fontSize: 13, color: colors.ink, textDecorationLine: "underline" },
+  filterGroup: { gap: 8 },
   filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 14,
@@ -314,14 +341,4 @@ const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: colors.accent },
   chipText: { fontSize: 13, color: colors.ink },
-  previewRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  ratingPill: {
-    backgroundColor: colors.accent,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    borderRadius: radii.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-  },
-  ratingText: { fontSize: 14, color: colors.ink },
 });
