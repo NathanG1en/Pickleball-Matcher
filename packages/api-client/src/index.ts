@@ -278,6 +278,10 @@ export interface PollSummaryItem {
   readonly votingDeadline: string;
   readonly confirmedOptionId: string | null;
   readonly createdAt: string;
+  readonly votingOpen?: boolean;
+  readonly totalResponded?: number;
+  readonly audienceCount?: number;
+  readonly options?: readonly SerializedPollOptionItem[];
 }
 
 export interface SerializedPollOptionItem {

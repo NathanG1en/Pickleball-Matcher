@@ -325,11 +325,11 @@ export default function ProfileScreen() {
           <ChemistrySpotlightCard bestPartner={bestPartner} />
 
           <Card style={styles.groupsCard}>
-            <View style={styles.groupsHeader}>
+            <View style={[styles.groupsHeader, { flexWrap: "wrap", rowGap: 8 }]}>
               <RellyText variant="display" style={styles.sectionTitle}>
                 MY GROUPS
               </RellyText>
-              <View style={styles.groupsActions}>
+              <View style={[styles.groupsActions, { flexWrap: "wrap" }]}>
                 <Button
                   label="Create"
                   size="sm"
