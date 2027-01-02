@@ -47,6 +47,39 @@ export const colors = {
   disabledBorder: "#a3a3a3",
 } as const;
 
+/**
+ * The softer shades the PWA takes from Tailwind for statuses: a recorded game (emerald), a
+ * warning strip (rose, amber) and quiet greys. Use `colors` first.
+ */
+export const tones = {
+  neutral50: "#fafafa",
+  neutral100: "#f5f5f5",
+  neutral200: "#e5e5e5",
+  neutral300: "#d4d4d4",
+  neutral400: "#a3a3a3",
+  neutral700: "#404040",
+  neutral800: "#262626",
+  emerald50: "#ecfdf5",
+  emerald100: "#d0fae5",
+  emerald600: "#009966",
+  emerald700: "#007a55",
+  emerald800: "#006045",
+  emerald900: "#004f3b",
+  rose50: "#fff1f2",
+  rose200: "#ffccd3",
+  rose900: "#8b0836",
+  amber50: "#fffbeb",
+  amber100: "#fef3c6",
+  amber300: "#ffd230",
+  amber800: "#973c00",
+  red600: "#e7000b",
+  red700: "#c10007",
+  lime50: "#f7fee7",
+  accentTint: "rgba(204, 255, 0, 0.2)",
+  warningTint: "rgba(253, 224, 71, 0.2)",
+  scrim: "rgba(0, 0, 0, 0.55)",
+} as const;
+
 /** Soft fills for alerts, team blocks and highlight cards. Pairs are gradient start and end. */
 export const tints = {
   errorBg: "#fee2e2",
@@ -122,6 +155,8 @@ export const spacing = {
 
 export const tokens = {
   colors,
+  tones,
+  tints,
   radii,
   borders,
   interactiveShadows,

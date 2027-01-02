@@ -15,14 +15,27 @@ import type { PlayCountRow } from "@/lib/sessions/play-count";
 import { getFirstServingTeam } from "@/lib/rounds/first-serve";
 
 import type { RoundProposal } from "@/lib/domain/types";
-import type { BaseMatchSummary } from "@/components/sessions/match-types";
+import {
+  calculateWinnerSelection,
+  getMatchWinnerState,
+  getViewerRoundState,
+  isTiedScore,
+  isValidScorePair,
+  roundProgressHelper,
+  saveAndStartBlocker,
+  type MatchScoreEntry,
+  type ViewerRoundState,
+} from "@/lib/rounds/score-entry";
 
-export interface MatchScoreEntry extends BaseMatchSummary {
-  /** Player ids in the same order as team1Names / team2Names, used to find the viewer. */
-  readonly version: number;
-  readonly startedAt?: Date | string | null;
-  readonly completedAt?: Date | string | null;
-}
+export {
+  calculateWinnerSelection,
+  cancelMatchWarning,
+  getMatchWinnerState,
+  getViewerRoundState,
+  isTiedScore,
+  saveAndStartBlocker,
+} from "@/lib/rounds/score-entry";
+export type { MatchScoreEntry } from "@/lib/rounds/score-entry";
 
 export type ScoreDrafts = Readonly<Record<string, { team1: string; team2: string }>>;
 
@@ -59,72 +72,6 @@ export interface ResultsEntryViewProps {
   readonly sittingPlayerIds?: readonly string[];
   readonly playCountRows?: readonly PlayCountRow[];
   readonly showFirstServer?: boolean;
-}
-
-/** What cancelling this match throws away, for the confirmation dialog. */
-export function cancelMatchWarning(match: Pick<MatchScoreEntry, "status" | "team1Score" | "team2Score">): string {
-  if (match.status === "completed" && match.team1Score !== null && match.team2Score !== null) {
-    return `This removes the ${match.team1Score}–${match.team2Score} result and the rating changes from it. It can't be undone.`;
-  }
-  return "Nobody on this court gets a result this round. It can't be undone.";
-}
-
-/** Why Save & Start is unavailable, in words an organizer can act on; null when it isn't blocked. */
-export function isTiedScore(scores: { team1: string; team2: string }): boolean {
-  if (scores.team1.trim() === "" || scores.team2.trim() === "") return false;
-  return Number(scores.team1) === Number(scores.team2);
-}
-
-export function saveAndStartBlocker(
-  matches: readonly MatchScoreEntry[],
-  getScores: (match: MatchScoreEntry) => { team1: string; team2: string },
-  hasScoreErrors: boolean,
-): string | null {
-  if (hasScoreErrors) return "Fix the score errors above to continue.";
-  const needing = matches
-    .filter((m) => {
-      if (m.status === "cancelled") return false;
-      const s = getScores(m);
-      const t1 = Number(s.team1);
-      const t2 = Number(s.team2);
-      return !s.team1 || !s.team2 || !Number.isSafeInteger(t1) || !Number.isSafeInteger(t2) || t1 === t2 || t1 < 0 || t2 < 0;
-    })
-    .map((m) => m.courtNumber);
-  if (needing.length === 0) return null;
-  const courts = needing.length === 1
-    ? `Court ${needing[0]} needs a score`
-    : `Courts ${needing.slice(0, -1).join(", ")} and ${needing.at(-1)} need scores`;
-  return `${courts}. Enter ${needing.length === 1 ? "it" : "them"}, or cancel ${needing.length === 1 ? "that game" : "those games"}, to start the next round.`;
-}
-
-type ViewerRoundState =
-  | { kind: "playing"; match: MatchScoreEntry; team: 1 | 2; partners: readonly string[]; opponents: readonly string[] }
-  | { kind: "sitting" }
-  | null;
-
-export function getViewerRoundState(
-  matches: readonly MatchScoreEntry[],
-  viewerPlayerId: string | null | undefined,
-  sittingPlayerIds: readonly string[] = [],
-): ViewerRoundState {
-  if (!viewerPlayerId) return null;
-  for (const match of matches) {
-    const index1 = match.team1PlayerIds?.indexOf(viewerPlayerId) ?? -1;
-    const index2 = match.team2PlayerIds?.indexOf(viewerPlayerId) ?? -1;
-    if (index1 >= 0 || index2 >= 0) {
-      const team: 1 | 2 = index1 >= 0 ? 1 : 2;
-      const ownNames = team === 1 ? match.team1Names : match.team2Names;
-      const ownIndex = team === 1 ? index1 : index2;
-      return {
-        kind: "playing",
-        match,
-        team,
-        partners: ownNames.filter((_, i) => i !== ownIndex),
-        opponents: team === 1 ? match.team2Names : match.team1Names,
-      };
-    }
-  }
-  return sittingPlayerIds.includes(viewerPlayerId) ? { kind: "sitting" } : null;
 }
 
 function ViewerRoundCard({
@@ -199,37 +146,6 @@ function ViewerRoundCard({
   );
 }
 
-export function calculateWinnerSelection(
-  team: 1 | 2,
-  currentScores: { team1: string; team2: string }
-): { team1: string; team2: string } {
-  if (team === 1) {
-    const curT2 = parseInt(currentScores.team2, 10);
-    return {
-      team1: "11",
-      team2: curT2 >= 11 ? "" : currentScores.team2,
-    };
-  } else {
-    const curT1 = parseInt(currentScores.team1, 10);
-    return {
-      team1: curT1 >= 11 ? "" : currentScores.team1,
-      team2: "11",
-    };
-  }
-}
-
-export function getMatchWinnerState(scores: { team1: string; team2: string }): {
-  isT1Winner: boolean;
-  isT2Winner: boolean;
-} {
-  const parsedT1 = parseInt(scores.team1, 10);
-  const parsedT2 = parseInt(scores.team2, 10);
-  return {
-    isT1Winner: !isNaN(parsedT1) && (isNaN(parsedT2) ? parsedT1 >= 11 : parsedT1 > parsedT2),
-    isT2Winner: !isNaN(parsedT2) && (isNaN(parsedT1) ? parsedT2 >= 11 : parsedT2 > parsedT1),
-  };
-}
-
 export function ResultsEntryView({
   roundId,
   roundNumber,
@@ -274,13 +190,6 @@ export function ResultsEntryView({
     team2: match.team2Score !== null ? String(match.team2Score) : "",
   };
 
-  const isValidScorePair = (s: { team1: string; team2: string }) => {
-    if (!s.team1.trim() || !s.team2.trim()) return false;
-    const t1 = Number(s.team1);
-    const t2 = Number(s.team2);
-    return Number.isSafeInteger(t1) && Number.isSafeInteger(t2) && t1 !== t2 && t1 >= 0 && t2 >= 0;
-  };
-
   const trySubmitScores = (match: MatchScoreEntry, s: { team1: string; team2: string }) => {
     if (autoSaveTimers.current[match.id]) {
       clearTimeout(autoSaveTimers.current[match.id]);
@@ -322,13 +231,7 @@ export function ResultsEntryView({
     .filter((m) => m.status !== "cancelled" && !isValidScorePair(getScores(m)))
     .map((m) => m.courtNumber);
 
-  const conciseProgressHelper = hasScoreErrors
-    ? "Fix score errors above"
-    : needingCourts.length === 1
-    ? `Court ${needingCourts[0]} needs a score`
-    : needingCourts.length > 1
-    ? `Courts ${needingCourts.join(", ")} need scores`
-    : `All courts ready for Round ${roundNumber + 1}!`;
+  const conciseProgressHelper = roundProgressHelper(needingCourts, hasScoreErrors, roundNumber + 1);
 
   const courtsDone = matches.map((m) => m.status === "cancelled" || m.status === "completed" || isValidScorePair(getScores(m)));
   const doneCount = courtsDone.filter(Boolean).length;

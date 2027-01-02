@@ -1,5 +1,6 @@
 "use client";
 
+import { endSessionWarning } from "@/lib/rounds/score-entry";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { endSessionAction } from "@/app/actions/sessions";
@@ -7,6 +8,8 @@ import { endOpenPlaySessionAction } from "@/app/actions/open-play";
 import { createIdempotencyKey } from "@/lib/utils/idempotency";
 import { markSessionEnded } from "@/lib/animations/session-signoff";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+
+export { endSessionWarning };
 
 export interface EndSessionNowButtonProps {
   readonly groupId: string;
@@ -17,16 +20,6 @@ export interface EndSessionNowButtonProps {
   readonly gamesInProgress?: number;
   /** Compact inline style for single-row active session card headers. */
   readonly compact?: boolean;
-}
-
-export function endSessionWarning(sessionType: string | null | undefined, gamesInProgress: number): string {
-  const irreversible = "A session can't be reopened after it ends.";
-  if (sessionType === "open_play") return `Players won't be able to log more games. ${irreversible}`;
-  if (gamesInProgress > 0) {
-    const games = gamesInProgress === 1 ? "1 game is" : `${gamesInProgress} games are`;
-    return `${games} still in progress and won't be recorded. ${irreversible}`;
-  }
-  return irreversible;
 }
 
 export function EndSessionNowButton({

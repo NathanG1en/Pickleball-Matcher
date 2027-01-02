@@ -3,6 +3,14 @@ import { SelectablePlayerCard } from "@/components/players/selectable-player-car
 
 import type { StayTogetherPair } from "@/lib/matchmaking/types";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  addCourt,
+  fitCourtsToPlayers,
+  idealCourtCount,
+  removeSetupCourt,
+  spreadPlayers,
+  type CourtSetup,
+} from "@/lib/sessions/court-config";
 import { getCourtRebalanceChoices, type CourtChoice } from "@/lib/matchmaking/court-rebalance";
 import { CourtPresetCard } from "@/components/rounds/court-adjustment-modal";
 import { CourtCountStepper, CourtSizeRows } from "@/components/sessions/session-summary-parts";
@@ -85,7 +93,7 @@ export function AttendanceManager({
   const initialSelectedCount = initialSelected.length;
   const initialIdealCourts = Math.min(
     maxCourts,
-    Math.max(1, Math.floor(initialSelectedCount / 4) + (initialSelectedCount % 4 >= 2 ? 1 : 0))
+    Math.max(1, idealCourtCount(initialSelectedCount))
   );
   const defaultCourtCount = (() => {
     if (initialCourts !== undefined) {
@@ -102,17 +110,7 @@ export function AttendanceManager({
     if (initialSelectedCount === 0) {
       return Array.from({ length: defaultCourtCount }, () => 4 as const);
     }
-    let remaining = initialSelectedCount;
-    return Array.from({ length: defaultCourtCount }, (_, idx) => {
-      const courtsLeft = defaultCourtCount - idx - 1;
-      const minNeededLater = courtsLeft * 2;
-      const maxPossibleLater = courtsLeft * 4;
-      const minThis = Math.max(2, remaining - maxPossibleLater);
-      const maxThis = Math.min(4, remaining - minNeededLater);
-      const size = Math.min(4, Math.max(2, Math.max(minThis, Math.min(4, maxThis)))) as 2 | 3 | 4;
-      remaining -= size;
-      return size;
-    });
+    return spreadPlayers(initialSelectedCount, defaultCourtCount);
   });
   const [isAddSheetOpen, setIsAddSheetOpen] = useState(
     initialAddPlayerOpen || initialAddGuestOpen,
@@ -124,42 +122,14 @@ export function AttendanceManager({
 
   const [stayTogetherPairs, setStayTogetherPairs] = useState<readonly StayTogetherPair[]>([]);
 
-  const autoGrowCourtsForCount = (newCount: number) => {
-    if (newCount >= courts * 4 + 2 && courts < Math.min(maxCourts, Math.floor(newCount / 2))) {
-      const ideal = Math.floor(newCount / 4) + (newCount % 4 >= 2 ? 1 : 0);
-      const targetCourts = Math.min(
-        Math.min(maxCourts, Math.floor(newCount / 2)),
-        Math.max(courts + 1, ideal)
-      );
-      setCourts(targetCourts);
-      setCourtPlayerCounts(() => {
-        let remaining = newCount;
-        return Array.from({ length: targetCourts }, (_, idx) => {
-          const courtsLeft = targetCourts - idx - 1;
-          const minNeededLater = courtsLeft * 2;
-          const maxPossibleLater = courtsLeft * 4;
-          const minThis = Math.max(2, remaining - maxPossibleLater);
-          const maxThis = Math.min(4, remaining - minNeededLater);
-          const size = Math.min(4, Math.max(2, Math.max(minThis, Math.min(4, maxThis)))) as 2 | 3 | 4;
-          remaining -= size;
-          return size;
-        });
-      });
-      return true;
-    }
-    return false;
+  const applySetup = (setup: CourtSetup) => {
+    setCourts(setup.courts);
+    setCourtPlayerCounts(setup.sizes);
   };
 
   const handlePlayerCountChange = (newSelectedIds: Set<string>) => {
-    const newCount = newSelectedIds.size;
     setSelectedIds(newSelectedIds);
-
-    // Automatically add court if there are at least 2 more people than the current courts allow
-    if (!autoGrowCourtsForCount(newCount) && courts > Math.max(1, Math.floor(newCount / 2))) {
-      const targetCourts = Math.max(1, Math.floor(newCount / 2));
-      setCourts(targetCourts);
-      setCourtPlayerCounts((prev) => prev.slice(0, targetCourts));
-    }
+    applySetup(fitCourtsToPlayers({ courts, sizes: courtPlayerCounts }, newSelectedIds.size, maxCourts));
   };
 
   const prevPlayersRef = useRef(players);
@@ -170,12 +140,14 @@ export function AttendanceManager({
       setSelectedIds((prev) => {
         const next = new Set(prev);
         for (const id of newPlayerIds) next.add(id);
-        autoGrowCourtsForCount(next.size);
+        const setup = { courts, sizes: courtPlayerCounts };
+        const fitted = fitCourtsToPlayers(setup, next.size, maxCourts);
+        if (fitted.courts > courts) applySetup(fitted);
         return next;
       });
     }
     prevPlayersRef.current = players;
-  }, [players, courts, maxCourts]);
+  }, [players, courts, courtPlayerCounts, maxCourts]);
 
   const togglePlayer = (id: string) => {
     if (selectedIds.has(id)) setStayTogetherPairs((pairs) => pairs.filter((pair) => !pair.includes(id)));
@@ -194,30 +166,11 @@ export function AttendanceManager({
     setSelectedIds(new Set());
   };
 
-  const decreaseCourts = () => {
-    if (courts > 1) {
-      const nextCourts = courts - 1;
-      setCourts(nextCourts);
-      setCourtPlayerCounts((previous) => {
-        if (nextCourts * 4 <= count) {
-          return Array.from({ length: nextCourts }, () => 4 as const);
-        }
-        return previous.slice(0, nextCourts);
-      });
-    }
-  };
+  const decreaseCourts = () => applySetup(removeSetupCourt({ courts, sizes: courtPlayerCounts }, count));
 
   const increaseCourts = () => {
-    if (courts < Math.min(maxCourts, Math.floor(count / 2))) {
-      const nextCourts = courts + 1;
-      setCourts(nextCourts);
-      setCourtPlayerCounts((previous) => {
-        const currentCapacity = previous.slice(0, courts).reduce((sum, s) => sum + s, 0);
-        const rem = count - currentCapacity;
-        const nextSize: 2 | 3 | 4 = rem >= 4 ? 4 : rem >= 3 ? 3 : 2;
-        return [...previous.slice(0, courts), nextSize];
-      });
-    }
+    const next = courts < maxCourts ? addCourt({ courts, sizes: courtPlayerCounts }, count) : null;
+    if (next) applySetup(next);
   };
 
   const openAddSheet = (mode: "search" | "guest" = "search", initialSearch = "") => {

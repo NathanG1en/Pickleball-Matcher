@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
-import { Keyboard, Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { colors, spacing } from "@relly/design-tokens";
 
@@ -10,7 +10,7 @@ export interface PopoverAnchor {
   readonly height: number;
 }
 
-/** Opens a popover next to the view attached to `bindAnchor`. */
+/** Opens a popover next to the view attached to `bindAnchor` (also aliased as `ref`). */
 export function usePopover() {
   const anchorNode = useRef<ComponentRef<typeof View> | null>(null);
   const [anchor, setAnchor] = useState<PopoverAnchor | null>(null);
@@ -23,7 +23,7 @@ export function usePopover() {
     );
   }, []);
   const close = useCallback(() => setAnchor(null), []);
-  return { bindAnchor, anchor, open, close };
+  return { bindAnchor, ref: bindAnchor, anchor, open, close };
 }
 
 const GAP = 6;
@@ -38,6 +38,7 @@ export function Popover({
   onClose,
   onClosed,
   width,
+  maxHeight,
   align = "left",
   label,
   children,
@@ -47,6 +48,7 @@ export function Popover({
   readonly onClosed?: () => void;
   /** Defaults to the anchor's width. */
   readonly width?: number;
+  readonly maxHeight?: number;
   readonly align?: "left" | "right";
   readonly label: string;
   readonly children: ReactNode;
@@ -75,12 +77,17 @@ export function Popover({
     if (Platform.OS !== "ios") onClosed?.();
   }, [anchor, onClosed]);
 
-  const boxWidth = width ?? anchor?.width ?? 0;
+  const boxWidth = Math.min(width ?? anchor?.width ?? 0, screen.width - spacing.md * 2);
+  const measuredHeight = height ?? 0;
   const bottom = screen.height - keyboard - spacing.sm;
   const below = anchor ? anchor.y + anchor.height + GAP : 0;
-  const above = anchor ? anchor.y - GAP - (height ?? 0) : 0;
-  const top = below + (height ?? 0) <= bottom ? below : Math.max(spacing.sm, Math.min(above, bottom - (height ?? 0)));
-  const left = anchor ? (align === "right" ? anchor.x + anchor.width - boxWidth : anchor.x) : 0;
+  const above = anchor ? anchor.y - GAP - measuredHeight : 0;
+  const top =
+    below + measuredHeight <= bottom
+      ? below
+      : Math.max(spacing.sm, Math.min(above, bottom - measuredHeight));
+  const wantedLeft = anchor ? (align === "right" ? anchor.x + anchor.width - boxWidth : anchor.x) : 0;
+  const left = Math.min(Math.max(spacing.sm, wantedLeft), Math.max(spacing.sm, screen.width - boxWidth - spacing.sm));
 
   return (
     <Modal
@@ -97,10 +104,15 @@ export function Popover({
         onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
         style={[
           styles.box,
-          { top, left: Math.max(spacing.sm, left), width: boxWidth, opacity: height === null ? 0 : 1 },
+          maxHeight ? { maxHeight } : null,
+          { top, left, width: boxWidth, opacity: height === null ? 0 : 1 },
         ]}
       >
-        {children}
+        {maxHeight ? (
+          <ScrollView keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        ) : (
+          children
+        )}
       </View>
     </Modal>
   );
@@ -110,6 +122,7 @@ const styles = StyleSheet.create({
   backdrop: StyleSheet.absoluteFill,
   box: {
     position: "absolute",
+    overflow: "hidden",
     borderRadius: 20,
     borderWidth: 2.5,
     borderColor: colors.ink,

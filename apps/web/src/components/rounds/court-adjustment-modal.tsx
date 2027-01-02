@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CloseButton } from "@/components/ui/close-button";
 import { useDialogFocusTrap } from "@/components/ui/use-dialog-focus-trap";
-import type { CourtChoice } from "@/lib/matchmaking/court-rebalance";
+import { getChoiceDisplayTitle, type CourtChoice } from "@/lib/matchmaking/court-rebalance";
 
 interface CourtAdjustmentModalProps {
   isOpen: boolean;
@@ -16,23 +16,6 @@ interface CourtAdjustmentModalProps {
   onApplyChoice: (choice: CourtChoice) => void;
   onApplyCustom: (courtCount: number, courtPlayerCounts: (2 | 3 | 4)[]) => void;
   onClose: () => void;
-}
-
-function getChoiceDisplayTitle(choice: CourtChoice, presentCount: number): string {
-  if (choice.id === "doubles_rotate") {
-    return presentCount >= 4 ? "Doubles" : choice.title;
-  }
-
-  const hasDoubles = choice.courts.includes(4);
-  const hasTwoVOne = choice.courts.includes(3);
-  const hasSingles = choice.courts.includes(2);
-
-  const labels: string[] = [];
-  if (hasDoubles) labels.push("Doubles");
-  if (hasTwoVOne) labels.push("2v1");
-  if (hasSingles) labels.push("Singles");
-
-  return labels.length > 0 ? labels.join(" + ") : choice.title;
 }
 
 export interface CourtPresetCardProps {
