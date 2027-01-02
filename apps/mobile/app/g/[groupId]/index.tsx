@@ -59,7 +59,10 @@ export default function GroupDashboardScreen() {
   const [addPlayerSheetOpen, setAddPlayerSheetOpen] = useState(false);
   const [pollSheetOpen, setPollSheetOpen] = useState(false);
   const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
+  const [groupSettingsTab, setGroupSettingsTab] = useState<"General" | "Permissions" | "Info">("General");
   const [previewPlayer, setPreviewPlayer] = useState<RosterPlayerSummary | null>(null);
+  const [memberMenuPlayer, setMemberMenuPlayer] = useState<RosterPlayerSummary | null>(null);
+  const [sessionMenuId, setSessionMenuId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [newGender, setNewGender] = useState<PlayerGender>("male");
 
@@ -399,11 +402,21 @@ export default function GroupDashboardScreen() {
                             {player.dupr}
                           </RellyText>
                         </View>
-                        <View style={styles.rowMoreBtn}>
-                          <RellyText variant="extrabold" style={styles.moreDots}>
-                            ···
-                          </RellyText>
-                        </View>
+                        <Pressable
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            setMemberMenuPlayer(player);
+                          }}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Options for ${player.name}`}
+                        >
+                          <View style={styles.rowMoreBtn}>
+                            <RellyText variant="extrabold" style={styles.moreDots}>
+                              ···
+                            </RellyText>
+                          </View>
+                        </Pressable>
                       </View>
                     </Pressable>
                   ))}
@@ -518,7 +531,24 @@ export default function GroupDashboardScreen() {
                                     : ` · ${session.currentRoundNumber} rounds`}
                                 </RellyText>
                               </View>
-                              <ChevronRightIcon size={18} color={colors.ink} />
+                              <View style={styles.sessionRowRight}>
+                                <Pressable
+                                  onPress={(e) => {
+                                    e.stopPropagation();
+                                    setSessionMenuId(session.id);
+                                  }}
+                                  hitSlop={8}
+                                  accessibilityRole="button"
+                                  accessibilityLabel="Session options"
+                                >
+                                  <View style={styles.rowMoreBtn}>
+                                    <RellyText variant="extrabold" style={styles.moreDots}>
+                                      ···
+                                    </RellyText>
+                                  </View>
+                                </Pressable>
+                                <ChevronRightIcon size={18} color={colors.ink} />
+                              </View>
                             </View>
                           )}
                         </Pressable>
@@ -725,28 +755,147 @@ export default function GroupDashboardScreen() {
         </Card>
       </BottomSheet>
 
-      {/* BOTTOM SHEET 4: Group Settings */}
+      {/* BOTTOM SHEET 4: Tabbed Group Settings (`General` | `Permissions` | `Info`) */}
       <BottomSheet
         visible={settingsSheetOpen}
         onClose={() => setSettingsSheetOpen(false)}
         title="GROUP SETTINGS"
         subtitle={data?.group.name}
       >
-        <RellyText variant="body" style={styles.meta}>
-          Visibility: {data?.group.isPublic ? "Public Group" : "Private Group"} ·{" "}
-          {data?.roster.length ?? 0} players
-        </RellyText>
-        {data ? (
-          <Button
-            label="Share Group Invite Link"
-            variant="secondary"
-            onPress={() => {
-              setSettingsSheetOpen(false);
-              void Share.share({
-                message: `Join ${data.group.name} on Relly: https://relly.app/g/${groupId}/join`,
-              });
-            }}
-          />
+        <View style={styles.underlineTabs}>
+          {(["General", "Permissions", "Info"] as const).map((t) => {
+            const active = groupSettingsTab === t;
+            return (
+              <Pressable
+                key={t}
+                style={styles.flex}
+                onPress={() => setGroupSettingsTab(t)}
+                accessibilityRole="tab"
+              >
+                <View style={[styles.underlineTab, active && styles.underlineTabActive]}>
+                  <RellyText
+                    variant={active ? "extrabold" : "bold"}
+                    style={[styles.underlineText, !active && styles.underlineTextMuted]}
+                  >
+                    {t}
+                  </RellyText>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {groupSettingsTab === "General" && data ? (
+          <View style={styles.sheetStack}>
+            <RellyText variant="bold" style={styles.playerName}>
+              {data.group.name}
+            </RellyText>
+            <RellyText variant="body" style={styles.meta}>
+              Visibility: {data.group.isPublic ? "Public Group" : "Private Group"} ·{" "}
+              {data.roster.length} players
+            </RellyText>
+            <Button
+              label="Share Group Invite Link"
+              variant="secondary"
+              onPress={() => {
+                setSettingsSheetOpen(false);
+                void Share.share({
+                  message: `Join ${data.group.name} on Relly: https://relly.app/g/${groupId}/join`,
+                });
+              }}
+            />
+          </View>
+        ) : null}
+
+        {groupSettingsTab === "Permissions" && data ? (
+          <View style={styles.sheetStack}>
+            <RellyText variant="body" style={styles.meta}>
+              Your role: {data.permissions.isHost ? "Host" : data.permissions.canOrganize ? "Organizer" : "Member"}
+            </RellyText>
+            <RellyText variant="body" style={styles.meta}>
+              Can manage roster: {data.permissions.canManageRoster ? "Yes" : "No"}
+            </RellyText>
+            <RellyText variant="body" style={styles.meta}>
+              Can start sessions: {data.permissions.canStartSession ? "Yes" : "No"}
+            </RellyText>
+          </View>
+        ) : null}
+
+        {groupSettingsTab === "Info" && data ? (
+          <View style={styles.sheetStack}>
+            <RellyText variant="body" style={styles.meta}>
+              Group ID: {data.group.id}
+            </RellyText>
+            <RellyText variant="body" style={styles.meta}>
+              Recent sessions recorded: {data.recentSessions.length}
+            </RellyText>
+          </View>
+        ) : null}
+      </BottomSheet>
+
+      {/* BOTTOM SHEET 5: Roster Member `···` Overflow Menu */}
+      <BottomSheet
+        visible={memberMenuPlayer !== null}
+        onClose={() => setMemberMenuPlayer(null)}
+        title={memberMenuPlayer?.name ?? "PLAYER OPTIONS"}
+        subtitle={memberMenuPlayer ? `DUPR ${memberMenuPlayer.dupr}` : undefined}
+      >
+        {memberMenuPlayer ? (
+          <>
+            <Button
+              label="View Player Preview"
+              variant="secondary"
+              onPress={() => {
+                const target = memberMenuPlayer;
+                setMemberMenuPlayer(null);
+                setPreviewPlayer(target);
+              }}
+            />
+            <Button
+              label="Share Group Invite"
+              variant="secondary"
+              onPress={() => {
+                setMemberMenuPlayer(null);
+                void Share.share({
+                  message: `Join ${data?.group.name ?? "our group"} on Relly: https://relly.app/g/${groupId}/join`,
+                });
+              }}
+            />
+          </>
+        ) : null}
+      </BottomSheet>
+
+      {/* BOTTOM SHEET 6: Past Session `···` Overflow Menu */}
+      <BottomSheet
+        visible={sessionMenuId !== null}
+        onClose={() => setSessionMenuId(null)}
+        title="SESSION OPTIONS"
+      >
+        {sessionMenuId ? (
+          <>
+            <Button
+              label="Open Session Summary"
+              onPress={() => {
+                const sid = sessionMenuId;
+                setSessionMenuId(null);
+                router.push({
+                  pathname: "/g/[groupId]/sessions/[sessionId]",
+                  params: { groupId, sessionId: sid },
+                });
+              }}
+            />
+            <Button
+              label="Share Session Link"
+              variant="secondary"
+              onPress={() => {
+                const sid = sessionMenuId;
+                setSessionMenuId(null);
+                void Share.share({
+                  message: `View session summary on Relly: https://relly.app/g/${groupId}/sessions/${sid}`,
+                });
+              }}
+            />
+          </>
         ) : null}
       </BottomSheet>
     </SafeAreaView>
@@ -1011,4 +1160,20 @@ const styles = StyleSheet.create({
   },
   ratingPillText: { fontSize: 13, color: colors.ink },
   previewContent: { gap: 12 },
+  sessionRowRight: { flexDirection: "row", alignItems: "center", gap: 8 },
+  underlineTabs: {
+    flexDirection: "row",
+    borderBottomWidth: 1.5,
+    borderBottomColor: colors.divider,
+  },
+  underlineTab: {
+    paddingVertical: 10,
+    alignItems: "center",
+    borderBottomWidth: 3,
+    borderBottomColor: "transparent",
+  },
+  underlineTabActive: { borderBottomColor: colors.ink },
+  underlineText: { fontSize: 14, color: colors.ink },
+  underlineTextMuted: { color: colors.mutedStrong },
+  sheetStack: { gap: 12, paddingTop: 4 },
 });
