@@ -17,6 +17,8 @@ export * from "./privacy/guest-share-token";
 export * from "./privacy/profile-visibility";
 export * from "./preferences/ui-preferences";
 export * from "./storage/adapter";
+export * from "./tournament/bracket";
+export * from "./tournament/team-tournament";
 export * from "./temporary/types";
 export * from "./utils/date";
 export * from "./utils/format-name";

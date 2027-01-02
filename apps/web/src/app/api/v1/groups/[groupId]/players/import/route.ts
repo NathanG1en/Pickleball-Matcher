@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { getRosterService } from "@/app/actions/action-context";
 import {
   ApiHttpError,
@@ -7,11 +9,34 @@ import {
   requireApiGroupAction,
   withApiV1,
 } from "@/app/api/v1/_lib/http";
-import { entityIdSchema, importPlayersSchema } from "@/lib/validation/group";
+import { normalizeInitialRating } from "@/lib/domain/rating-display";
+import { entityIdSchema, importPlayerEntrySchema } from "@/lib/validation/group";
 
 type Context = { params: Promise<{ groupId: string }> };
 
-const bodySchema = importPlayersSchema.omit({ groupId: true });
+const shorthandGuestEntrySchema = z
+  .object({
+    name: z.string().trim().min(1, "Player name is required.").max(80, "Name must be 80 characters or fewer."),
+    gender: z.enum(["male", "female"]).nullable().optional(),
+    rating: z.number().finite().optional(),
+  })
+  .strict()
+  .transform((entry) => ({
+    kind: "guest" as const,
+    name: entry.name,
+    gender: entry.gender ?? null,
+    initialRating: normalizeInitialRating(entry.rating ?? 3.5),
+  }));
+
+const bodySchema = z
+  .object({
+    sessionId: entityIdSchema.optional(),
+    entries: z
+      .array(z.union([importPlayerEntrySchema, shorthandGuestEntrySchema]))
+      .min(1, "Select at least one player to import.")
+      .max(200, "Import up to 200 players at a time."),
+  })
+  .strict();
 
 /** The player's other groups, or with `sourceGroupId` that group's players. */
 export async function GET(request: Request, context: Context) {

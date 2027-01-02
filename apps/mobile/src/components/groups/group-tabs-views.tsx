@@ -25,8 +25,9 @@ import {
   RellyText,
   TrainingIcon,
 } from "@/components/ui";
+import { useAlertPreferences } from "@/hooks/use-alert-preferences";
+import { useDeviceAlerts } from "@/hooks/use-device-alerts";
 import { useAuth } from "@/lib/auth-context";
-import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
 import { hardShadow } from "@/lib/hard-shadow";
 
 const INITIAL_VISIBLE_SESSIONS = 4;
@@ -70,21 +71,10 @@ export function GroupPollsView({
 }) {
   const router = useRouter();
   const [notifOpen, setNotifOpen] = useState(false);
-  const [pushEnabled, setPushEnabled] = useState(false);
-  const [notifyNewCourts, setNotifyNewCourts] = useState(true);
-  const [notifyVotes, setNotifyVotes] = useState(true);
-  const [notifyNewTimes, setNotifyNewTimes] = useState(true);
-  const [pushMsg, setPushMsg] = useState<string | null>(null);
-
-  async function enablePush() {
-    const token = await registerForPushNotificationsAsync();
-    if (token) {
-      setPushEnabled(true);
-      setPushMsg("On for this device");
-    } else {
-      setPushMsg("Enable notifications in iOS Settings to receive alerts.");
-    }
-  }
+  const device = useDeviceAlerts();
+  const alerts = useAlertPreferences({ groupId });
+  const pushEnabled = device.enabled;
+  const pushMsg = device.message;
 
   return (
     <>
@@ -273,7 +263,9 @@ export function GroupPollsView({
         onClose={() => setNotifOpen(false)}
         title={`${groupName.toUpperCase()} ALERTS`}
         subtitle={
-          pushEnabled ? "On for this device · Group settings" : "Notifications are off on this device"
+          pushEnabled
+            ? (alerts.error ?? "On for this device · Group settings")
+            : "Notifications are off on this device"
         }
       >
         {!pushEnabled ? (
@@ -284,7 +276,7 @@ export function GroupPollsView({
             <RellyText variant="body" style={styles.mutedCopy}>
               Turn them on to receive poll updates and confirmations.
             </RellyText>
-            <Button label="Enable notifications" size="md" onPress={() => void enablePush()} />
+            <Button label={device.enableLabel} size="md" loading={device.busy} onPress={device.enable} />
             {pushMsg ? (
               <RellyText variant="bold" style={styles.pollSubMeta}>
                 {pushMsg}
@@ -303,10 +295,11 @@ export function GroupPollsView({
                 </RellyText>
               </View>
               <Switch
-                value={notifyNewCourts}
-                onValueChange={setNotifyNewCourts}
+                value={alerts.preferences.notifyNewCourtProposals}
+                disabled={alerts.busy}
+                onValueChange={() => alerts.toggle("notifyNewCourtProposals")}
                 trackColor={{ false: colors.divider, true: colors.ink }}
-                thumbColor={notifyNewCourts ? colors.accent : colors.white}
+                thumbColor={alerts.preferences.notifyNewCourtProposals ? colors.accent : colors.white}
               />
             </View>
             <View style={[styles.prefRow, styles.rowBorder]}>
@@ -319,10 +312,11 @@ export function GroupPollsView({
                 </RellyText>
               </View>
               <Switch
-                value={notifyVotes}
-                onValueChange={setNotifyVotes}
+                value={alerts.preferences.notifyPollVotes}
+                disabled={alerts.busy}
+                onValueChange={() => alerts.toggle("notifyPollVotes")}
                 trackColor={{ false: colors.divider, true: colors.ink }}
-                thumbColor={notifyVotes ? colors.accent : colors.white}
+                thumbColor={alerts.preferences.notifyPollVotes ? colors.accent : colors.white}
               />
             </View>
             <View style={[styles.prefRow, styles.rowBorder]}>
@@ -335,10 +329,11 @@ export function GroupPollsView({
                 </RellyText>
               </View>
               <Switch
-                value={notifyNewTimes}
-                onValueChange={setNotifyNewTimes}
+                value={alerts.preferences.notifyNewTimeProposals}
+                disabled={alerts.busy}
+                onValueChange={() => alerts.toggle("notifyNewTimeProposals")}
                 trackColor={{ false: colors.divider, true: colors.ink }}
-                thumbColor={notifyNewTimes ? colors.accent : colors.white}
+                thumbColor={alerts.preferences.notifyNewTimeProposals ? colors.accent : colors.white}
               />
             </View>
           </View>

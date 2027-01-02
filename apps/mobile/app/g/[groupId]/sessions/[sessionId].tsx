@@ -14,7 +14,10 @@ import {
   View,
 } from "react-native";
 
-import { ApiClientError } from "@relly/api-client";
+import {
+  ApiClientError,
+  type SessionSnapshotResponse as ApiSessionSnapshot,
+} from "@relly/api-client";
 import type {
   AttendanceRecord,
   PlayerRecord,
@@ -35,8 +38,8 @@ import {
   Screen,
   SettingsIcon,
 } from "@/components/ui";
-import { OpenPlayLiveView } from "@/components/sessions/open-play-live-view";
-import { SessionSummaryView } from "@/components/sessions/session-summary-view";
+import { OpenPlaySessionView } from "@/components/sessions/open-play/open-play-session-view";
+import { RegularSessionSummary } from "@/components/sessions/summary/regular-session-summary";
 import { useForegroundRefetchInterval } from "@/hooks/use-foreground-polling";
 import { useNetworkStatus } from "@/hooks/use-network-status";
 import { useAuth } from "@/lib/auth-context";
@@ -49,7 +52,7 @@ import {
 } from "@/lib/score-drafts";
 import { hardShadow } from "@/lib/hard-shadow";
 
-interface SessionSnapshotResponse {
+interface SessionSnapshotResponse extends Pick<ApiSessionSnapshot, "groupName" | "viewer"> {
   readonly session: SessionRecord;
   readonly players: readonly PlayerRecord[];
   readonly attendance: readonly AttendanceRecord[];
@@ -312,78 +315,12 @@ export default function LiveSessionScreen() {
     return data.players.filter((p) => activeIds.has(p.id));
   }, [data]);
 
-  const joinOpenPlaySelf = useMutation({
-    mutationFn: () => api.openPlay.join(groupId, sessionId),
-    onSuccess: () => invalidateAll(),
-  });
-
-  const addPlayerToOpenPlay = useMutation({
-    mutationFn: (playerId: string) => api.openPlay.addPlayer(groupId, sessionId, { playerId }),
-    onSuccess: () => invalidateAll(),
-  });
-
-  const addGuestToOpenPlay = useMutation({
-    mutationFn: async (input: { name: string; gender: "male" | "female" }) => {
-      const created = await api.groups.addPlayer(groupId, input);
-      await api.openPlay.addPlayer(groupId, sessionId, { playerId: created.player.id });
-    },
-    onSuccess: () => invalidateAll(),
-  });
-
-  const recordOpenPlayGame = useMutation({
-    mutationFn: (input: {
-      team1Ids: string[];
-      team2Ids: string[];
-      team1Score: number;
-      team2Score: number;
-    }) =>
-      api.openPlay.submitGame(groupId, sessionId, {
-        team1PlayerIds: input.team1Ids,
-        team2PlayerIds: input.team2Ids,
-        team1Score: input.team1Score,
-        team2Score: input.team2Score,
-      }),
-    onSuccess: () => {
-      setError(null);
-      invalidateAll();
-    },
-    onError: (err) => {
-      setError(err instanceof Error ? err.message : "Could not log game.");
-    },
-  });
-
-  if (data && session && session.status === "completed") {
-    return (
-      <SessionSummaryView
-        groupId={groupId}
-        session={session}
-        players={data.players}
-        startedRounds={data.startedRounds}
-        games={data.games ?? []}
-        viewerAccountId={account?.id ?? null}
-      />
-    );
+  if (data && session?.type === "open_play") {
+    return <OpenPlaySessionView groupId={groupId} data={data} />;
   }
 
-  if (data && session && session.type === "open_play" && session.status === "active") {
-    return (
-      <OpenPlayLiveView
-        session={session}
-        players={data.players}
-        attendance={data.attendance}
-        games={data.games ?? []}
-        viewerAccountId={account?.id ?? null}
-        keepAwake={keepAwake}
-        onToggleKeepAwake={() => setKeepAwake((v) => !v)}
-        onJoinSelf={() => joinOpenPlaySelf.mutate()}
-        onAddPlayerToSession={(playerId) => addPlayerToOpenPlay.mutate(playerId)}
-        onAddGuest={(input) => addGuestToOpenPlay.mutate(input)}
-        onRecordGame={(input) => recordOpenPlayGame.mutate(input)}
-        onEndSession={() => endSession.mutate()}
-        submittingGame={recordOpenPlayGame.isPending}
-        endingSession={endSession.isPending}
-      />
-    );
+  if (data && session?.status === "completed") {
+    return <RegularSessionSummary groupId={groupId} data={data} />;
   }
 
   return (

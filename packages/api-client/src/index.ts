@@ -1,8 +1,16 @@
 import type {
+  AttendanceRecord,
   ChallengeTemplateRecord,
   PlayerGender,
+  PlayerRecord,
   PlayerSkillLevel,
   RoundProposal,
+  SessionGame,
+  SessionRecord,
+  StartedRoundRecord,
+  TournamentDivision,
+  TournamentRecord,
+  TournamentStatus,
 } from "@relly/core";
 import { groupsApi, guestsApi, placesApi, pollsApi, type RosterPlayerSummary } from "./groups";
 
@@ -287,6 +295,45 @@ export interface GroupSummary {
   readonly createdAt: string;
 }
 
+export type ApiTournament = Omit<TournamentRecord, "createdAt" | "updatedAt"> & {
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
+export interface TournamentDetailResponse {
+  readonly tournament: ApiTournament;
+  /** Everyone who has been on the roster, to name the players on team lines. */
+  readonly players: readonly { readonly id: string; readonly name: string }[];
+  readonly permissions: { readonly canOrganize: boolean };
+}
+
+export interface TournamentResponse {
+  readonly tournament: ApiTournament;
+}
+
+/** Which poll alerts a player gets. Final court confirmations are always sent. */
+export interface PollAlertPreferences {
+  readonly notifyNewCourtProposals: boolean;
+  readonly notifyPollVotes: boolean;
+  readonly notifyNewTimeProposals: boolean;
+}
+
+/** Nothing set means the account's defaults; a poll's settings win over its group's. */
+export interface PollAlertScope {
+  readonly groupId?: string;
+  readonly pollId?: string;
+}
+
+export interface ScopedPollAlertPreferences {
+  readonly preferences: PollAlertPreferences;
+  readonly source: "poll" | "group" | "global" | "default";
+  readonly hasOverride: boolean;
+}
+
+function pollAlertScopeQuery(scope: PollAlertScope): string {
+  const parts = Object.entries(scope).flatMap(([key, id]) => (id ? [`${key}=${encodeURIComponent(id)}`] : []));
+  return parts.length > 0 ? `?${parts.join("&")}` : "";
+}
 export interface RellyApiClientOptions {
   readonly baseUrl: string;
   readonly getToken?: () => string | null | Promise<string | null>;
@@ -294,10 +341,53 @@ export interface RellyApiClientOptions {
   readonly fetch?: typeof globalThis.fetch;
 }
 
+/** One session as the signed-in player may see it. Dates arrive as ISO strings. */
+export interface SessionSnapshotResponse {
+  readonly session: SessionRecord;
+  readonly groupName: string | null;
+  readonly viewer: {
+    readonly playerId: string | null;
+    readonly isHost: boolean;
+    readonly isOrganizer: boolean;
+    readonly isMember: boolean;
+    /** May log, edit or delete games once the session has ended. */
+    readonly canRevise: boolean;
+  };
+  /** A rating the player keeps private is null. */
+  readonly players: readonly (Omit<PlayerRecord, "rating" | "initialRating"> & {
+    readonly rating: number | null;
+    readonly initialRating: number | null;
+  })[];
+  readonly attendance: readonly AttendanceRecord[];
+  readonly startedRounds: readonly StartedRoundRecord[];
+  readonly games?: readonly SessionGame[];
+}
+
+/** Who an organizer could add to a group: matching accounts, and guests from their other groups. */
+export interface PlayerCandidatesResponse {
+  readonly accounts: readonly {
+    readonly accountId: string;
+    readonly username: string;
+    readonly name: string;
+    readonly rating: number | null;
+    readonly isRestricted: boolean;
+    readonly alreadyInGroup: boolean;
+  }[];
+  readonly guests: readonly {
+    readonly guestAccountId: string;
+    readonly name: string;
+    readonly rating: number;
+    readonly sourceGroupName: string;
+  }[];
+}
+
 export interface RequestOptions {
   readonly idempotencyKey?: string;
   readonly signal?: AbortSignal;
 }
+
+const tournamentPath = (groupId: string, tournamentId: string) =>
+  `/api/v1/groups/${groupId}/tournaments/${tournamentId}`;
 
 export function createRellyApiClient(options: RellyApiClientOptions) {
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
@@ -410,6 +500,15 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         request<{ player: RosterPlayerSummary }>("POST", `/api/v1/groups/${groupId}/players`, {
           accountId,
         }),
+      addGuestProfile: (groupId: string, guestAccountId: string) =>
+        request<{ player: RosterPlayerSummary }>("POST", `/api/v1/groups/${groupId}/players`, {
+          guestAccountId,
+        }),
+      listPlayerCandidates: (groupId: string, query = "") =>
+        request<PlayerCandidatesResponse>(
+          "GET",
+          `/api/v1/groups/${groupId}/players/candidates?q=${encodeURIComponent(query)}`,
+        ),
       removePlayer: (groupId: string, playerId: string) =>
         request<{ deleted: true }>("DELETE", `/api/v1/groups/${groupId}/players/${playerId}`),
     },
@@ -426,7 +525,32 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         },
       ) => request<{ session: unknown }>("POST", `/api/v1/groups/${groupId}/sessions`, input),
       get: (groupId: string, sessionId: string) =>
-        request<unknown>("GET", `/api/v1/groups/${groupId}/sessions/${sessionId}`),
+        request<SessionSnapshotResponse>("GET", `/api/v1/groups/${groupId}/sessions/${sessionId}`),
+      rename: (groupId: string, sessionId: string, name: string) =>
+        request<{ renamed: boolean }>("PATCH", `/api/v1/groups/${groupId}/sessions/${sessionId}`, { name }),
+      delete: (groupId: string, sessionId: string) =>
+        request<{ deleted: true }>("DELETE", `/api/v1/groups/${groupId}/sessions/${sessionId}`),
+      duplicate: (groupId: string, sessionId: string) =>
+        request<{ session: SessionRecord }>(
+          "POST",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/duplicate`,
+        ),
+      updateMatch: (
+        groupId: string,
+        sessionId: string,
+        matchId: string,
+        input: { team1Score: number; team2Score: number; matchVersion?: number },
+      ) =>
+        request<{ match: unknown }>(
+          "PATCH",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/matches/${matchId}`,
+          input,
+        ),
+      cancelMatch: (groupId: string, sessionId: string, matchId: string) =>
+        request<{ match: unknown }>(
+          "DELETE",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/matches/${matchId}`,
+        ),
       proposeRound: (
         groupId: string,
         sessionId: string,
@@ -523,6 +647,27 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
           `/api/v1/groups/${groupId}/open-play/${sessionId}/players`,
           input,
         ),
+      removePlayer: (groupId: string, sessionId: string, playerId: string) =>
+        request<{ session: unknown }>(
+          "DELETE",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}/players/${playerId}`,
+        ),
+      addGuest: (
+        groupId: string,
+        sessionId: string,
+        input: { name: string; gender: PlayerGender; initialRating?: number },
+      ) =>
+        request<{ session: unknown; guest: PlayerRecord }>(
+          "POST",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}/guests`,
+          input,
+        ),
+      changeDate: (groupId: string, sessionId: string, startedAt: string) =>
+        request<{ session: SessionRecord }>(
+          "PATCH",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}`,
+          { startedAt },
+        ),
       submitGame: (
         groupId: string,
         sessionId: string,
@@ -573,15 +718,143 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
 
     tournaments: {
       list: (groupId: string) =>
-        request<{ tournaments: readonly unknown[] }>(
+        request<{ tournaments: readonly ApiTournament[] }>(
           "GET",
           `/api/v1/groups/${groupId}/tournaments`,
+        ),
+      get: (groupId: string, tournamentId: string) =>
+        request<TournamentDetailResponse>("GET", tournamentPath(groupId, tournamentId)),
+      create: (
+        groupId: string,
+        input: {
+          name: string;
+          divisions: readonly TournamentDivision[];
+          playerIds: readonly string[];
+          playerGenders?: Readonly<Record<string, PlayerGender | null>>;
+        },
+      ) => request<TournamentResponse>("POST", `/api/v1/groups/${groupId}/tournaments`, input),
+      createTeam: (
+        groupId: string,
+        input: {
+          name: string;
+          teams: readonly {
+            name: string;
+            color: string;
+            pairPlayerIds: readonly (readonly [string, string])[];
+            soloPlayerIds: readonly string[];
+          }[];
+          scoringType?: "games_won" | "points_diff";
+        },
+      ) =>
+        request<TournamentResponse>("POST", `/api/v1/groups/${groupId}/tournaments`, {
+          ...input,
+          format: "team_dual",
+        }),
+      rename: (groupId: string, tournamentId: string, name: string) =>
+        request<TournamentResponse>("PATCH", tournamentPath(groupId, tournamentId), { name }),
+      setStatus: (groupId: string, tournamentId: string, status: TournamentStatus) =>
+        request<TournamentResponse>("PATCH", tournamentPath(groupId, tournamentId), { status }),
+      delete: (groupId: string, tournamentId: string) =>
+        request<{ deleted: true }>("DELETE", tournamentPath(groupId, tournamentId)),
+      recordMatch: (
+        groupId: string,
+        tournamentId: string,
+        matchId: string,
+        input: {
+          division: TournamentDivision;
+          winnerId: string | null;
+          score1?: number | null;
+          score2?: number | null;
+        },
+      ) =>
+        request<TournamentResponse>(
+          "PATCH",
+          `${tournamentPath(groupId, tournamentId)}/matches/${matchId}`,
+          input,
+        ),
+      editSlot: (
+        groupId: string,
+        tournamentId: string,
+        matchId: string,
+        input: { division: TournamentDivision; slot: 1 | 2; newParticipantId: string | null },
+      ) =>
+        request<TournamentResponse>(
+          "PATCH",
+          `${tournamentPath(groupId, tournamentId)}/matches/${matchId}/slot`,
+          input,
+        ),
+      swapSlots: (
+        groupId: string,
+        tournamentId: string,
+        input: {
+          division: TournamentDivision;
+          match1Id: string;
+          slot1: 1 | 2;
+          match2Id: string;
+          slot2: 1 | 2;
+        },
+      ) =>
+        request<TournamentResponse>(
+          "POST",
+          `${tournamentPath(groupId, tournamentId)}/matches/swap`,
+          input,
+        ),
+      reshuffleDivision: (groupId: string, tournamentId: string, division: TournamentDivision) =>
+        request<TournamentResponse>(
+          "POST",
+          `${tournamentPath(groupId, tournamentId)}/divisions/${division}/reshuffle`,
+        ),
+      addLine: (
+        groupId: string,
+        tournamentId: string,
+        input: {
+          name: string;
+          type: "doubles" | "singles";
+          team1PlayerIds: readonly string[];
+          team2PlayerIds: readonly string[];
+        },
+      ) =>
+        request<TournamentResponse>(
+          "POST",
+          `${tournamentPath(groupId, tournamentId)}/lines`,
+          input,
+        ),
+      updateLine: (
+        groupId: string,
+        tournamentId: string,
+        lineId: string,
+        input: {
+          team1Score: number | null;
+          team2Score: number | null;
+          team1PlayerIds?: readonly string[];
+          team2PlayerIds?: readonly string[];
+        },
+      ) =>
+        request<TournamentResponse>(
+          "PATCH",
+          `${tournamentPath(groupId, tournamentId)}/lines/${lineId}`,
+          input,
         ),
     },
 
     polls: pollsApi(request),
     guests: guestsApi(request),
     places: placesApi(request),
+
+    push: {
+      registerToken: (
+        input: { token: string; deviceId: string; deviceLabel?: string | null },
+        reqOptions?: RequestOptions,
+      ) => request<{ registered: true }>("PUT", "/api/v1/push/tokens", input, reqOptions),
+      removeToken: (token: string, reqOptions?: RequestOptions) =>
+        request<{ removed: boolean }>("DELETE", "/api/v1/push/tokens", { token }, reqOptions),
+      getPreferences: (scope: PollAlertScope = {}) =>
+        request<ScopedPollAlertPreferences>("GET", `/api/v1/push/preferences${pollAlertScopeQuery(scope)}`),
+      savePreferences: (preferences: PollAlertPreferences, scope: PollAlertScope = {}) =>
+        request<ScopedPollAlertPreferences>("PUT", "/api/v1/push/preferences", { ...preferences, ...scope }),
+      resetPreferences: (scope: PollAlertScope) =>
+        request<ScopedPollAlertPreferences>("DELETE", `/api/v1/push/preferences${pollAlertScopeQuery(scope)}`),
+    },
 
     training: {
       summary: () => request<TrainingSummaryResponse>("GET", "/api/v1/training"),

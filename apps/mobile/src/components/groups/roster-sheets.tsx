@@ -9,7 +9,7 @@ import {
   type RosterPlayerSummary,
 } from "@relly/api-client";
 import { formatDupr, type PlayerGender } from "@relly/core";
-import { borders, colors, radii, typography } from "@relly/design-tokens";
+import { borders, colors, radii, tints, typography } from "@relly/design-tokens";
 import {
   BottomSheet,
   Button,
@@ -346,10 +346,16 @@ export function ImportPlayersSheet({
   visible,
   onClose,
   groupId,
+  sessionId,
+  onImported,
 }: {
   readonly visible: boolean;
   readonly onClose: () => void;
   readonly groupId: string;
+  /** Also checks everyone in to this open play session. */
+  readonly sessionId?: string;
+  /** Gets the result message in place of the alert. */
+  readonly onImported?: (message: string) => void;
 }) {
   const { api } = useAuth();
   const queryClient = useQueryClient();
@@ -388,7 +394,7 @@ export function ImportPlayersSheet({
 
   const importMutation = useMutation({
     mutationFn: async () => {
-      let entries: ImportEntryInput[] = [];
+      const entries: ImportEntryInput[] = [];
       if (mode === "paste") {
         const usernames = parsedLines
           .filter((l) => l.startsWith("@"))
@@ -435,7 +441,7 @@ export function ImportPlayersSheet({
       if (entries.length === 0) {
         throw new Error("Select at least one player to import.");
       }
-      return api.groups.importPlayers(groupId, entries);
+      return api.groups.importPlayers(groupId, entries, sessionId);
     },
     onSuccess: (res) => {
       setError(null);
@@ -443,10 +449,9 @@ export function ImportPlayersSheet({
       setSelectedSourceIds([]);
       void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
       onClose();
-      Alert.alert(
-        "Players Imported",
-        `Added ${res.addedCount} ${res.addedCount === 1 ? "player" : "players"} to the roster.`,
-      );
+      const message = `Added ${res.addedCount} ${res.addedCount === 1 ? "player" : "players"} to the ${sessionId ? "session" : "roster"}.`;
+      if (onImported) onImported(message);
+      else Alert.alert("Players Imported", message);
     },
     onError: (err) =>
       setError(err instanceof Error ? err.message : "Failed to import players."),
@@ -1100,11 +1105,11 @@ const styles = StyleSheet.create({
   errorBox: {
     padding: 10,
     borderRadius: radii.control,
-    borderWidth: borders.default,
-    borderColor: colors.dangerText,
-    backgroundColor: colors.white,
+    borderWidth: 1.5,
+    borderColor: tints.errorBorder,
+    backgroundColor: tints.errorBg,
   },
-  errorText: { fontSize: 12, color: colors.dangerText },
+  errorText: { fontSize: 12, color: tints.errorText },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",

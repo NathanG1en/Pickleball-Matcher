@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { getActionRepository, getRosterService } from "@/app/actions/action-context";
-import { apiOk, parseJsonBody, requireApiGroupAction, requireApiPlayer, withApiV1 } from "@/app/api/v1/_lib/http";
+import { apiOk, parseJsonBody, requireApiGroupAction, withApiV1 } from "@/app/api/v1/_lib/http";
 import { addGuestAccountToGroupSchema, createPlayerSchema, entityIdSchema } from "@/lib/validation/group";
 import { serializeRoster } from "../../_roster";
 
@@ -32,8 +32,7 @@ export async function GET(request: Request, context: Context) {
 export async function POST(request: Request, context: Context) {
   return withApiV1(async () => {
     const { groupId } = await context.params;
-    const accountId = await requireApiPlayer(request);
-    await requireApiGroupAction(request, groupId, "organize");
+    const { accountId } = await requireApiGroupAction(request, groupId, "organize");
     const body = addPlayerSchema.parse(await parseJsonBody(request));
     const service = getRosterService();
     const player =

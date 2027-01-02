@@ -22,6 +22,7 @@ import { toLocalDateTimeInput } from "@relly/core/polls/defaults";
 import { formatNotificationSummary } from "@relly/core/polls/format";
 import { buildExternalMapUrl } from "@relly/core/polls/location";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { PollAlertsSheet } from "@/components/notifications/alert-preferences";
 import {
   BackButton,
   BottomSheet,
@@ -96,6 +97,7 @@ export default function PollDetailScreen() {
   const [confirmPlayAt, setConfirmPlayAt] = useState("");
   const [editingConfirmTime, setEditingConfirmTime] = useState(false);
   const [optionsSheetOpen, setOptionsSheetOpen] = useState(false);
+  const [alertsSheetOpen, setAlertsSheetOpen] = useState(false);
 
   // Suggest time inline state
   const [showSuggestTime, setShowSuggestTime] = useState(false);
@@ -1219,6 +1221,14 @@ export default function PollDetailScreen() {
             });
           }}
         />
+        <Button
+          label="Poll Notifications"
+          variant="secondary"
+          onPress={() => {
+            setOptionsSheetOpen(false);
+            setAlertsSheetOpen(true);
+          }}
+        />
         {poll?.canDelete ? (
           <Button
             label="Delete Poll"
@@ -1235,6 +1245,12 @@ export default function PollDetailScreen() {
           />
         ) : null}
       </BottomSheet>
+      <PollAlertsSheet
+        visible={alertsSheetOpen}
+        onClose={() => setAlertsSheetOpen(false)}
+        groupId={groupId}
+        pollId={pollId}
+      />
     </Screen>
   );
 }

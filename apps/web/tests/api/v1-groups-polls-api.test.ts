@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { setTestDependencies } from "@/lib/server/dependencies";
-import { InMemoryCourtPollRepository } from "@/test-support/in-memory-court-polls";
+import { InMemoryCourtPollRepository } from "@/test-support/in-memory-court-poll-repository";
 import { InMemoryRepositories } from "@/test-support/in-memory-repositories";
 import { POST as signup } from "@/app/api/v1/auth/signup/route";
 import { POST as createGroup } from "@/app/api/v1/groups/route";

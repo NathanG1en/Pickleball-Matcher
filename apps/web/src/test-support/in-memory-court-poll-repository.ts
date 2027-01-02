@@ -1,9 +1,33 @@
-import { PollError } from "@/lib/polls/errors";
 import { buildPollDetails } from "@/lib/polls/details";
-import { type ConfirmPollResult, type CourtPollRepository, type CreatePollParams, type PublishPollResult, type UpsertPushSubscriptionParams } from "@/lib/polls/repository";
-import { DEFAULT_POLL_NOTIFICATION_PREFERENCES, type CourtPollAudienceMember, type CourtPollDetails, type CourtPollOptionRecord, type CourtPollRecord, type CourtPollResponseRecord, type CourtPollTimeSuggestionSummary, type PollActivityNotificationType, type PollNotificationDeliveryRecord, type PollNotificationDeliveryStatus, type PollNotificationEventRecord, type PollNotificationEventType, type PollNotificationPreferences, type PushSubscriptionRecord, type SavedGroupCourt, type ScopedPollNotificationPreferences } from "@/lib/polls/types";
+import { PollError } from "@/lib/polls/errors";
+import type {
+  ConfirmPollResult,
+  CourtPollRepository,
+  CreatePollParams,
+  PublishPollResult,
+  SaveExpoPushTokenParams,
+  UpsertPushSubscriptionParams,
+} from "@/lib/polls/repository";
+import {
+  DEFAULT_POLL_NOTIFICATION_PREFERENCES,
+  type CourtPollAudienceMember,
+  type CourtPollDetails,
+  type CourtPollOptionRecord,
+  type CourtPollRecord,
+  type CourtPollResponseRecord,
+  type CourtPollTimeSuggestionSummary,
+  type PollActivityNotificationType,
+  type PollNotificationDeliveryRecord,
+  type PollNotificationDeliveryStatus,
+  type PollNotificationEventRecord,
+  type PollNotificationEventType,
+  type PollNotificationPreferences,
+  type PushSubscriptionRecord,
+  type SavedGroupCourt,
+  type ScopedPollNotificationPreferences,
+} from "@/lib/polls/types";
 
-/** Court polls in memory, for tests of the poll service and the routes over it. */
+/** Polls, push devices and alert settings in memory, for tests. */
 export class InMemoryCourtPollRepository implements CourtPollRepository {
   private seq = 1;
   private polls = new Map<string, CourtPollRecord>();
@@ -22,6 +46,7 @@ export class InMemoryCourtPollRepository implements CourtPollRepository {
   private audience = new Map<string, CourtPollAudienceMember[]>();
   private responses = new Map<string, CourtPollResponseRecord>();
   private subscriptions = new Map<string, PushSubscriptionRecord>();
+  private deviceIds = new Map<string, string>();
   private preferences = new Map<string, PollNotificationPreferences>();
   private groupPreferences = new Map<string, PollNotificationPreferences>();
   private pollPreferences = new Map<string, PollNotificationPreferences>();
@@ -515,6 +540,7 @@ export class InMemoryCourtPollRepository implements CourtPollRepository {
     const record: PushSubscriptionRecord = {
       id: existing?.id ?? this.nextId("psub"),
       accountId: params.accountId,
+      transport: "web",
       endpoint: params.endpoint,
       p256dh: params.p256dh,
       auth: params.auth,
@@ -528,10 +554,32 @@ export class InMemoryCourtPollRepository implements CourtPollRepository {
     return record;
   }
 
+  async saveExpoPushToken(params: SaveExpoPushTokenParams, now = new Date()): Promise<PushSubscriptionRecord> {
+    const replaced = this.deviceIds.get(params.deviceId);
+    if (replaced && replaced !== params.token) this.subscriptions.delete(replaced);
+    this.deviceIds.set(params.deviceId, params.token);
+    const existing = this.subscriptions.get(params.token);
+    const record: PushSubscriptionRecord = {
+      id: existing?.id ?? this.nextId("psub"),
+      accountId: params.accountId,
+      transport: "expo",
+      endpoint: params.token,
+      p256dh: "",
+      auth: "",
+      userAgent: params.userAgent ?? null,
+      deviceLabel: params.deviceLabel ?? existing?.deviceLabel ?? null,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      lastSeenAt: now,
+    };
+    this.subscriptions.set(params.token, record);
+    return record;
+  }
+
   async deletePushSubscription(accountId: string, endpoint?: string): Promise<number> {
     let deleted = 0;
     for (const [ep, sub] of Array.from(this.subscriptions.entries())) {
-      if (sub.accountId === accountId && (!endpoint || ep === endpoint)) {
+      if (sub.accountId === accountId && (endpoint ? ep === endpoint : sub.transport === "web")) {
         this.subscriptions.delete(ep);
         deleted += 1;
       }

@@ -12,8 +12,8 @@ import {
   type PushSendResult,
   type PushTransport,
 } from "@/lib/polls/push";
-import { InMemoryCourtPollRepository } from "@/test-support/in-memory-court-polls";
 import { PollError } from "@/lib/polls/errors";
+import { InMemoryCourtPollRepository } from "@/test-support/in-memory-court-poll-repository";
 import { PostgresCourtPollRepository } from "@/lib/polls/postgres-court-poll-repository";
 import {
   addCourtPollOption,
@@ -818,6 +818,7 @@ describe("court polls and push alerts", () => {
       const sub: PushSubscriptionRecord = {
         id: "psub_1",
         accountId: "acc_p1",
+        transport: "web",
         endpoint: "https://web.push.apple.com/test-endpoint",
         p256dh: clientEcdh.getPublicKey().toString("base64url"),
         auth: randomBytes(16).toString("base64url"),
