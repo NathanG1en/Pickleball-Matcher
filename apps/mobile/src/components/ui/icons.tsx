@@ -165,6 +165,34 @@ export function AppleIcon({ size = 18, color = colors.ink }: IconProps) {
   );
 }
 
+export function SettingsIcon({ size = 18, color = colors.ink, strokeWidth = 2.1 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx={12} cy={12} r={3} />
+      <Path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </Svg>
+  );
+}
+
+export function PlayCircleIcon({ size = 22, color = colors.ink }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx={12} cy={12} r={11} fill={color} />
+      <Path d="M10 8.5L16 12L10 15.5V8.5Z" fill={colors.accent} />
+    </Svg>
+  );
+}
+
+export function GroupPaddleBadgeIcon({ size = 34 }: { readonly size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 36 36" fill="none">
+      <Rect x={7} y={7} width={13} height={16} rx={5} fill="#7DD3FC" stroke="#000" strokeWidth={2} transform="rotate(-18 13 15)" />
+      <Rect x={14} y={22} width={4} height={8} rx={1.5} fill="#FDE047" stroke="#000" strokeWidth={1.8} transform="rotate(-18 16 26)" />
+      <Circle cx={26} cy={22} r={4.5} fill="#DDFD1E" stroke="#000" strokeWidth={2} />
+    </Svg>
+  );
+}
+
 export function TrophyIcon({ size = 18, color = colors.ink, strokeWidth = 2.2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
