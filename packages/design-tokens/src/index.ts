@@ -45,6 +45,31 @@ export const colors = {
   disabledBorder: "#a3a3a3",
 } as const;
 
+/** Soft fills for alerts, team blocks and highlight cards. Pairs are gradient start and end. */
+export const tints = {
+  errorBg: "#fee2e2",
+  errorBorder: "#ef4444",
+  errorText: "#b91c1c",
+  warningBg: "#fffbeb",
+  warningBorder: "#fbbf24",
+  warningText: "#78350f",
+  gainBg: "#d1fae5",
+  gainBorder: "#6ee7b7",
+  gainText: "#065f46",
+  lossBorder: "#fca5a5",
+  neutralBg: "#f5f5f5",
+  neutralBorder: "#d4d4d4",
+  teamOne: "rgba(204, 255, 0, 0.15)",
+  teamTwo: "rgba(254, 243, 199, 0.6)",
+  accentQuarter: "rgba(204, 255, 0, 0.25)",
+  celebration: "#f7fee7",
+  nailBiter: ["#bae6fd", "#c7d2fe"],
+  mostWins: ["#fef08a", "#fed7aa"],
+  mostPartners: ["#d9f99d", "#a7f3d0"],
+  scrim: "rgba(0, 0, 0, 0.55)",
+  hairline: "rgba(0, 0, 0, 0.1)",
+} as const;
+
 export const radii = {
   control: 12,
   card: 16,

@@ -2,64 +2,13 @@
 
 import React, { useCallback, useId, useMemo, useRef, useState } from "react";
 import { NetCordScene } from "@/components/moments/scenes";
-import { getSessionHighlights, type ClosestGame } from "@/lib/domain/session-highlights";
+import { getPlayerWinLossMap, getSessionHighlights, type ClosestGame } from "@/lib/domain/session-highlights";
 import type { GameGroup, PlayerRecord } from "@/lib/domain/types";
 import { toTitleCase } from "@/lib/utils/format-name";
 
 const MAX_INLINE_NAMES = 2;
 
-interface PlayerWinLoss {
-  wins: number;
-  losses: number;
-  winRate: number;
-}
-
 type ExpandedDetail = "tied" | "most_wins" | "most_partners" | null;
-
-function getPlayerWinLossMap(
-  rounds: readonly GameGroup[],
-  excludedMatchIds?: ReadonlySet<string>,
-): Map<string, PlayerWinLoss> {
-  const counts = new Map<string, { wins: number; losses: number }>();
-
-  for (const { round, matches, matchPlayers } of rounds) {
-    if (round?.status === "cancelled") continue;
-    for (const match of matches) {
-      const { team1Score, team2Score } = match;
-      if (
-        match.status !== "completed" ||
-        excludedMatchIds?.has(match.id) ||
-        team1Score === null ||
-        team2Score === null ||
-        team1Score === team2Score
-      ) {
-        continue;
-      }
-      const participants = (matchPlayers ?? []).filter((mp) => mp.matchId === match.id);
-      const team1Won = team1Score > team2Score;
-      for (const mp of participants) {
-        const entry = counts.get(mp.playerId) ?? { wins: 0, losses: 0 };
-        if ((mp.team === 1 && team1Won) || (mp.team === 2 && !team1Won)) {
-          entry.wins += 1;
-        } else {
-          entry.losses += 1;
-        }
-        counts.set(mp.playerId, entry);
-      }
-    }
-  }
-
-  const result = new Map<string, PlayerWinLoss>();
-  for (const [playerId, { wins, losses }] of counts) {
-    const played = wins + losses;
-    result.set(playerId, {
-      wins,
-      losses,
-      winRate: played > 0 ? Math.round((wins / played) * 100) : 0,
-    });
-  }
-  return result;
-}
 
 export function SessionHighlights({
   rounds,
