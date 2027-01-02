@@ -12,6 +12,8 @@ import {
   CalendarIcon,
   Card,
   GroupsIcon,
+  MobileScrollStatusPill,
+  PageHeader,
   PlayerAvatar,
   PlayersIcon,
   RellyText,
@@ -20,6 +22,13 @@ import {
 import { useAuth } from "@/lib/auth-context";
 
 type WizardStep = 1 | 2 | 3;
+
+/** Scroll header per step, matching `new-session-client.tsx` and `flow-step-header.tsx` on web. */
+const STEP_HEADERS: Record<WizardStep, { title: string; backLabel: string }> = {
+  1: { title: "New Session", backLabel: "Back to group" },
+  2: { title: "Start Matchmaking", backLabel: "Change format" },
+  3: { title: "Stay Together", backLabel: "Back to players" },
+};
 
 function formatToday(): string {
   const now = new Date();
@@ -140,24 +149,40 @@ export default function NewSessionScreen() {
         ? `${totalSpots} court spots exceed ${selectedIds.length} selected players. Reduce courts or add players.`
         : null;
 
+  function goBack() {
+    if (step === 1 || (step === 2 && initialStepParam === "2")) router.back();
+    else setStep((s) => (s - 1) as WizardStep);
+  }
+
   return (
-    <Screen>
+    // Keyed by step so each one opens at the top with its scroll header hidden, like the web pages.
+    <Screen
+      key={step}
+      scrollHeader={{
+        ...STEP_HEADERS[step],
+        onBack: goBack,
+        rightSlot: <MobileScrollStatusPill label={`${step}/3`} />,
+      }}
+    >
       {/* Top Bar: < Group / Back  |  Step N of 3 */}
-      <View style={styles.topBar}>
-        <BackButton
-          label={step === 1 ? "Group" : step === 2 ? "Change Format" : "Back to Players"}
-          onPress={() => {
-            if (step === 2 && initialStepParam === "2") router.back();
-            else if (step > 1) setStep((s) => (s - 1) as WizardStep);
-            else router.back();
-          }}
-        />
-        <View style={styles.stepPill}>
-          <RellyText variant="extrabold" style={styles.stepPillText}>
-            Step {step} of 3
-          </RellyText>
+      <PageHeader>
+        <View style={styles.topBar}>
+          <BackButton
+            label={step === 1 ? "Group" : step === 2 ? "Change Format" : "Back to Players"}
+            onPress={goBack}
+          />
+          <View style={styles.stepPill}>
+            <RellyText variant="extrabold" style={styles.stepPillText}>
+              Step {step} of 3
+            </RellyText>
+          </View>
         </View>
-      </View>
+        {step === 1 ? (
+          <RellyText variant="display" style={styles.title}>
+            CHOOSE SESSION FORMAT
+          </RellyText>
+        ) : null}
+      </PageHeader>
 
       {error ? (
         <View style={styles.alert}>
@@ -170,10 +195,6 @@ export default function NewSessionScreen() {
       {/* STEP 1: CHOOSE SESSION FORMAT */}
       {step === 1 ? (
         <>
-          <RellyText variant="display" style={styles.title}>
-            CHOOSE SESSION FORMAT
-          </RellyText>
-
           <Card style={styles.formatCard}>
             <View style={styles.cardTitleRow}>
               <View style={[styles.iconBox, { backgroundColor: colors.accent }]}>
@@ -237,9 +258,14 @@ export default function NewSessionScreen() {
       {/* STEP 2: COURTS & ATTENDANCE (`docs/pages/sessions.md`) */}
       {step === 2 ? (
         <>
-          <RellyText variant="display" style={styles.title}>
-            START MATCHMAKING
-          </RellyText>
+          <View style={styles.titleBlock}>
+            <RellyText variant="display" style={styles.title}>
+              START MATCHMAKING
+            </RellyText>
+            <RellyText variant="bold" style={styles.subtitle}>
+              Pick available courts and who showed up to play.
+            </RellyText>
+          </View>
 
           {/* Courts Panel */}
           <Card style={styles.formatCard}>
@@ -365,9 +391,14 @@ export default function NewSessionScreen() {
       {/* STEP 3: STAY TOGETHER PAIRINGS (`docs/pages/sessions.md`) */}
       {step === 3 ? (
         <>
-          <RellyText variant="display" style={styles.title}>
-            STAY TOGETHER PAIRINGS
-          </RellyText>
+          <View style={styles.titleBlock}>
+            <RellyText variant="display" style={styles.title}>
+              STAY TOGETHER PAIRINGS
+            </RellyText>
+            <RellyText variant="bold" style={styles.subtitle}>
+              Keep any pairs together as teammates?
+            </RellyText>
+          </View>
 
           <Card style={styles.formatCard}>
             <RellyText variant="body" style={styles.cardDesc}>
@@ -446,7 +477,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   stepPillText: { fontSize: 13, color: colors.ink },
+  titleBlock: { gap: 4 },
   title: { fontSize: 34, lineHeight: 36, color: colors.ink },
+  subtitle: { fontSize: 14, color: colors.mutedStrong },
   alert: {
     backgroundColor: colors.danger,
     borderWidth: borders.default,

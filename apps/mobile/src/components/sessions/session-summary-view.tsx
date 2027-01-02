@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 
@@ -13,6 +14,8 @@ import {
   BottomSheet,
   Button,
   Card,
+  MobileScrollIconButton,
+  PageHeader,
   RellyMascot,
   RellyText,
   Screen,
@@ -68,6 +71,7 @@ export function SessionSummaryView({
   games,
   viewerAccountId,
 }: SessionSummaryViewProps) {
+  const router = useRouter();
   const [filter, setFilter] = useState<"all" | "mine">("all");
   const [optionsOpen, setOptionsOpen] = useState(false);
 
@@ -210,9 +214,25 @@ export function SessionSummaryView({
   }
 
   return (
-    <Screen>
+    <Screen
+      scrollHeader={{
+        title: session.name || groupName || (isOpenPlay ? "Open Play" : "Session"),
+        onBack: () => router.back(),
+        backLabel: "Back to group",
+        rightSlot: (
+          <MobileScrollIconButton
+            accessibilityLabel="Open session options"
+            onPress={() => setOptionsOpen(true)}
+          >
+            <RellyText variant="extrabold" style={styles.moreText}>
+              ···
+            </RellyText>
+          </MobileScrollIconButton>
+        ),
+      }}
+    >
       {/* Top Bar: < Back  |  ··· */}
-      <View style={styles.topBar}>
+      <PageHeader style={styles.topBar}>
         <BackButton label="Group" />
         <Pressable
           accessibilityRole="button"
@@ -237,7 +257,7 @@ export function SessionSummaryView({
             </View>
           )}
         </Pressable>
-      </View>
+      </PageHeader>
 
       {/* Unboxed Header */}
       <View style={styles.headerBlock}>

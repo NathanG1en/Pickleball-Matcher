@@ -28,7 +28,8 @@ import {
   BottomSheet,
   Button,
   Card,
-  MobileScrollStatusPill,
+  MobileScrollIconButton,
+  PageHeader,
   PlayerAvatar,
   RellyText,
   Screen,
@@ -391,25 +392,35 @@ export default function LiveSessionScreen() {
         session
           ? {
               align: "center",
-              threshold: 100,
               onBack: () => router.back(),
               backLabel: "Back to group",
-              title: session.name || "Live Session",
+              title:
+                session.currentRoundNumber > 0
+                  ? `Round ${session.currentRoundNumber}`
+                  : session.name || "Session",
               rightSlot: (
-                <MobileScrollStatusPill
-                  label={
-                    session.status === "active"
-                      ? `Round ${session.currentRoundNumber}`
-                      : "Completed"
-                  }
-                  tone={session.status === "active" ? "live" : "neutral"}
-                />
+                <>
+                  <MobileScrollIconButton
+                    accessibilityLabel="Open session settings"
+                    onPress={() => setSessionSettingsOpen(true)}
+                  >
+                    <SettingsIcon size={16} color={colors.ink} />
+                  </MobileScrollIconButton>
+                  <MobileScrollIconButton
+                    accessibilityLabel="Open session options"
+                    onPress={() => setSessionOverflowOpen(true)}
+                  >
+                    <RellyText variant="extrabold" style={styles.headerMoreText}>
+                      ···
+                    </RellyText>
+                  </MobileScrollIconButton>
+                </>
               ),
             }
           : undefined
       }
     >
-      <View style={styles.topRow}>
+      <PageHeader style={styles.topRow}>
         <BackButton label="Group" />
         <View style={styles.topActions}>
           {session?.status === "active" ? (
@@ -459,7 +470,7 @@ export default function LiveSessionScreen() {
             )}
           </Pressable>
         </View>
-      </View>
+      </PageHeader>
 
       {!isOnline ? (
         <Card style={styles.warningCard}>

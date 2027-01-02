@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Polyline } from "react-native-svg";
 
 import { borders, colors, radii } from "@relly/design-tokens";
+import { PlayersIcon } from "./icons";
 import { RellyText } from "./relly-text";
 
 export interface MobileScrollHeaderConfig {
@@ -21,8 +22,10 @@ export interface MobileScrollHeaderConfig {
   readonly backLabel?: string;
   /** Optional right-side slot (status pill, icon buttons). */
   readonly rightSlot?: ReactNode;
-  /** Scroll Y threshold in px before revealing the header. Defaults to 72. */
-  readonly threshold?: number;
+  /** Shows a search button that returns to the top and then calls this, e.g. to focus the input. */
+  readonly onSearch?: () => void;
+  /** Accessible label for the search button. */
+  readonly searchLabel?: string;
   /** Whether to render the title in the lowercase Bricolage Grotesque wordmark style. */
   readonly isWordmark?: boolean;
 }
@@ -48,6 +51,8 @@ export function MobileScrollHeader({
   rightSlot,
   isWordmark = false,
   onTapTitle,
+  onSearch,
+  searchLabel = "Jump to search",
 }: MobileScrollHeaderProps) {
   const insets = useSafeAreaInsets();
   if (!visible) return null;
@@ -98,6 +103,12 @@ export function MobileScrollHeader({
     </MobileScrollIconButton>
   ) : null;
 
+  const searchBtn = onSearch ? (
+    <MobileScrollIconButton onPress={onSearch} accessibilityLabel={searchLabel}>
+      <PlayersIcon size={16} color={colors.ink} strokeWidth={2.5} />
+    </MobileScrollIconButton>
+  ) : null;
+
   return (
     <View style={[styles.bar, { paddingTop: insets.top }]}>
       <View style={styles.innerRow}>
@@ -112,7 +123,10 @@ export function MobileScrollHeader({
             >
               {titleBlock}
             </Pressable>
-            <View style={styles.rightSlot}>{rightSlot}</View>
+            <View style={styles.rightSlot}>
+              {searchBtn}
+              {rightSlot}
+            </View>
           </>
         ) : (
           <>
@@ -127,7 +141,12 @@ export function MobileScrollHeader({
                 {titleBlock}
               </Pressable>
             </View>
-            {rightSlot ? <View style={styles.rightSlot}>{rightSlot}</View> : null}
+            {searchBtn || rightSlot ? (
+              <View style={styles.rightSlot}>
+                {searchBtn}
+                {rightSlot}
+              </View>
+            ) : null}
           </>
         )}
       </View>

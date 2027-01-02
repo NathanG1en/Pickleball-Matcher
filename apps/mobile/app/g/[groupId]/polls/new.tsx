@@ -10,6 +10,7 @@ import {
   Button,
   CalendarIcon,
   Card,
+  PageHeader,
   PlayerAvatar,
   RellyText,
   Screen,
@@ -130,21 +131,22 @@ export default function NewPollScreen() {
         onBack: () => router.back(),
         backLabel: "Back to group",
         title: pollType === "open_signup" ? "New Open Signup" : "New Court Poll",
-        subtitle: groupName || undefined,
       }}
     >
-      <BackButton label="Group" />
+      <PageHeader>
+        <BackButton label="Group" />
 
-      <View style={styles.headerBlock}>
-        <RellyText variant="display" style={styles.title}>
-          {pollType === "open_signup" ? "NEW OPEN SIGNUP" : "NEW COURT POLL"}
-        </RellyText>
-        {groupName ? (
-          <RellyText variant="body" style={styles.subtitle}>
-            {groupName}
+        <View style={styles.headerBlock}>
+          <RellyText variant="display" style={styles.title}>
+            {pollType === "open_signup" ? "NEW OPEN SIGNUP" : "NEW COURT POLL"}
           </RellyText>
-        ) : null}
-      </View>
+          {groupName ? (
+            <RellyText variant="body" style={styles.subtitle}>
+              {groupName}
+            </RellyText>
+          ) : null}
+        </View>
+      </PageHeader>
 
       {error ? (
         <View style={styles.alert}>

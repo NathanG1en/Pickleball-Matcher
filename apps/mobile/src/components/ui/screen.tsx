@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useRef, type ComponentRef, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -16,12 +16,16 @@ import {
   MobileScrollHeader,
   type MobileScrollHeaderConfig,
 } from "./mobile-scroll-header";
+import { PageHeaderLayoutContext, useScrollHeader } from "./page-header";
 
 export interface ScreenProps {
   readonly children: ReactNode;
   readonly scroll?: boolean;
   readonly onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  /** Optional responsive scroll-triggered header matching web's `MobileScrollHeader`. */
+  /**
+   * Optional scroll-triggered header matching web's `MobileScrollHeader`. Wrap the page's own
+   * header in `PageHeader` to set when it appears.
+   */
   readonly scrollHeader?: MobileScrollHeaderConfig;
 }
 
@@ -32,18 +36,15 @@ export interface ScreenProps {
  */
 export function Screen({ children, scroll = true, onScroll, scrollHeader }: ScreenProps) {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [headerVisible, setHeaderVisible] = useState(false);
-
-  const threshold = scrollHeader?.threshold ?? 72;
+  const header = useScrollHeader();
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     onScroll?.(event);
-    if (!scrollHeader) return;
-    const y = event.nativeEvent.contentOffset.y;
-    const shouldShow = y > threshold;
-    if (shouldShow !== headerVisible) {
-      setHeaderVisible(shouldShow);
-    }
+    if (scrollHeader) header.onScroll(event);
+  }
+
+  function scrollToTop() {
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
   }
 
   const content = scroll ? (
@@ -76,14 +77,22 @@ export function Screen({ children, scroll = true, onScroll, scrollHeader }: Scre
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {content}
+        <PageHeaderLayoutContext value={header.onHeaderLayout}>{content}</PageHeaderLayoutContext>
       </KeyboardAvoidingView>
 
       {scrollHeader ? (
         <MobileScrollHeader
           {...scrollHeader}
-          visible={headerVisible}
-          onTapTitle={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          visible={header.visible}
+          onTapTitle={scrollToTop}
+          onSearch={
+            scrollHeader.onSearch
+              ? () => {
+                  scrollToTop();
+                  scrollHeader.onSearch?.();
+                }
+              : undefined
+          }
         />
       ) : null}
     </SafeAreaView>

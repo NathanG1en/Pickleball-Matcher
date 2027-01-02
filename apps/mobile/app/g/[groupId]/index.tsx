@@ -49,6 +49,7 @@ import {
   ShareIcon,
   TrainingIcon,
   TrophyIcon,
+  useScrollHeader,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
@@ -71,7 +72,7 @@ export default function GroupDashboardScreen() {
   const queryClient = useQueryClient();
   const { api } = useAuth();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [showScrollHeader, setShowScrollHeader] = useState(false);
+  const scrollHeader = useScrollHeader();
   const [tab, setTab] = useState<GroupTab>("roster");
   const [rosterSearch, setRosterSearch] = useState("");
   const [addPlayerSheetOpen, setAddPlayerSheetOpen] = useState(false);
@@ -216,11 +217,7 @@ export default function GroupDashboardScreen() {
         ref={scrollRef}
         contentContainerStyle={styles.content}
         scrollEventThrottle={16}
-        onScroll={(e) => {
-          const y = e.nativeEvent.contentOffset.y;
-          if (y > 140 && !showScrollHeader) setShowScrollHeader(true);
-          else if (y <= 140 && showScrollHeader) setShowScrollHeader(false);
-        }}
+        onScroll={scrollHeader.onScroll}
         refreshControl={
           <RefreshControl
             refreshing={dashboardQuery.isRefetching}
@@ -296,7 +293,7 @@ export default function GroupDashboardScreen() {
         {data ? (
           <>
             {/* Group Identity Card */}
-            <Card style={styles.identityCard}>
+            <Card style={styles.identityCard} onLayout={scrollHeader.onHeaderLayout}>
               <View style={styles.identityRow}>
                 <View style={styles.paddleBox}>
                   <GroupPaddleBadgeIcon size={34} />
@@ -636,7 +633,7 @@ export default function GroupDashboardScreen() {
 
       {data ? (
         <MobileScrollHeader
-          visible={showScrollHeader}
+          visible={scrollHeader.visible}
           align="center"
           onBack={() => router.back()}
           backLabel="Back to groups"

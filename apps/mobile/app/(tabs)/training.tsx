@@ -14,6 +14,7 @@ import {
   Card,
   FlameIcon,
   MobileScrollIconButton,
+  PageHeader,
   PlusIcon,
   RellyMascot,
   RellyText,
@@ -83,9 +84,11 @@ export default function TrainingTabScreen() {
         ),
       }}
     >
-      <RellyText variant="display" style={styles.title}>
-        TRAINING & CHALLENGES
-      </RellyText>
+      <PageHeader>
+        <RellyText variant="display" style={styles.title}>
+          TRAINING & CHALLENGES
+        </RellyText>
+      </PageHeader>
 
       {/* Segmented pill bar matching web */}
       <View style={styles.tabBar}>

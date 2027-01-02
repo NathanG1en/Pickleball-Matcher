@@ -1,13 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { colors, spacing } from "@relly/design-tokens";
-import { BackButton, Card, Screen, TextField } from "@/components/ui";
+import {
+  BackButton,
+  Card,
+  PageHeader,
+  Screen,
+  TextField,
+} from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
 export default function DiscoverPlayersScreen() {
+  const router = useRouter();
   const { api } = useAuth();
   const [query, setQuery] = useState("");
 
@@ -19,9 +27,17 @@ export default function DiscoverPlayersScreen() {
   const players = playersQuery.data?.players ?? [];
 
   return (
-    <Screen>
-      <BackButton label="Profile" />
-      <Text style={styles.title}>Find Players</Text>
+    <Screen
+      scrollHeader={{
+        title: "Find Players",
+        onBack: () => router.back(),
+        backLabel: "Back to profile",
+      }}
+    >
+      <PageHeader>
+        <BackButton label="Profile" />
+        <Text style={styles.title}>Find Players</Text>
+      </PageHeader>
 
       <TextField
         label="Search by name or username"

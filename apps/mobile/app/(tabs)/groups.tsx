@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   MobileScrollIconButton,
+  PageHeader,
   PlayersIcon,
   PlusIcon,
   RellyText,
@@ -28,6 +29,7 @@ export default function GroupsTabScreen() {
   const [showCreate, setShowCreate] = useState(false);
   const [groupName, setGroupName] = useState("");
   const [search, setSearch] = useState("");
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [filter, setFilter] = useState<"all" | "mine">("all");
 
   const groupsQuery = useQuery({
@@ -55,6 +57,8 @@ export default function GroupsTabScreen() {
       scrollHeader={{
         align: "left",
         title: "Find a group",
+        onSearch: () => searchRef.current?.focus(),
+        searchLabel: "Jump to group search",
         rightSlot: (
           <MobileScrollIconButton
             variant="accent"
@@ -66,7 +70,7 @@ export default function GroupsTabScreen() {
         ),
       }}
     >
-      <View style={styles.headerRow}>
+      <PageHeader style={styles.headerRow}>
         <RellyText variant="display" style={styles.title}>
           FIND A GROUP
         </RellyText>
@@ -76,7 +80,7 @@ export default function GroupsTabScreen() {
           size="sm"
           onPress={() => setShowCreate((v) => !v)}
         />
-      </View>
+      </PageHeader>
 
       {showCreate ? (
         <Card style={styles.createCard}>
@@ -98,6 +102,7 @@ export default function GroupsTabScreen() {
       <View style={styles.searchBox}>
         <PlayersIcon size={18} color={colors.muted} />
         <TextInput
+          ref={searchRef}
           value={search}
           onChangeText={setSearch}
           placeholder="Search by group name"

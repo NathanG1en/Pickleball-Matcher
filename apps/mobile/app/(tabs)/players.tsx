@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import type { PlayerGender } from "@relly/core";
@@ -11,7 +11,7 @@ import {
   Card,
   ChevronRightIcon,
   FilterIcon,
-  MobileScrollIconButton,
+  PageHeader,
   PlayersIcon,
   RellyText,
   Screen,
@@ -30,6 +30,7 @@ export default function PlayersTabScreen() {
   const router = useRouter();
   const { api, account } = useAuth();
   const [query, setQuery] = useState("");
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [genderFilter, setGenderFilter] = useState<PlayerGender | null>(null);
   const [minRatingBand, setMinRatingBand] = useState<number | null>(null);
@@ -55,25 +56,21 @@ export default function PlayersTabScreen() {
       scrollHeader={{
         align: "center",
         title: "Find Players",
-        rightSlot: (
-          <MobileScrollIconButton
-            variant={activeFilterCount > 0 ? "accent" : "white"}
-            accessibilityLabel="Filter players"
-            onPress={() => setFilterSheetOpen(true)}
-          >
-            <FilterIcon size={16} color={colors.ink} />
-          </MobileScrollIconButton>
-        ),
+        onSearch: () => searchRef.current?.focus(),
+        searchLabel: "Jump to player search",
       }}
     >
-      <RellyText variant="display" style={styles.title}>
-        FIND PLAYERS
-      </RellyText>
+      <PageHeader>
+        <RellyText variant="display" style={styles.title}>
+          FIND PLAYERS
+        </RellyText>
+      </PageHeader>
 
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
           <PlayersIcon size={18} color={colors.muted} />
           <TextInput
+            ref={searchRef}
             value={query}
             onChangeText={setQuery}
             autoCapitalize="none"

@@ -10,6 +10,7 @@ export {
   type MobileScrollHeaderConfig,
   type MobileScrollHeaderProps,
 } from "./mobile-scroll-header";
+export { PageHeader, useScrollHeader } from "./page-header";
 export { PlayerAvatar } from "./player-avatar";
 export { RellyMascot, type RellyPose, type RellySize } from "./relly-mascot";
 export { RellyText, type RellyTextProps, type RellyTextVariant } from "./relly-text";

@@ -20,6 +20,7 @@ import {
   ChevronRightIcon,
   GlobeIcon,
   MobileScrollStatusPill,
+  PageHeader,
   PlayerAvatar,
   RellyMascot,
   RellyText,
@@ -151,7 +152,6 @@ export default function ProfileScreen() {
         account
           ? {
               align: "center",
-              threshold: 160,
               leading: (
                 <PlayerAvatar
                   name={account.name}
@@ -168,77 +168,79 @@ export default function ProfileScreen() {
       }
     >
       {account ? (
-        <Card style={styles.heroCard}>
-          <View style={styles.heroTopRow}>
-            <Pressable
-              onPress={openAvatarSheet}
-              accessibilityRole="button"
-              accessibilityLabel="Customize avatar"
-            >
-              <PlayerAvatar
-                name={account.name}
-                color={account.avatarColor}
-                avatarIcon={account.avatarIcon}
-                size={58}
-                showEditBadge
-              />
-            </Pressable>
-            <View style={styles.heroButtons}>
-              <Button
-                label="Edit Profile"
-                variant="secondary"
-                size="sm"
-                onPress={openEditSheet}
-              />
-              <Button
-                label="···"
-                variant="secondary"
-                size="sm"
-                onPress={() => setMenuSheetOpen(true)}
-                style={styles.moreBtn}
-              />
+        <PageHeader>
+          <Card style={styles.heroCard}>
+            <View style={styles.heroTopRow}>
+              <Pressable
+                onPress={openAvatarSheet}
+                accessibilityRole="button"
+                accessibilityLabel="Customize avatar"
+              >
+                <PlayerAvatar
+                  name={account.name}
+                  color={account.avatarColor}
+                  avatarIcon={account.avatarIcon}
+                  size={58}
+                  showEditBadge
+                />
+              </Pressable>
+              <View style={styles.heroButtons}>
+                <Button
+                  label="Edit Profile"
+                  variant="secondary"
+                  size="sm"
+                  onPress={openEditSheet}
+                />
+                <Button
+                  label="···"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => setMenuSheetOpen(true)}
+                  style={styles.moreBtn}
+                />
+              </View>
             </View>
-          </View>
 
-          <View style={styles.identityBlock}>
-            <RellyText variant="display" style={styles.name}>
-              {account.name}
-            </RellyText>
-            <RellyText variant="body" style={styles.username}>
-              @{account.username}
-              {account.gender ? `  ·  ${account.gender === "female" ? "Female" : "Male"}` : ""}
-            </RellyText>
-            <View style={styles.visibilityPill}>
-              <GlobeIcon size={13} color={colors.ink} />
-              <RellyText variant="bold" style={styles.visibilityText}>
-                {account.isPublic ? "Everyone" : "Private"}
+            <View style={styles.identityBlock}>
+              <RellyText variant="display" style={styles.name}>
+                {account.name}
               </RellyText>
-            </View>
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.tierRow}>
-            <View>
-              <RellyText variant="bold" style={styles.tierLabel}>
-                SKILL TIER
+              <RellyText variant="body" style={styles.username}>
+                @{account.username}
+                {account.gender ? `  ·  ${account.gender === "female" ? "Female" : "Male"}` : ""}
               </RellyText>
-              <RellyText variant="extrabold" style={styles.tierValue}>
-                {tier.name}
-              </RellyText>
-            </View>
-            <View style={styles.ratingRow}>
-              <RellyText variant="bold" style={styles.tierLabel}>
-                RATING
-              </RellyText>
-              <View style={styles.ratingPill}>
-                <RellyText variant="mono" style={styles.ratingPillText}>
-                  {account.dupr}
+              <View style={styles.visibilityPill}>
+                <GlobeIcon size={13} color={colors.ink} />
+                <RellyText variant="bold" style={styles.visibilityText}>
+                  {account.isPublic ? "Everyone" : "Private"}
                 </RellyText>
               </View>
             </View>
-          </View>
-        </Card>
+
+            <View style={styles.divider} />
+
+            <View style={styles.tierRow}>
+              <View>
+                <RellyText variant="bold" style={styles.tierLabel}>
+                  SKILL TIER
+                </RellyText>
+                <RellyText variant="extrabold" style={styles.tierValue}>
+                  {tier.name}
+                </RellyText>
+              </View>
+              <View style={styles.ratingRow}>
+                <RellyText variant="bold" style={styles.tierLabel}>
+                  RATING
+                </RellyText>
+                <View style={styles.ratingPill}>
+                  <RellyText variant="mono" style={styles.ratingPillText}>
+                    {account.dupr}
+                  </RellyText>
+                </View>
+              </View>
+            </View>
+          </Card>
+        </PageHeader>
       ) : null}
 
       {/* Horizontal pill tabs */}

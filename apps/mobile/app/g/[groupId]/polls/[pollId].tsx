@@ -11,6 +11,7 @@ import {
   Button,
   Card,
   MobileScrollStatusPill,
+  PageHeader,
   PlayerAvatar,
   RellyText,
   Screen,
@@ -112,7 +113,6 @@ export default function PollDetailScreen() {
         poll
           ? {
               align: "center",
-              threshold: 120,
               onBack: () => router.back(),
               backLabel: "Back to group",
               title:
@@ -120,18 +120,10 @@ export default function PollDetailScreen() {
               rightSlot: (
                 <MobileScrollStatusPill
                   label={
-                    poll.status === "confirmed"
-                      ? "Confirmed"
-                      : poll.status === "published"
-                        ? "Open"
-                        : poll.status
+                    poll.status === "confirmed" ? "Confirmed" : poll.votingOpen ? "Open" : "Closed"
                   }
                   tone={
-                    poll.status === "confirmed"
-                      ? "confirmed"
-                      : poll.status === "published"
-                        ? "live-soft"
-                        : "neutral"
+                    poll.status === "confirmed" ? "confirmed" : poll.votingOpen ? "live" : "neutral"
                   }
                 />
               ),
@@ -139,7 +131,7 @@ export default function PollDetailScreen() {
           : undefined
       }
     >
-      <View style={styles.topBar}>
+      <PageHeader style={styles.topBar}>
         <BackButton label="Group" />
         <View style={styles.topActions}>
           <Pressable
@@ -165,7 +157,7 @@ export default function PollDetailScreen() {
             </View>
           </Pressable>
         </View>
-      </View>
+      </PageHeader>
 
       {pollQuery.isLoading ? (
         <View style={styles.center}>
