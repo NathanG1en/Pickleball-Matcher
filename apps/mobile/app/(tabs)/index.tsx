@@ -1,13 +1,27 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 
 import type { GroupSummary } from "@relly/api-client";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
-import { Button, Card, RellyMascot, RellyText, TextField } from "@/components/ui";
+import {
+  BoltIcon,
+  Card,
+  ChevronRightIcon,
+  GroupsIcon,
+  PlayersIcon,
+  RellyMascot,
+  RellyText,
+} from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
 function liveSessionLabel(live: NonNullable<GroupSummary["activeSession"]>): string {
@@ -18,30 +32,22 @@ function liveSessionLabel(live: NonNullable<GroupSummary["activeSession"]>): str
 }
 
 /**
- * Mirrors `apps/web/src/components/home/your-groups-home.tsx`:
- * 1. Relly mascot + lowercase wordmark header + New Group CTA
- * 2. Grouped `LIVE NOW (N)` white banner with black/lime `Court →` pill
- * 3. Cream `Your groups` card with white interactive rows and yellow `Open →` pills
+ * 1:1 port of `apps/web/src/app/(home)/page.tsx` (signed-in mobile PWA view):
+ * 1. Contextual MobileScrollHeader (appears once the hero scrolls past)
+ * 2. Grouped `LIVE NOW (N)` banner (if any group has an active session)
+ * 3. Centered Hero Card (large Relly mascot + prompt + `Playing as @username` + lime `View Profile →`)
+ * 4. `Your groups` cream card with white rows & yellow `Open →` pills
+ * 5. 3 Main Action Cards (`FIND GROUPS`, `FIND PLAYERS`, `CREATE A GROUP`)
  */
-export default function GroupsHomeScreen() {
-  const { api } = useAuth();
+export default function HomeScreen() {
+  const { api, account } = useAuth();
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const [showCreate, setShowCreate] = useState(false);
-  const [groupName, setGroupName] = useState("");
+  const insets = useSafeAreaInsets();
+  const [showStickyHeader, setShowStickyHeader] = useState(false);
 
   const groupsQuery = useQuery({
     queryKey: ["groups"],
     queryFn: () => api.groups.list(),
-  });
-
-  const createGroup = useMutation({
-    mutationFn: (name: string) => api.groups.create({ name }),
-    onSuccess: () => {
-      setGroupName("");
-      setShowCreate(false);
-      void queryClient.invalidateQueries({ queryKey: ["groups"] });
-    },
   });
 
   const groups = groupsQuery.data?.groups ?? [];
@@ -52,16 +58,33 @@ export default function GroupsHomeScreen() {
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <Svg width="100%" height="100%">
           <Defs>
-            <Pattern id="homeDots" width="20" height="20" patternUnits="userSpaceOnUse">
+            <Pattern id="homeCanvasDots" width="20" height="20" patternUnits="userSpaceOnUse">
               <Circle cx="2" cy="2" r="1" fill="#000000" fillOpacity={0.07} />
             </Pattern>
           </Defs>
-          <Rect width="100%" height="100%" fill="url(#homeDots)" />
+          <Rect width="100%" height="100%" fill="url(#homeCanvasDots)" />
         </Svg>
       </View>
 
+      {showStickyHeader ? (
+        <View style={[styles.stickyBar, { paddingTop: insets.top }]}>
+          <View style={styles.stickyInner}>
+            <RellyMascot pose="peek" size="xs" />
+            <RellyText variant="wordmark" style={styles.stickyWordmark}>
+              relly
+            </RellyText>
+          </View>
+        </View>
+      ) : null}
+
       <ScrollView
         contentContainerStyle={styles.content}
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          const y = e.nativeEvent.contentOffset.y;
+          if (y > 220 && !showStickyHeader) setShowStickyHeader(true);
+          else if (y <= 220 && showStickyHeader) setShowStickyHeader(false);
+        }}
         refreshControl={
           <RefreshControl
             refreshing={groupsQuery.isRefetching}
@@ -69,38 +92,7 @@ export default function GroupsHomeScreen() {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <View style={styles.brandRow}>
-            <RellyMascot pose="wave" size="xs" />
-            <RellyText variant="wordmark" style={styles.wordmark}>
-              relly
-            </RellyText>
-          </View>
-          <Button
-            label={showCreate ? "Cancel" : "+ New Group"}
-            variant={showCreate ? "secondary" : "primary"}
-            size="sm"
-            onPress={() => setShowCreate((v) => !v)}
-          />
-        </View>
-
-        {showCreate ? (
-          <Card style={styles.createCard}>
-            <TextField
-              label="Group name"
-              value={groupName}
-              onChangeText={setGroupName}
-              placeholder="Tuesday Night Courts"
-            />
-            <Button
-              label="Create Group"
-              loading={createGroup.isPending}
-              disabled={!groupName.trim()}
-              onPress={() => createGroup.mutate(groupName.trim())}
-            />
-          </Card>
-        ) : null}
-
+        {/* 1. LIVE NOW grouped banner */}
         {liveGroups.length > 0 ? (
           <View style={styles.liveCard}>
             <View style={styles.liveHeader}>
@@ -139,18 +131,55 @@ export default function GroupsHomeScreen() {
           </View>
         ) : null}
 
-        {groups.length === 0 && !groupsQuery.isLoading ? (
-          <Card style={styles.emptyCard}>
-            <RellyMascot pose="peek" size="sm" />
-            <RellyText variant="display" style={styles.emptyTitle}>
-              NO GROUPS YET
+        {/* 2. Centered Relly Hero Card with compact account status footer */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroCenter}>
+            <RellyMascot pose="wave" size="lg" />
+            <RellyText variant="bold" style={styles.heroPrompt}>
+              Fair rounds. Fresh partners.
             </RellyText>
-            <RellyText variant="body" style={styles.emptyBody}>
-              Create your first group to start running rounds.
-            </RellyText>
-          </Card>
-        ) : null}
+          </View>
 
+          {account ? (
+            <View style={styles.accountFooter}>
+              <View style={styles.accountIdentity}>
+                <View style={styles.initialCircle}>
+                  <RellyText variant="display" style={styles.initialLetter}>
+                    {account.username.charAt(0).toUpperCase()}
+                  </RellyText>
+                </View>
+                <View style={styles.flex}>
+                  <RellyText variant="bold" style={styles.playingAsLabel}>
+                    Playing as
+                  </RellyText>
+                  <RellyText variant="bold" style={styles.usernameText} numberOfLines={1}>
+                    @{account.username}
+                  </RellyText>
+                </View>
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push("/(tabs)/profile")}
+                style={({ pressed }) => [
+                  styles.viewProfileBtn,
+                  {
+                    boxShadow: pressed ? "1px 1px 0px #000000" : "2.5px 2.5px 0px #000000",
+                    transform: pressed
+                      ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                      : [{ translateX: 0 }, { translateY: 0 }],
+                  },
+                ]}
+              >
+                <RellyText variant="bold" style={styles.viewProfileText}>
+                  View Profile →
+                </RellyText>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+
+        {/* 3. Your Groups Card */}
         {groups.length > 0 ? (
           <Card style={styles.yourGroupsCard}>
             <View style={styles.sectionHeader}>
@@ -180,15 +209,9 @@ export default function GroupsHomeScreen() {
                     },
                   ]}
                 >
-                  <View style={styles.flex}>
-                    <RellyText variant="display" style={styles.groupName}>
-                      {group.name}
-                    </RellyText>
-                    <RellyText variant="body" style={styles.groupMeta}>
-                      {group.playerCount} {group.playerCount === 1 ? "player" : "players"}
-                      {group.isHost ? " · Host" : ""}
-                    </RellyText>
-                  </View>
+                  <RellyText variant="display" style={styles.groupName} numberOfLines={2}>
+                    {group.name}
+                  </RellyText>
                   <View style={styles.openPill}>
                     <RellyText variant="bold" style={styles.openPillText}>
                       Open →
@@ -199,6 +222,96 @@ export default function GroupsHomeScreen() {
             </View>
           </Card>
         ) : null}
+
+        {/* 4. Main 3 Action Cards (Find Groups, Find Players, Create A Group) */}
+        <View style={styles.actionStack}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/(tabs)/groups")}
+            style={({ pressed }) => [
+              styles.actionCard,
+              {
+                boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                transform: pressed
+                  ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                  : [{ translateX: 0 }, { translateY: 0 }],
+              },
+            ]}
+          >
+            <View style={styles.actionTopRow}>
+              <View style={styles.actionTitleRow}>
+                <View style={[styles.actionIconBox, { backgroundColor: colors.warning }]}>
+                  <GroupsIcon size={20} color={colors.ink} strokeWidth={2.4} />
+                </View>
+                <RellyText variant="display" style={styles.actionTitle}>
+                  FIND GROUPS
+                </RellyText>
+              </View>
+              <ChevronRightIcon size={20} color={colors.ink} />
+            </View>
+            <RellyText variant="body" style={styles.actionDesc}>
+              Discover recurring pickleball groups and join rosters.
+            </RellyText>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/(tabs)/players")}
+            style={({ pressed }) => [
+              styles.actionCard,
+              {
+                boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                transform: pressed
+                  ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                  : [{ translateX: 0 }, { translateY: 0 }],
+              },
+            ]}
+          >
+            <View style={styles.actionTopRow}>
+              <View style={styles.actionTitleRow}>
+                <View style={[styles.actionIconBox, { backgroundColor: colors.accent }]}>
+                  <PlayersIcon size={20} color={colors.ink} strokeWidth={2.4} />
+                </View>
+                <RellyText variant="display" style={styles.actionTitle}>
+                  FIND PLAYERS
+                </RellyText>
+              </View>
+              <ChevronRightIcon size={20} color={colors.ink} />
+            </View>
+            <RellyText variant="body" style={styles.actionDesc}>
+              Search players by name or @username.
+            </RellyText>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/(tabs)/groups")}
+            style={({ pressed }) => [
+              styles.actionCard,
+              {
+                boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                transform: pressed
+                  ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                  : [{ translateX: 0 }, { translateY: 0 }],
+              },
+            ]}
+          >
+            <View style={styles.actionTopRow}>
+              <View style={styles.actionTitleRow}>
+                <View style={[styles.actionIconBox, { backgroundColor: colors.sky }]}>
+                  <BoltIcon size={20} color={colors.ink} strokeWidth={2.4} />
+                </View>
+                <RellyText variant="display" style={styles.actionTitle}>
+                  CREATE A GROUP
+                </RellyText>
+              </View>
+              <ChevronRightIcon size={20} color={colors.ink} />
+            </View>
+            <RellyText variant="body" style={styles.actionDesc}>
+              Invite members and track your sessions.
+            </RellyText>
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -206,18 +319,28 @@ export default function GroupsHomeScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-  headerRow: {
+  stickyBar: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 20,
+    backgroundColor: colors.surface,
+    borderBottomWidth: borders.default,
+    borderBottomColor: colors.ink,
+  },
+  stickyInner: {
+    height: 48,
+    paddingHorizontal: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 8,
   },
-  brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  wordmark: { fontSize: 32, color: colors.ink },
-  createCard: { gap: spacing.md },
+  stickyWordmark: { fontSize: 22, color: colors.ink },
+  content: { padding: spacing.lg, gap: 20, paddingBottom: spacing.xxl },
   liveCard: {
     borderRadius: radii.card,
-    borderWidth: borders.default,
+    borderWidth: 1.5,
     borderColor: colors.ink,
     backgroundColor: colors.white,
     overflow: "hidden",
@@ -237,14 +360,10 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
     backgroundColor: colors.accent,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.ink,
   },
-  liveHeaderText: {
-    fontSize: 11,
-    letterSpacing: 0.8,
-    color: colors.mutedStrong,
-  },
+  liveHeaderText: { fontSize: 11, letterSpacing: 0.8, color: colors.mutedStrong },
   liveRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -254,10 +373,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: colors.white,
   },
-  liveRowBorder: {
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-  },
+  liveRowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
   liveGroupName: { fontSize: 22, lineHeight: 24, color: colors.ink },
   liveSubtext: { fontSize: 12, color: colors.mutedStrong, marginTop: 2 },
   courtPill: {
@@ -267,9 +383,58 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   courtPillText: { fontSize: 12, color: colors.accent },
-  emptyCard: { alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xl },
-  emptyTitle: { fontSize: 24, color: colors.ink },
-  emptyBody: { fontSize: 14, color: colors.mutedStrong, textAlign: "center" },
+  heroCard: {
+    borderRadius: radii.sheet,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.surface,
+    padding: 20,
+    gap: 16,
+  },
+  heroCenter: {
+    alignItems: "center",
+    gap: 6,
+  },
+  heroPrompt: {
+    fontSize: 14,
+    color: colors.mutedStrong,
+    textAlign: "center",
+  },
+  accountFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+    paddingTop: 4,
+  },
+  accountIdentity: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+  },
+  initialCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.accent,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  initialLetter: { fontSize: 16, color: colors.ink },
+  playingAsLabel: { fontSize: 11, color: colors.mutedStrong, lineHeight: 13 },
+  usernameText: { fontSize: 14, color: colors.ink, marginTop: 1 },
+  viewProfileBtn: {
+    backgroundColor: colors.accent,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    borderRadius: radii.control,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  viewProfileText: { fontSize: 13, color: colors.ink },
   yourGroupsCard: { gap: spacing.md },
   sectionHeader: {
     flexDirection: "row",
@@ -292,8 +457,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   flex: { flex: 1 },
-  groupName: { fontSize: 22, lineHeight: 24, color: colors.ink },
-  groupMeta: { fontSize: 12, color: colors.mutedStrong, marginTop: 2 },
+  groupName: { flex: 1, fontSize: 20, lineHeight: 22, color: colors.ink },
   openPill: {
     backgroundColor: colors.warning,
     borderWidth: borders.default,
@@ -304,4 +468,36 @@ const styles = StyleSheet.create({
     boxShadow: "2px 2px 0px #000000",
   },
   openPillText: { fontSize: 13, color: colors.ink },
+  actionStack: { gap: 14 },
+  actionCard: {
+    backgroundColor: colors.surface,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    borderRadius: radii.card,
+    padding: 18,
+    gap: 10,
+  },
+  actionTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  actionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+  },
+  actionIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.control,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actionTitle: { fontSize: 24, lineHeight: 26, color: colors.ink },
+  actionDesc: { fontSize: 12, lineHeight: 18, color: colors.mutedStrong },
 });

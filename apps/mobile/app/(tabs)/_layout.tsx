@@ -3,48 +3,44 @@ import { Tabs } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-interface RellyTabBarProps {
-  readonly state: {
-    readonly index: number;
-    readonly routes: readonly { readonly key: string; readonly name: string }[];
-  };
-  readonly navigateToTab: (routeKey: string) => void;
-}
-
 import { borders, colors } from "@relly/design-tokens";
 import {
-  BoltIcon,
   GroupsIcon,
+  HomeIcon,
+  PlayersIcon,
   ProfileIcon,
   RellyText,
   TrainingIcon,
 } from "@/components/ui";
 
-const TAB_META: Record<
-  string,
-  { label: string; Icon: typeof GroupsIcon }
-> = {
-  index: { label: "Groups", Icon: GroupsIcon },
-  "quick-session": { label: "Quick", Icon: BoltIcon },
+interface RellyTabBarProps {
+  readonly state: {
+    readonly index: number;
+    readonly routes: readonly { readonly key: string; readonly name: string }[];
+  };
+  readonly navigation: {
+    navigate(name: string): void;
+  };
+}
+
+const TAB_META: Record<string, { label: string; Icon: typeof HomeIcon }> = {
+  index: { label: "Home", Icon: HomeIcon },
+  groups: { label: "Groups", Icon: GroupsIcon },
   training: { label: "Training", Icon: TrainingIcon },
+  players: { label: "Players", Icon: PlayersIcon },
   profile: { label: "Profile", Icon: ProfileIcon },
 };
 
 /**
- * Custom bottom navigation bar mirroring `apps/web/src/components/navigation/responsive-navigation.tsx`:
- * cream `#FFFDF7` surface, `2px` black top border, lime `#ccff00` active icon pill with `1px` black
- * border & `1px` offset shadow, and crisp 11px Plus Jakarta Sans labels.
+ * 1:1 match of `apps/web/src/components/navigation/responsive-navigation.tsx`:
+ * 5 destinations (Home, Groups, Training, Players, Profile), cream `#FFFDF7` surface,
+ * `2px` black top border, lime `#ccff00` active icon pill with black border & 1px shadow.
  */
-function RellyBottomTabBar({ state, navigateToTab }: RellyTabBarProps) {
+function RellyBottomTabBar({ state, navigation }: RellyTabBarProps) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View
-      style={[
-        styles.bar,
-        { paddingBottom: Math.max(8, insets.bottom) },
-      ]}
-    >
+    <View style={[styles.bar, { paddingBottom: Math.max(6, insets.bottom) }]}>
       {state.routes.map((route, index) => {
         const meta = TAB_META[route.name];
         if (!meta) return null;
@@ -59,29 +55,21 @@ function RellyBottomTabBar({ state, navigateToTab }: RellyTabBarProps) {
             onPress={() => {
               if (!focused) {
                 void Haptics.selectionAsync();
-                navigateToTab(route.key);
+                navigation.navigate(route.name);
               }
             }}
             style={styles.tab}
           >
-            <View
-              style={[
-                styles.iconPill,
-                focused && styles.iconPillActive,
-              ]}
-            >
+            <View style={[styles.iconPill, focused && styles.iconPillActive]}>
               <Icon
-                size={18}
+                size={17}
                 color={focused ? colors.ink : colors.muted}
                 strokeWidth={2.2}
               />
             </View>
             <RellyText
               variant={focused ? "bold" : "body"}
-              style={[
-                styles.label,
-                focused ? styles.labelActive : styles.labelInactive,
-              ]}
+              style={[styles.label, focused ? styles.labelActive : styles.labelInactive]}
             >
               {label}
             </RellyText>
@@ -96,12 +84,16 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
-      tabBar={(props) => <RellyBottomTabBar {...props} />}
+      tabBar={(props) => (
+        <RellyBottomTabBar {...(props as unknown as RellyTabBarProps)} />
+      )}
     >
-      <Tabs.Screen name="index" options={{ title: "Groups" }} />
-      <Tabs.Screen name="quick-session" options={{ title: "Quick" }} />
+      <Tabs.Screen name="index" options={{ title: "Home" }} />
+      <Tabs.Screen name="groups" options={{ title: "Groups" }} />
       <Tabs.Screen name="training" options={{ title: "Training" }} />
+      <Tabs.Screen name="players" options={{ title: "Players" }} />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      <Tabs.Screen name="quick-session" options={{ href: null }} />
     </Tabs>
   );
 }
@@ -112,7 +104,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopWidth: borders.default,
     borderTopColor: colors.ink,
-    paddingTop: 6,
+    paddingTop: 5,
     paddingHorizontal: 6,
   },
   tab: {
@@ -120,11 +112,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
-    minHeight: 48,
+    minHeight: 46,
   },
   iconPill: {
-    width: 44,
-    height: 30,
+    width: 40,
+    height: 28,
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
