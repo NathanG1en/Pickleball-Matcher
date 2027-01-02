@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, Share, StyleSheet, View } from "re
 
 import { ApiClientError } from "@relly/api-client";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { PollAlertsSheet } from "@/components/notifications/alert-preferences";
 import {
   BackButton,
   BottomSheet,
@@ -50,6 +51,7 @@ export default function PollDetailScreen() {
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);
   const [confirmOptionId, setConfirmOptionId] = useState<string | null>(null);
   const [optionsSheetOpen, setOptionsSheetOpen] = useState(false);
+  const [alertsSheetOpen, setAlertsSheetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const pollQuery = useQuery({
@@ -402,6 +404,14 @@ export default function PollDetailScreen() {
             });
           }}
         />
+        <Button
+          label="Poll Notifications"
+          variant="secondary"
+          onPress={() => {
+            setOptionsSheetOpen(false);
+            setAlertsSheetOpen(true);
+          }}
+        />
         {poll?.canDelete ? (
           <Button
             label="Delete Poll"
@@ -417,6 +427,12 @@ export default function PollDetailScreen() {
           />
         ) : null}
       </BottomSheet>
+      <PollAlertsSheet
+        visible={alertsSheetOpen}
+        onClose={() => setAlertsSheetOpen(false)}
+        groupId={groupId}
+        pollId={pollId}
+      />
     </Screen>
   );
 }

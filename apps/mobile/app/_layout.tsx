@@ -25,6 +25,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { colors } from "@relly/design-tokens";
+import { useAlertRegistration } from "@/hooks/use-alert-registration";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 
 function RootNavigator() {
@@ -41,6 +42,8 @@ function RootNavigator() {
       router.replace("/(tabs)");
     }
   }, [account, isLoading, segments, router]);
+
+  useAlertRegistration();
 
   if (isLoading) {
     return (

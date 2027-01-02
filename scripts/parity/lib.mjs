@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -47,6 +48,16 @@ export function ensurePostgres() {
   }
 }
 
+/** Random values made on first use and kept on this computer, so none are in the repo. */
+export function localSecret(name) {
+  const file = path.join(HOME, `${name}.txt`);
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(HOME, { recursive: true });
+    fs.writeFileSync(file, randomBytes(24).toString("hex"), { mode: 0o600 });
+  }
+  return fs.readFileSync(file, "utf8");
+}
+
 /** Every variable the web app reads. Empty values stop Next.js filling them from `.env.local`. */
 export function serverEnv(info) {
   return {
@@ -59,8 +70,8 @@ export function serverEnv(info) {
     NEXT_PUBLIC_VAPID_PUBLIC_KEY: "",
     VAPID_PRIVATE_KEY: "",
     SETUP_TOKEN: "",
-    ORGANIZER_SESSION_SECRET: "parity-session-secret-at-least-32-characters",
-    ORGANIZER_FINGERPRINT_SECRET: "parity-fingerprint-secret-at-least-32-chars",
+    ORGANIZER_SESSION_SECRET: localSecret("session"),
+    ORGANIZER_FINGERPRINT_SECRET: localSecret("fingerprint"),
     SESSION_COOKIE_SECURE: "false",
     NEXT_DIST_DIR: ".next-test",
   };

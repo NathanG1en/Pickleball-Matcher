@@ -26,3 +26,4 @@ export {
 } from "./segmented-tabs";
 export { SelectField } from "./select-field";
 export { TextField, type TextFieldProps } from "./text-field";
+export { Toggle, type ToggleProps } from "./toggle";
