@@ -12,6 +12,7 @@ import {
   RellyText,
   TrainingIcon,
 } from "@/components/ui";
+import { hardShadow } from "@/lib/hard-shadow";
 
 interface RellyTabBarProps {
   readonly state: {
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     borderWidth: 1.5,
     borderColor: colors.ink,
-    boxShadow: "1px 1px 0px #000000",
+    boxShadow: hardShadow(1),
   },
   label: {
     fontSize: 11,

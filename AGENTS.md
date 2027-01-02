@@ -114,7 +114,7 @@ Key E2E specs for reference:
 ### Match the PWA by running it
 The running PWA is the reference. Do not port a screen from its source code alone, and do not call it matched until you have compared screenshots of both apps.
 
-1. **Start both apps** against a disposable local database filled with made-up players: `pnpm dev` (port 3000) and `pnpm mobile`. Use the same account and data in both.
+1. **Start both apps** against a throwaway local database filled with made-up players: `node scripts/parity/up.mjs --slot 1` (see `scripts/parity/README.md`). It seeds a Harry Potter themed club, Dumbledore's Army, so both apps show the same account and data. Add data and screens in `scripts/parity/seeds/` and `scripts/parity/screens/`, and save side-by-side images with `node scripts/parity/capture.mjs`.
 2. **Open the PWA first**, in a browser at 390×844, and go to the screen.
 3. **Use it and take screenshots of its behavior.** Capture the first view, then each state you can reach: scrolled, every tab, open sheets and menus, filled forms, validation errors, empty and loading states, and the result of each action. Note what each tap does and where it goes.
 4. **Read the PWA code** for that screen to find rules a screenshot can't show, such as permissions, polling and copy variants.
@@ -127,7 +127,7 @@ The running PWA is the reference. Do not port a screen from its source code alon
 7. **Open each pair of screenshots and compare them.** Check layout, spacing, fonts, colors, icons, copy and data, then whether each action had the same result. Fix the differences and capture again until only native ones remain, such as the status bar, keyboard and share sheet.
 8. **Record the result** in `docs/mobile-visual-parity.md`: the states you compared, the device, and any difference left. Write "Verified" only for states you compared. Update `MIGRATIONS.md` if a gap opened or closed.
 
-`PARITY_USERNAME=... PARITY_PASSWORD=... node scripts/capture-mobile-parity-refs.mjs`, run from `apps/web/`, captures sign-in and the five tabs, at rest and scrolled. Add other screens with `PARITY_ROUTES`, and capture other states yourself. If you cannot run the simulator, say the screen is not compared.
+The parity tool compares the PWA with a browser build of the mobile app. That is enough for layout, copy, data and most behavior, but not for native parts such as sign-in prompts, keyboards and push alerts. Write "compared in a browser build" for those checks, and "verified" only after using a device or simulator.
 
 Repo screenshots are public: commit only ones showing made-up players, groups and ratings. Put working captures outside the repo.
 
@@ -138,7 +138,8 @@ Repo screenshots are public: commit only ones showing made-up players, groups an
 - **Fonts**: use `RellyText`, and choose a weight by font face name, never `fontWeight`.
 - **Transforms**: never pass `transform: undefined`; pass zero offsets.
 - **Branches**: branch from `202-react-native-migration` and merge back into it, not into `development`.
-- **Checks**: run `pnpm typecheck` and `pnpm --filter @relly/mobile test`. Lint and `audit:ui` do not cover `apps/mobile`, so check design rules by hand.
+- **Shadows**: use `hardShadow()` (`@/lib/hard-shadow`), on clickable elements only.
+- **Checks**: run `pnpm lint`, `pnpm typecheck`, `pnpm audit:ui` and `pnpm --filter @relly/mobile test`. All four cover `apps/mobile`. `audit:ui` reads color and duplication rules there, but not shadows on static boxes, so check those by hand.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 

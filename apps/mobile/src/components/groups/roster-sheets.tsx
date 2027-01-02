@@ -5,7 +5,7 @@ import { Alert, Pressable, Share, StyleSheet, TextInput, View } from "react-nati
 
 import type { RosterPlayerSummary } from "@relly/api-client";
 import type { PlayerGender } from "@relly/core";
-import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
+import { borders, colors, typography } from "@relly/design-tokens";
 import {
   BottomSheet,
   Button,
@@ -15,6 +15,7 @@ import {
   TextField,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
+import { hardShadow } from "@/lib/hard-shadow";
 
 const RATING_PRESETS = [3.0, 3.5, 4.0, 4.5] as const;
 
@@ -812,7 +813,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   addBtnText: { fontSize: 12, color: colors.ink },
   addedPill: {

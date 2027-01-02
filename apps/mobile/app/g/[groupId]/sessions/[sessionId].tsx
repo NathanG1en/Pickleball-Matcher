@@ -47,6 +47,7 @@ import {
   saveScoreDrafts,
   type SessionScoreDraftMap,
 } from "@/lib/score-drafts";
+import { hardShadow } from "@/lib/hard-shadow";
 
 interface SessionSnapshotResponse {
   readonly session: SessionRecord;
@@ -94,9 +95,8 @@ export default function LiveSessionScreen() {
   const data = snapshotQuery.data;
   const session = data?.session;
 
-  useEffect(() => {
-    if (session) setIsActive(session.status === "active");
-  }, [session]);
+  const sessionActive = session ? session.status === "active" : isActive;
+  if (sessionActive !== isActive) setIsActive(sessionActive);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -434,7 +434,7 @@ export default function LiveSessionScreen() {
                   style={[
                     styles.headerIconBtn,
                     {
-                      boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                      boxShadow: pressed ? hardShadow(1) : hardShadow(2),
                       transform: pressed
                         ? [{ translateX: 1 }, { translateY: 1 }]
                         : [{ translateX: 0 }, { translateY: 0 }],
@@ -456,7 +456,7 @@ export default function LiveSessionScreen() {
                 style={[
                   styles.headerIconBtn,
                   {
-                    boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                    boxShadow: pressed ? hardShadow(1) : hardShadow(2),
                     transform: pressed
                       ? [{ translateX: 1 }, { translateY: 1 }]
                       : [{ translateX: 0 }, { translateY: 0 }],

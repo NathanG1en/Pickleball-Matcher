@@ -17,6 +17,7 @@ import {
   Screen,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
+import { hardShadow } from "@/lib/hard-shadow";
 
 /**
  * 1:1 match of `apps/web/src/app/players/find/page.tsx` (`docs/pages/players.md`):
@@ -98,7 +99,7 @@ export default function PlayersTabScreen() {
                 styles.filterBtn,
                 activeFilterCount > 0 && styles.filterBtnActive,
                 {
-                  boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                  boxShadow: pressed ? hardShadow(1) : hardShadow(2),
                   transform: pressed
                     ? [{ translateX: 1 }, { translateY: 1 }]
                     : [{ translateX: 0 }, { translateY: 0 }],
@@ -151,7 +152,7 @@ export default function PlayersTabScreen() {
                     style={[
                       styles.playerCard,
                       {
-                        boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                        boxShadow: pressed ? hardShadow(1) : hardShadow(3),
                         transform: pressed
                           ? [{ translateX: 1.5 }, { translateY: 1.5 }]
                           : [{ translateX: 0 }, { translateY: 0 }],
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
     borderWidth: borders.default,
     borderColor: colors.ink,
     backgroundColor: colors.white,
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   searchInput: {
     flex: 1,

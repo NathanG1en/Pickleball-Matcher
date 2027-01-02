@@ -67,7 +67,7 @@ function shiftPositionProp(p: Record<string, unknown> | undefined, dx: number, d
     const k = p.k as number[];
     p.k = [k[0]! + dx, k[1]! + dy, ...(k.slice(2) ?? [])];
   } else if (p.a === 1 && Array.isArray(p.k)) {
-    p.k = (p.k as Array<Record<string, unknown>>).map((kf) => {
+    p.k = (p.k as Record<string, unknown>[]).map((kf) => {
       const next = { ...kf };
       if (Array.isArray(kf.s)) {
         const s = kf.s as number[];
@@ -91,7 +91,7 @@ function getPreparedAnimation(pose: RellyPose, hideExclamation: boolean): Animat
     w: number;
     h: number;
     op: number;
-    layers: Array<{ nm?: string; parent?: number; ks?: { p?: Record<string, unknown> } }>;
+    layers: { nm?: string; parent?: number; ks?: { p?: Record<string, unknown> } }[];
   };
   const copy = JSON.parse(JSON.stringify(raw)) as typeof raw;
 
@@ -159,6 +159,8 @@ export function RellyMascot({
   const [tapCount, setTapCount] = useState(0);
 
   useEffect(() => {
+    // Restarting the animation ends the idle loop.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setInIdleBlink(false);
     const ref = lottieRef.current;
     if (!ref || !animated) return;

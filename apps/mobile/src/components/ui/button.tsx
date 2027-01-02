@@ -12,6 +12,7 @@ import {
 import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { borders, colors, radii, touchTargets } from "@relly/design-tokens";
+import { hardShadow } from "@/lib/hard-shadow";
 
 export type ButtonVariant = "primary" | "secondary" | "dark" | "danger" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -88,10 +89,10 @@ export function Button({
                 isDisabled || isGhost
                   ? undefined
                   : pressed
-                    ? "1px 1px 0px #000000"
+                    ? hardShadow(1)
                     : size === "sm"
-                      ? "2px 2px 0px #000000"
-                      : "3px 3px 0px #000000",
+                      ? hardShadow(2)
+                      : hardShadow(3),
               transform:
                 !isDisabled && !isGhost && pressed
                   ? [{ translateX: 1.5 }, { translateY: 1.5 }]

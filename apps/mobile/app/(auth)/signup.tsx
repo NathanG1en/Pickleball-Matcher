@@ -18,6 +18,7 @@ import {
   TextField,
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
+import { hardShadow } from "@/lib/hard-shadow";
 
 const SCALE_LABELS = ["2.0", "3.0", "4.0", "5.0", "6.0"] as const;
 
@@ -427,7 +428,7 @@ const styles = StyleSheet.create({
     borderWidth: borders.default,
     borderColor: colors.ink,
     backgroundColor: colors.white,
-    boxShadow: "2px 2px 0px #000000",
+    boxShadow: hardShadow(2),
   },
   selectValue: {
     fontSize: 16,

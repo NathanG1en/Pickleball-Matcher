@@ -16,6 +16,7 @@ import {
   Screen,
   TextField,
 } from "@/components/ui";
+import { hardShadow } from "@/lib/hard-shadow";
 
 export interface OpenPlayLiveViewProps {
   readonly session: SessionRecord;
@@ -188,7 +189,7 @@ export function OpenPlayLiveView({
               style={[
                 styles.moreBtn,
                 {
-                  boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                  boxShadow: pressed ? hardShadow(1) : hardShadow(2),
                   transform: pressed
                     ? [{ translateX: 1 }, { translateY: 1 }]
                     : [{ translateX: 0 }, { translateY: 0 }],

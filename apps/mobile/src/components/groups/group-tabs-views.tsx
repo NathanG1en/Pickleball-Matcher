@@ -14,6 +14,7 @@ import {
   RellyText,
 } from "@/components/ui";
 import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
+import { hardShadow } from "@/lib/hard-shadow";
 
 const INITIAL_VISIBLE_SESSIONS = 4;
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"] as const;
@@ -80,7 +81,7 @@ export function GroupPollsView({
                       styles.bellBtn,
                       pushEnabled && styles.bellBtnOn,
                       {
-                        boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                        boxShadow: pressed ? hardShadow(1) : hardShadow(2),
                         transform: pressed
                           ? [{ translateX: 1 }, { translateY: 1 }]
                           : [{ translateX: 0 }, { translateY: 0 }],
@@ -146,7 +147,7 @@ export function GroupPollsView({
                       style={[
                         styles.pollCard,
                         {
-                          boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                          boxShadow: pressed ? hardShadow(1) : hardShadow(2),
                           transform: pressed
                             ? [{ translateX: 1 }, { translateY: 1 }]
                             : [{ translateX: 0 }, { translateY: 0 }],

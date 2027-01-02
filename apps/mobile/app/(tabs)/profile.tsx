@@ -29,6 +29,7 @@ import {
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
+import { hardShadow } from "@/lib/hard-shadow";
 
 const PROFILE_TABS = ["Overview", "Activity", "Insights", "Matchups"] as const;
 const SETTINGS_TABS = ["Account", "Privacy", "Alerts"] as const;
@@ -329,7 +330,7 @@ export default function ProfileScreen() {
                   style={[
                     styles.recapBanner,
                     {
-                      boxShadow: pressed ? "1px 1px 0px #000000" : "3px 3px 0px #000000",
+                      boxShadow: pressed ? hardShadow(1) : hardShadow(3),
                       transform: pressed
                         ? [{ translateX: 1.5 }, { translateY: 1.5 }]
                         : [{ translateX: 0 }, { translateY: 0 }],
@@ -386,7 +387,7 @@ export default function ProfileScreen() {
                         style={[
                           styles.groupRow,
                           {
-                            boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                            boxShadow: pressed ? hardShadow(1) : hardShadow(2),
                             transform: pressed
                               ? [{ translateX: 1 }, { translateY: 1 }]
                               : [{ translateX: 0 }, { translateY: 0 }],
