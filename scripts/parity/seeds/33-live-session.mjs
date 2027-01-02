@@ -119,7 +119,16 @@ export default async function seedLiveSession({ api, data }) {
     ).catch(() => {});
   }
 
+  // The lineup differs each time: who plays the unfinished game, and who sits out.
+  const usernames = new Map(snap2.players.map((player) => [player.id, player.username]));
+  const others = (ids) => ids.map((id) => usernames.get(id)).filter((name) => name && name !== "harrypotter");
+  const playing = r2Started.matchPlayers.filter((entry) => entry.matchId !== firstMatch.id).map((entry) => entry.playerId);
+  const onCourt = new Set(r2Started.matchPlayers.map((entry) => entry.playerId));
+  const present = snap2.attendance.filter((entry) => entry.leftRound === null).map((entry) => entry.playerId);
+
   Object.assign(data, {
+    livePlayer: others(playing)[0],
+    liveSitter: others(present.filter((id) => !onCourt.has(id)))[0],
     liveProposal: `/g/${order.groupId}/sessions/${proposalSession.id}`,
     liveRoundTwo: `/g/${triwizard.groupId}/sessions/${activeSession.id}`,
   });

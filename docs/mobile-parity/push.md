@@ -7,8 +7,8 @@ Compared in a browser build on 2027-01-02, with `scripts/parity/screens/31-push.
 | [Settings, off](images/push-settings-off.png) | Device card, helper text | The PWA's settings are a dialog, mobile's a sheet |
 | [Settings, on](images/push-settings-on.png) | Colors, switches, saved values | Status text is gray on mobile, green on the PWA |
 | [Settings, blocked](images/push-settings-blocked.png) | Warning | Names the phone's Settings; tapping the switch opens them |
-| [Group, off](images/push-group-off.png) | Notice, button | Bell tile missing; "Final court confirmations" line shown early |
-| [Group, on](images/push-group-on.png) | Saved values | System switches; no "Use default" link |
+| [Group, off](images/push-group-off.png) | Notice, bell tile, button | None |
+| [Group, on](images/push-group-on.png) | Saved values, switches, "Use default" link, where the settings come from | No green dot before "On for this device" |
 | [Poll, off](images/push-poll-off.png) | Notice, button | None in the sheet |
 | [Poll, on](images/push-poll-on.png) | Saved values, source, Reset | No green status dot |
 | [Tapped alert](images/push-tap.png) | The alert opens its poll | The poll page's own look is separate work |

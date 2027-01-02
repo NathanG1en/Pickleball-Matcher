@@ -8,6 +8,7 @@ import { maxCourtsFor, type CourtSize } from "@relly/core/sessions/court-config"
 import { borders, colors, radii, spacing, tones } from "@relly/design-tokens";
 import { Button, ConfirmDialog, Dialog, PressBox, RellyText } from "@/components/ui";
 import { CourtPresets, CourtSizeButtons } from "../court-parts";
+import { RallyScene } from "../court-scenes";
 import { AlertIcon } from "../session-icons";
 import type { PendingRoundConfirm } from "./use-round-actions";
 import type { SessionSettings } from "./use-session-settings";
@@ -271,6 +272,7 @@ export function WaitingForRoundCard({
 }) {
   return (
     <View style={styles.waitingCard}>
+      {canManage ? null : <RallyScene />}
       <RellyText variant="display" style={styles.waitingTitle}>
         {canManage ? "READY FOR THE NEXT ROUND?" : "WAITING FOR NEXT ROUND"}
       </RellyText>

@@ -72,7 +72,7 @@ export default async function seed({ api, data }) {
   await api("POST", `/groups/${army.groupId}/open-play/${finished}/end`, {}, harry);
   const created = await api("POST", `/groups/${army.groupId}/polls`, {
     pollType: "vote", title: "Friday night dinks", playAt: hoursFromNow(72), votingDeadline: hoursFromNow(48),
-    options: [{ courtName: "Room of Requirement" }, { courtName: "Quidditch Pitch" }], publish: true,
+    options: [{ courtName: "Room of Requirement" }, { courtName: "Quidditch Pitch" }], publishImmediately: true,
   }, harry);
 
   // A group with a round being played, and one with open play running.

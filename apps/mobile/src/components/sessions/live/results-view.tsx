@@ -18,6 +18,7 @@ import type { PlayCountRow } from "@relly/core/sessions/play-count";
 import { borders, colors, radii, spacing, tones, typography } from "@relly/design-tokens";
 import { BottomActionBar, Button, ChevronDownIcon, PressBox, RellyText } from "@/components/ui";
 import { formatClock } from "@/lib/live-session";
+import { BenchScene, PaddleTapScene, ServeScene } from "../court-scenes";
 import { CrownIcon, ShuffleIcon } from "../session-icons";
 import type { ScoreEntry } from "./use-score-entry";
 
@@ -98,7 +99,11 @@ export function ResultsEntryView({
       </View>
 
       {!canManage && viewerState ? (
-        <ViewerRoundCard state={viewerState} showFirstServer={showFirstServer} />
+        <ViewerRoundCard
+          state={viewerState}
+          roundKey={matches[0]?.id ?? String(roundNumber)}
+          showFirstServer={showFirstServer}
+        />
       ) : null}
 
       {hasUtilityStrip ? (
@@ -227,18 +232,26 @@ export function ResultsEntryView({
 
 function ViewerRoundCard({
   state,
+  roundKey,
   showFirstServer,
 }: {
+  /** Tells rounds apart, so each one's drawing plays once. */
+  readonly roundKey: string;
   readonly state: NonNullable<ViewerRoundState>;
   readonly showFirstServer: boolean;
 }) {
   if (state.kind === "sitting") {
     return (
       <View style={[styles.viewerCard, styles.viewerSitting]}>
-        <RellyText variant="display" style={styles.viewerHeading}>YOU&apos;RE SITTING OUT</RellyText>
-        <RellyText variant="bold" style={styles.viewerCopy}>
-          Take a breather. You&apos;ll have priority when the next round is made.
-        </RellyText>
+        <View style={styles.viewerBody}>
+          <View style={styles.viewerText}>
+            <RellyText variant="display" style={styles.viewerHeading}>YOU&apos;RE SITTING OUT</RellyText>
+            <RellyText variant="bold" style={styles.viewerCopy}>
+              Take a breather. You&apos;ll have priority when the next round is made.
+            </RellyText>
+          </View>
+          <BenchScene onceKey={`bench:${roundKey}`} />
+        </View>
       </View>
     );
   }
@@ -254,25 +267,31 @@ function ViewerRoundCard({
       <RellyText variant="display" style={styles.viewerHeading}>
         YOU&apos;RE ON COURT {match.courtNumber}
       </RellyText>
-      <View style={styles.viewerGrid}>
-        <View style={styles.viewerRow}>
-          <RellyText variant="bold" style={styles.viewerKey}>With</RellyText>
-          <RellyText variant="extrabold" style={styles.viewerVal}>
-            {partners.length > 0 ? partners.join(" & ") : "Singles"}
-          </RellyText>
-        </View>
-        <View style={styles.viewerRow}>
-          <RellyText variant="bold" style={styles.viewerKey}>Vs</RellyText>
-          <RellyText variant="extrabold" style={styles.viewerVal}>{opponents.join(" & ")}</RellyText>
-        </View>
-        {firstServingTeam ? (
+      <View style={styles.viewerBody}>
+        <View style={[styles.viewerText, styles.viewerGrid]}>
           <View style={styles.viewerRow}>
-            <RellyText variant="bold" style={styles.viewerKey}>Serve</RellyText>
+            <RellyText variant="bold" style={styles.viewerKey}>With</RellyText>
             <RellyText variant="extrabold" style={styles.viewerVal}>
-              {firstServingTeam === team ? "Your team serves first" : "Opponents serve first"}
+              {partners.length > 0 ? partners.join(" & ") : "Singles"}
             </RellyText>
           </View>
+          <View style={styles.viewerRow}>
+            <RellyText variant="bold" style={styles.viewerKey}>Vs</RellyText>
+            <RellyText variant="extrabold" style={styles.viewerVal}>{opponents.join(" & ")}</RellyText>
+          </View>
+          {firstServingTeam ? (
+            <View style={styles.viewerRow}>
+              <RellyText variant="bold" style={styles.viewerKey}>Serve</RellyText>
+              <RellyText variant="extrabold" style={styles.viewerVal}>
+                {firstServingTeam === team ? "Your team serves first" : "Opponents serve first"}
+              </RellyText>
+            </View>
+          ) : null}
+        </View>
+        {firstServingTeam ? (
+          <ServeScene viewerServes={firstServingTeam === team} onceKey={`serve:${match.id}`} />
         ) : null}
+        {isFinal ? <PaddleTapScene onceKey={`tap:${match.id}`} /> : null}
       </View>
       {match.status === "cancelled" ? (
         <RellyText variant="bold" style={styles.viewerFooter}>This game was cancelled by the organizer.</RellyText>
@@ -584,6 +603,14 @@ const styles = StyleSheet.create({
   viewerPlaying: { backgroundColor: colors.accent },
   viewerHeading: { fontSize: 28, lineHeight: 30, color: colors.ink },
   viewerCopy: { fontSize: 14, lineHeight: 20, color: tones.neutral800 },
+  viewerBody: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+  viewerText: { flexGrow: 1, flexShrink: 1, flexBasis: 144, gap: spacing.sm },
   viewerGrid: { gap: 4, marginTop: 4 },
   viewerRow: { flexDirection: "row", gap: 12 },
   viewerKey: { width: 44, fontSize: 14, color: tones.neutral800 },

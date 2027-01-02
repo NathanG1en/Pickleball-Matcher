@@ -12,6 +12,7 @@ import {
   PLAYER_SESSION_TTL_SECONDS,
   readPlayerSession,
 } from "@/lib/auth/player-session";
+import type { ApiSelfAccount } from "@relly/api-client";
 import { DomainError } from "@/lib/domain/errors";
 import { OpenPlayService } from "@/lib/domain/open-play-service";
 import type { WriteRequest } from "@/lib/domain/request-receipts";
@@ -141,23 +142,6 @@ export async function issueMobileSessionToken(accountId: string): Promise<{
 }
 
 /** Safe self-view of a player account returned by `/api/v1/auth/*` (never exposes passwordHash). */
-export interface ApiSelfAccount {
-  readonly id: string;
-  readonly username: string;
-  readonly name: string;
-  readonly gender: PlayerAccountRecord["gender"] | null;
-  readonly email: string | null;
-  readonly emailVerified: boolean;
-  readonly skillLevel: PlayerAccountRecord["skillLevel"];
-  readonly rating: number;
-  readonly dupr: string;
-  readonly ratedGamesPlayed: number;
-  readonly isPublic: boolean;
-  readonly avatarColor: string | null;
-  readonly avatarIcon: string | null;
-  readonly createdAt: string;
-}
-
 export function serializeSelfAccount(account: PlayerAccountRecord): ApiSelfAccount {
   const rating = account.rating ?? account.initialRating;
   return {
@@ -167,6 +151,7 @@ export function serializeSelfAccount(account: PlayerAccountRecord): ApiSelfAccou
     gender: account.gender ?? null,
     email: account.email ?? null,
     emailVerified: account.emailVerified ?? false,
+    hasPassword: Boolean(account.passwordHash),
     skillLevel: account.skillLevel,
     rating,
     dupr: formatDupr(rating),

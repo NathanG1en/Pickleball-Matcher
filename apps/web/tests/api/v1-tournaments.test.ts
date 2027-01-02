@@ -160,8 +160,8 @@ describe("/api/v1 tournaments", () => {
         t.delete(groupId, tournament.id),
       ];
     };
-    for (const attempt of attempts(member.api)) expect(await refusal(attempt)).toMatchObject({ status: 403 });
-    for (const attempt of attempts(signedOut)) expect(await refusal(attempt)).toMatchObject({ status: 401 });
+    for (const refused of await Promise.all(attempts(member.api).map(refusal))) expect(refused).toMatchObject({ status: 403 });
+    for (const refused of await Promise.all(attempts(signedOut).map(refusal))) expect(refused).toMatchObject({ status: 401 });
     expect((await organizer.api.tournaments.get(groupId, tournament.id)).tournament.updatedAt).toBe(tournament.updatedAt);
   });
 
