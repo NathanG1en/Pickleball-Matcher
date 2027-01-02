@@ -63,6 +63,7 @@ export type OAuthExchangeResponse =
       readonly provider: "apple" | "google";
       readonly email: string | null;
       readonly suggestedName: string | null;
+      readonly suggestedUsername: string | null;
     };
 
 export interface ProfileSessionHistoryItem {
@@ -461,6 +462,17 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
       }) => request<AuthSessionResponse>("POST", "/api/v1/auth/signup", input),
       me: () => request<{ account: ApiSelfAccount }>("GET", "/api/v1/auth/me"),
       refresh: () => request<AuthSessionResponse>("POST", "/api/v1/auth/refresh"),
+      /** Answers the same message whether or not the account exists. */
+      forgotPassword: (input: { identifier: string }) =>
+        request<{ message: string }>("POST", "/api/v1/auth/forgot-password", input),
+      /** `token` is the emailed 6-digit code or a reset link's token. `session` replaces this device's, if signed in. */
+      resetPassword: (input: { token: string; password: string; email?: string }) =>
+        request<{ session: AuthSessionResponse | null }>("POST", "/api/v1/auth/reset-password", input),
+      verifyEmail: (input: { token: string; email?: string }) =>
+        request<{ email: string }>("POST", "/api/v1/auth/verify-email", input),
+      changeEmail: (input: { email: string }) =>
+        request<{ email: string }>("PUT", "/api/v1/auth/email", input),
+      resendEmailCode: () => request<{ email: string }>("POST", "/api/v1/auth/email/resend"),
       deleteAccount: () => request<{ deleted: true }>("DELETE", "/api/v1/auth/account"),
       oauthApple: (input: {
         idToken: string;
