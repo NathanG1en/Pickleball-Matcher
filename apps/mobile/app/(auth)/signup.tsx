@@ -1,15 +1,15 @@
-import { Link } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { RellyText as Text } from "@/components/ui/relly-text";
 
 import { ApiClientError } from "@relly/api-client";
 import type { PlayerGender, PlayerSkillLevel } from "@relly/core";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
-import { Button, Card, Screen, TextField } from "@/components/ui";
+import { BackButton, Button, RellyText, Screen, TextField } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 
 export default function SignUpScreen() {
+  const router = useRouter();
   const { api, apiBaseUrl, setSession } = useAuth();
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
@@ -47,18 +47,30 @@ export default function SignUpScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <Text style={styles.title}>Create Account</Text>
+      <BackButton label="Sign In" onPress={() => router.replace("/(auth)/login")} />
+
+      <View style={styles.hero}>
+        <RellyText variant="display" style={styles.title}>
+          CREATE ACCOUNT
+        </RellyText>
       </View>
 
-      <Card style={styles.card}>
+      {error ? (
+        <View style={styles.alert}>
+          <RellyText variant="bold" style={styles.alertText}>
+            {error}
+          </RellyText>
+        </View>
+      ) : null}
+
+      <View style={styles.form}>
         <TextField
           label="Username"
           value={username}
           onChangeText={setUsername}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="dink_king"
+          placeholder="e.g. rally_champ"
         />
         <TextField
           label="Display name"
@@ -89,9 +101,12 @@ export default function SignUpScreen() {
               onPress={() => setGender(option)}
               style={[styles.chip, gender === option && styles.chipActive]}
             >
-              <Text style={[styles.chipText, gender === option && styles.chipTextActive]}>
+              <RellyText
+                variant="bold"
+                style={[styles.chipText, gender === option && styles.chipTextActive]}
+              >
                 {option === "male" ? "Male" : "Female"}
-              </Text>
+              </RellyText>
             </Pressable>
           ))}
         </View>
@@ -103,40 +118,51 @@ export default function SignUpScreen() {
               onPress={() => setSkillLevel(level)}
               style={[styles.chip, skillLevel === level && styles.chipActive]}
             >
-              <Text style={[styles.chipText, skillLevel === level && styles.chipTextActive]}>
+              <RellyText
+                variant="bold"
+                style={[styles.chipText, skillLevel === level && styles.chipTextActive]}
+              >
                 {level[0]!.toUpperCase() + level.slice(1)}
-              </Text>
+              </RellyText>
             </Pressable>
           ))}
         </View>
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-
         <Button
-          label="Create Account"
+          label={submitting ? "Creating…" : "Create Account"}
+          size="lg"
           onPress={handleSignUp}
           loading={submitting}
           disabled={!username.trim() || !name.trim() || password.length < 8}
         />
-      </Card>
-
-      <Link href="/(auth)/login" asChild>
-        <Button label="Back to Sign In" variant="secondary" size="sm" />
-      </Link>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    marginTop: spacing.md,
+  hero: {
+    alignItems: "center",
   },
   title: {
-    fontFamily: "BarlowCondensed_800ExtraBold",
-    fontSize: 34,
+    fontSize: 38,
+    lineHeight: 40,
     color: colors.ink,
+    textAlign: "center",
   },
-  card: {
+  alert: {
+    backgroundColor: colors.danger,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    borderRadius: radii.control,
+    padding: spacing.md,
+  },
+  alertText: {
+    fontSize: 14,
+    color: colors.ink,
+    textAlign: "center",
+  },
+  form: {
     gap: spacing.md,
   },
   row: {
@@ -145,7 +171,7 @@ const styles = StyleSheet.create({
   },
   chip: {
     flex: 1,
-    minHeight: 40,
+    minHeight: 42,
     borderRadius: radii.control,
     borderWidth: borders.default,
     borderColor: colors.ink,
@@ -157,16 +183,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ink,
   },
   chipText: {
-    fontFamily: "PlusJakartaSans_700Bold",
     fontSize: 14,
     color: colors.ink,
   },
   chipTextActive: {
     color: colors.accent,
-  },
-  error: {
-    fontFamily: "PlusJakartaSans_700Bold",
-    fontSize: 14,
-    color: colors.dangerText,
   },
 });
