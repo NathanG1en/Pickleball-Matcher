@@ -156,38 +156,47 @@ export function RellyMascot({
 
   const lottieRef = useRef<LottieView>(null);
   const [inIdleBlink, setInIdleBlink] = useState(false);
+  const [tapCount, setTapCount] = useState(0);
 
   useEffect(() => {
     setInIdleBlink(false);
     const ref = lottieRef.current;
     if (!ref || !animated) return;
 
-    if (mode === "hover") {
+    if (mode === "hover" && tapCount === 0) {
       const rest = getHoverRestFrame(pose);
       ref.play(rest, rest);
-    } else if (hasIdleLoop) {
-      ref.play(0, totalFrames);
     } else {
-      ref.play(0, totalFrames);
+      const id = requestAnimationFrame(() => {
+        lottieRef.current?.play(0, totalFrames);
+      });
+      return () => cancelAnimationFrame(id);
     }
-  }, [animated, hasIdleLoop, mode, pose, totalFrames]);
+  }, [animated, hasIdleLoop, mode, pose, tapCount, totalFrames]);
+
+  useEffect(() => {
+    if (!inIdleBlink || !hasIdleLoop || !animated) return;
+    const id = requestAnimationFrame(() => {
+      lottieRef.current?.play(idleStart, idleEnd);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [animated, hasIdleLoop, idleEnd, idleStart, inIdleBlink]);
 
   const handleFinish = useCallback(
     (isCancelled: boolean) => {
       if (isCancelled) return;
       if (hasIdleLoop && !inIdleBlink) {
         setInIdleBlink(true);
-        lottieRef.current?.play(idleStart, idleEnd);
       }
     },
-    [hasIdleLoop, idleEnd, idleStart, inIdleBlink],
+    [hasIdleLoop, inIdleBlink],
   );
 
   const handleTap = useCallback(() => {
     if (!animated) return;
     setInIdleBlink(false);
-    lottieRef.current?.play(0, totalFrames);
-  }, [animated, totalFrames]);
+    setTapCount((c) => c + 1);
+  }, [animated]);
 
   if (!animated && pose in RELLY_MASCOT_SVGS) {
     return (
@@ -204,17 +213,13 @@ export function RellyMascot({
   return (
     <Pressable
       onPress={handleTap}
-      hitSlop={8}
+      hitSlop={12}
       style={{ width: px, height: px, overflow: "visible" }}
       accessibilityRole="button"
       accessibilityLabel="Relly mascot"
     >
-      <LottieView
-        ref={lottieRef}
-        source={source}
-        autoPlay={mode !== "hover"}
-        loop={shouldLoop}
-        onAnimationFinish={handleFinish}
+      <View
+        pointerEvents="none"
         style={{
           position: "absolute",
           top: offset,
@@ -222,7 +227,16 @@ export function RellyMascot({
           width: expandedPx,
           height: expandedPx,
         }}
-      />
+      >
+        <LottieView
+          ref={lottieRef}
+          source={source}
+          autoPlay={mode !== "hover"}
+          loop={shouldLoop}
+          onAnimationFinish={handleFinish}
+          style={{ width: expandedPx, height: expandedPx }}
+        />
+      </View>
     </Pressable>
   );
 }
