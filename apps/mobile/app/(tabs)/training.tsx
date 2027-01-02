@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Line, Polygon } from "react-native-svg";
 
-import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import type { ChallengeTemplateRecord } from "@relly/core";
+import { borders, colors, spacing } from "@relly/design-tokens";
+import { DrillLibraryView } from "@/components/training/drill-library-view";
 import {
   Button,
   CalendarIcon,
@@ -34,7 +37,15 @@ const DAYS = ["S", "M", "T", "W", "T", "F", "S"] as const;
  */
 export default function TrainingTabScreen() {
   const { api } = useAuth();
-  const [tab, setTab] = useState<"yours" | "library">("yours");
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<"yours" | "library">(
+    params.tab === "library" ? "library" : "yours",
+  );
+
+  useEffect(() => {
+    if (params.tab === "library") setTab("library");
+    else if (params.tab === "yours") setTab("yours");
+  }, [params.tab]);
 
   const trainingQuery = useQuery({
     queryKey: ["training"],
@@ -267,30 +278,9 @@ export default function TrainingTabScreen() {
           </Card>
         </>
       ) : (
-        <View style={styles.drillList}>
-          {(data?.drills ?? []).length === 0 ? (
-            <Card>
-              <RellyText variant="body" style={styles.meta}>
-                No drills available yet.
-              </RellyText>
-            </Card>
-          ) : (
-            (data?.drills ?? []).slice(0, 25).map((drill) => (
-              <Card key={drill.id} style={styles.drillCard}>
-                <View style={styles.drillRow}>
-                  <RellyText variant="bold" style={styles.drillTitle}>
-                    {drill.title}
-                  </RellyText>
-                  <View style={styles.catPill}>
-                    <RellyText variant="extrabold" style={styles.catText}>
-                      {(drill.skillCategory ?? "drill").replace(/_/g, " ").toUpperCase()}
-                    </RellyText>
-                  </View>
-                </View>
-              </Card>
-            ))
-          )}
-        </View>
+        <DrillLibraryView
+          drills={(data?.drills ?? []) as readonly ChallengeTemplateRecord[]}
+        />
       )}
     </Screen>
   );
@@ -403,22 +393,4 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
   },
   dayNum: { fontSize: 14, color: colors.ink },
-  drillList: { gap: spacing.sm },
-  drillCard: { paddingVertical: 12 },
-  drillRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  drillTitle: { flex: 1, fontSize: 15, color: colors.ink },
-  catPill: {
-    backgroundColor: colors.accentSoft,
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-    borderRadius: radii.pill,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  catText: { fontSize: 10, color: colors.ink, letterSpacing: 0.5 },
 });
