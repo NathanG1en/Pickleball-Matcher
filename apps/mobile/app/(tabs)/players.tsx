@@ -1,12 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
 import {
+  BottomSheet,
+  Button,
   Card,
   ChevronRightIcon,
   FilterIcon,
+  PlayerAvatar,
   PlayersIcon,
   RellyText,
   Screen,
@@ -21,13 +24,26 @@ import { useAuth } from "@/lib/auth-context";
 export default function PlayersTabScreen() {
   const { api, account } = useAuth();
   const [query, setQuery] = useState("");
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [minDupr, setMinDupr] = useState<number | null>(null);
+  const [selectedPlayer, setSelectedPlayer] = useState<{
+    readonly id: string;
+    readonly name: string;
+    readonly username: string;
+    readonly dupr: string;
+    readonly avatarColor: string | null;
+  } | null>(null);
 
   const playersQuery = useQuery({
     queryKey: ["players-discover", query.trim()],
     queryFn: () => api.players.discover(query.trim()),
   });
 
-  const players = playersQuery.data?.players ?? [];
+  const players = useMemo(() => {
+    const list = playersQuery.data?.players ?? [];
+    if (minDupr === null) return list;
+    return list.filter((p) => Number(p.dupr) >= minDupr);
+  }, [minDupr, playersQuery.data?.players]);
 
   return (
     <Screen>
@@ -48,7 +64,11 @@ export default function PlayersTabScreen() {
             style={styles.searchInput}
           />
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Filter players">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Filter players"
+          onPress={() => setFilterSheetOpen(true)}
+        >
           {({ pressed }) => (
             <View
               style={[
@@ -78,7 +98,11 @@ export default function PlayersTabScreen() {
           {players.map((player) => {
             const isSelf = account?.id === player.id;
             return (
-              <Pressable key={player.id} accessibilityRole="button">
+              <Pressable
+                key={player.id}
+                accessibilityRole="button"
+                onPress={() => setSelectedPlayer(player)}
+              >
                 {({ pressed }) => (
                   <View
                     style={[
@@ -122,6 +146,67 @@ export default function PlayersTabScreen() {
           })}
         </View>
       )}
+
+      {/* Filter Players BottomSheet */}
+      <BottomSheet
+        visible={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        title="FILTER PLAYERS"
+        footer={
+          <Button label="Done" size="lg" onPress={() => setFilterSheetOpen(false)} />
+        }
+      >
+        <RellyText variant="bold" style={styles.name}>
+          Minimum Skill Level
+        </RellyText>
+        <View style={styles.filterRow}>
+          {[
+            { label: "Any", value: null },
+            { label: "3.0+", value: 3.0 },
+            { label: "3.5+", value: 3.5 },
+            { label: "4.0+", value: 4.0 },
+          ].map((opt) => (
+            <Pressable key={opt.label} onPress={() => setMinDupr(opt.value)}>
+              <View style={[styles.chip, minDupr === opt.value && styles.chipActive]}>
+                <RellyText variant="bold" style={styles.chipText}>
+                  {opt.label}
+                </RellyText>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheet>
+
+      {/* Player Preview BottomSheet */}
+      <BottomSheet
+        visible={selectedPlayer !== null}
+        onClose={() => setSelectedPlayer(null)}
+        title={selectedPlayer?.name ?? "PLAYER"}
+        subtitle={selectedPlayer ? `@${selectedPlayer.username}` : undefined}
+      >
+        {selectedPlayer ? (
+          <View style={styles.previewRow}>
+            <PlayerAvatar
+              name={selectedPlayer.name}
+              color={selectedPlayer.avatarColor}
+              size={54}
+            />
+            <View style={styles.flex}>
+              <RellyText variant="extrabold" style={styles.name}>
+                {selectedPlayer.name}
+              </RellyText>
+              <RellyText variant="body" style={styles.meta}>
+                @{selectedPlayer.username}
+              </RellyText>
+            </View>
+            <View style={styles.ratingPill}>
+              <RellyText variant="mono" style={styles.ratingText}>
+                {selectedPlayer.dupr}
+              </RellyText>
+            </View>
+          </View>
+        ) : null}
+      </BottomSheet>
     </Screen>
   );
 }
@@ -218,4 +303,25 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.ink,
   },
+  filterRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radii.pill,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+  },
+  chipActive: { backgroundColor: colors.accent },
+  chipText: { fontSize: 13, color: colors.ink },
+  previewRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  ratingPill: {
+    backgroundColor: colors.accent,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    borderRadius: radii.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+  },
+  ratingText: { fontSize: 14, color: colors.ink },
 });

@@ -4,6 +4,7 @@ import { Alert, Linking, Pressable, StyleSheet, TextInput, View } from "react-na
 import type { ChallengeTemplateRecord } from "@relly/core";
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
 import {
+  BottomSheet,
   Button,
   Card,
   ChevronDownIcon,
@@ -48,19 +49,25 @@ export interface DrillLibraryViewProps {
  */
 export function DrillLibraryView({ drills }: DrillLibraryViewProps) {
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [logDrill, setLogDrill] = useState<ChallengeTemplateRecord | null>(null);
+  const [attemptScore, setAttemptScore] = useState(10);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return drills;
-    return drills.filter(
-      (d) =>
+    return drills.filter((d) => {
+      if (categoryFilter && d.skillCategory !== categoryFilter) return false;
+      if (!q) return true;
+      return (
         d.title.toLowerCase().includes(q) ||
         (CATEGORY_LABELS[d.skillCategory] ?? d.skillCategory).toLowerCase().includes(q) ||
-        d.description.toLowerCase().includes(q),
-    );
-  }, [drills, search]);
+        d.description.toLowerCase().includes(q)
+      );
+    });
+  }, [categoryFilter, drills, search]);
 
   function toggleExpanded(id: string) {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -82,7 +89,11 @@ export function DrillLibraryView({ drills }: DrillLibraryViewProps) {
             style={styles.searchInput}
           />
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Filter drills">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Filter drills"
+          onPress={() => setFilterSheetOpen(true)}
+        >
           {({ pressed }) => (
             <View
               style={[
@@ -257,18 +268,92 @@ export function DrillLibraryView({ drills }: DrillLibraryViewProps) {
                 <Button
                   label="+ Log Attempt"
                   size="md"
-                  onPress={() =>
-                    Alert.alert(
-                      drill.title,
-                      `Target: ${targetValue} ${unit}. Quick attempt logging is synced to your Training Plan.`,
-                    )
-                  }
+                  onPress={() => {
+                    setAttemptScore(targetValue);
+                    setLogDrill(drill);
+                  }}
                 />
               </Card>
             );
           })}
         </View>
       )}
+
+      {/* Drill Filter BottomSheet */}
+      <BottomSheet
+        visible={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        title="FILTER DRILLS"
+        footer={<Button label="Done" size="lg" onPress={() => setFilterSheetOpen(false)} />}
+      >
+        <View style={styles.filterChips}>
+          <Pressable onPress={() => setCategoryFilter(null)}>
+            <View style={[styles.catChip, categoryFilter === null && styles.catChipActive]}>
+              <RellyText variant="bold" style={styles.aboutText}>
+                All Skills
+              </RellyText>
+            </View>
+          </Pressable>
+          {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+            <Pressable key={key} onPress={() => setCategoryFilter(key)}>
+              <View style={[styles.catChip, categoryFilter === key && styles.catChipActive]}>
+                <RellyText variant="bold" style={styles.aboutText}>
+                  {label}
+                </RellyText>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheet>
+
+      {/* Log Attempt Drawer BottomSheet */}
+      <BottomSheet
+        visible={logDrill !== null}
+        onClose={() => setLogDrill(null)}
+        title={logDrill?.title.toUpperCase() ?? "LOG ATTEMPT"}
+        subtitle={
+          logDrill
+            ? `Target: ${logDrill.defaultTargetGoal ?? 10} ${logDrill.scoreUnit || "reps"}`
+            : undefined
+        }
+        footer={
+          <Button
+            label="Save Attempt"
+            size="lg"
+            onPress={() => {
+              const title = logDrill?.title ?? "Drill";
+              const unit = logDrill?.scoreUnit || "reps";
+              setLogDrill(null);
+              Alert.alert("Attempt Logged", `Recorded ${attemptScore} ${unit} for ${title}.`);
+            }}
+          />
+        }
+      >
+        <View style={styles.stepperRow}>
+          <Pressable onPress={() => setAttemptScore((v) => Math.max(0, v - 1))}>
+            <View style={styles.stepperBtn}>
+              <RellyText variant="display" style={styles.stepperSymbol}>
+                −
+              </RellyText>
+            </View>
+          </Pressable>
+          <View style={styles.stepperCenter}>
+            <RellyText variant="mono" style={styles.stepperVal}>
+              {attemptScore}
+            </RellyText>
+            <RellyText variant="body" style={styles.drillMeta}>
+              {logDrill?.scoreUnit || "reps"}
+            </RellyText>
+          </View>
+          <Pressable onPress={() => setAttemptScore((v) => v + 1)}>
+            <View style={styles.stepperBtn}>
+              <RellyText variant="display" style={styles.stepperSymbol}>
+                +
+              </RellyText>
+            </View>
+          </Pressable>
+        </View>
+      </BottomSheet>
     </View>
   );
 }
@@ -395,4 +480,34 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   expandedCopy: { fontSize: 13, lineHeight: 18, color: colors.mutedStrong },
+  filterChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  catChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radii.pill,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+  },
+  catChipActive: { backgroundColor: colors.accent },
+  stepperRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+    paddingVertical: 8,
+  },
+  stepperBtn: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepperSymbol: { fontSize: 30, color: colors.ink },
+  stepperCenter: { alignItems: "center" },
+  stepperVal: { fontSize: 36, color: colors.ink },
 });
