@@ -1,25 +1,14 @@
 import { getActionSessionService } from "@/app/actions/action-context";
+import { apiOk, withApiV1 } from "@/app/api/v1/_lib/http";
+import { parseSessionBody, requireApiSessionOrganizer, type SessionRouteContext } from "@/app/api/v1/_lib/sessions";
 import { recordMultipleResultsMutationSchema } from "@relly/core/validation/results";
-import {
-  apiOk,
-  parseJsonBody,
-  requireApiGroupAction,
-  withApiV1,
-} from "@/app/api/v1/_lib/http";
 
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ groupId: string; sessionId: string }> },
-) {
+export async function POST(request: Request, context: SessionRouteContext) {
   return withApiV1(async () => {
-    const { groupId, sessionId } = await context.params;
-    await requireApiGroupAction(request, groupId, "organize");
-    const raw = (await parseJsonBody(request)) as Record<string, unknown>;
-    const input = recordMultipleResultsMutationSchema.parse({ ...raw, groupId, sessionId });
-    const matches = await getActionSessionService().recordMultipleResults(
-      input.results,
-      { groupId },
-    );
+    const ids = await context.params;
+    await requireApiSessionOrganizer(request, ids.groupId, ids.sessionId);
+    const input = await parseSessionBody(request, recordMultipleResultsMutationSchema, ids);
+    const matches = await getActionSessionService().recordMultipleResults(input.results, ids);
     return apiOk({ matches });
   });
 }
