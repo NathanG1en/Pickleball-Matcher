@@ -37,6 +37,9 @@ function isSafeRedirectPath(next: unknown): next is string {
   );
 }
 
+/** Opened from a link or an email, signed in or not. */
+const ACCOUNT_RECOVERY_ROUTES: readonly string[] = ["forgot-password", "reset-password", "verify-email"];
+
 function RootNavigator() {
   const { account, isLoading } = useAuth();
   const segments = useSegments();
@@ -51,7 +54,7 @@ function RootNavigator() {
   }, [params.next]);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || ACCOUNT_RECOVERY_ROUTES.includes(segments[0] ?? "")) return;
     const first = segments[0] as string | undefined;
     const third = segments[2] as string | undefined;
     const inAuthGroup = first === "(auth)";
@@ -79,6 +82,9 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="forgot-password" />
+      <Stack.Screen name="reset-password" />
+      <Stack.Screen name="verify-email" />
       <Stack.Screen name="g/[groupId]/index" />
       <Stack.Screen name="g/[groupId]/join" />
       <Stack.Screen name="g/[groupId]/sessions/new" />

@@ -1,0 +1,21 @@
+# Mobile Parity — Yearly Recap & Home
+
+Compared in a browser build (`390×844`, `prefers-reduced-motion: reduce`, seeded Hogwarts / Dumbledore's Army club through autumn 2026) via `scripts/parity/` on slot 8. Native iOS/Android behaviors (native share sheet via `react-native-view-shot` + `expo-sharing`, haptics, Lottie playback, and OS safe areas) are not exercised by the browser preview build and remain to be verified on a device.
+
+| Screen | Capture | What was compared & differences left |
+| --- | --- | --- |
+| Home (signed in, active) | [home.png](images/home.png) | Live Now (2), Court Polls (1), Hero card with waving Relly and prompt, opened 2026 Recap card, and bottom tab bar match layout, ordering, and copy; compared in a browser build. |
+| Home (scrolled) | [home-scrolled.png](images/home-scrolled.png) | Compact scroll header triggers at the same scroll offset (`656px` in both PWA and mobile) and Your Groups sorts live groups first then alphabetically; browser preview Lottie stand-in holds peeking Relly on frame 0 instead of the resting frame. |
+| Home (recap invitation) | [home-recap-invite.png](images/home-recap-invite.png) | Unseen 2026 recap portal modal over Home for Luna (`keepRecapInvite: true`) matches title, court-net divider, year, CTA, and dismiss link; browser preview shows frame 0 of peeking Relly and a browser focus ring on the modal container. |
+| Home (recap unopened) | [home-recap-unopened.png](images/home-recap-unopened.png) | Milestone hero prompt (`hyped` Relly) and peeking Relly over the unopened 2026 Recap card for Hermione match; browser preview Lottie stand-in renders frame 0 for `hyped` (before confetti) and `peek`. |
+| Home (empty) | [home-empty.png](images/home-empty.png) | Signed-in player with no groups or games (Dobby): Live Now, Court Polls, and Your Groups are hidden; Hero, Recap card, and Find Groups / Find Players / Create A Group action cards match. |
+| Recap cover (from Profile) | [recap-cover.png](images/recap-cover.png) | Cover poster, Profile back button, segmented progress bar, pause button, court lines, bouncing ball frame, year, and signature match. |
+| Recap — Year Intro | [recap-year-intro.png](images/recap-year-intro.png) | Opened via `?from=home` (no back button); headline, subtitle, resting two-ball rally court, total matches, W/L/Win Rate strip, and rating shift match. |
+| Recap — Chronically Booked | [recap-calendar.png](images/recap-calendar.png) | 2026 court calendar heatmap with `APP LAUNCH` marker, legend, Best Week / Best Day / Active Days stat boxes, and footer match. |
+| Recap — Personality | [recap-personality.png](images/recap-personality.png) | Archetype stamp panel (`The Winning Machine`), tagline, description, and underlined trait tags match. |
+| Recap — Partner in Crime | [recap-partner.png](images/recap-partner.png) | Pop-up flap, avatar, spring, name/handle, crease, centered pin, synergy pill, and match count match; mobile renders the player's default avatar color (`#fde047`) whereas the PWA currently misses Tailwind class generation for `packages/core` avatar classes. |
+| Recap — Nemesis | [recap-nemesis.png](images/recap-nemesis.png) | Versus panel (`YOU` vs opponent avatar and record), head-to-head split bar, and opponent label match. |
+| Recap — Glow-Up | [recap-glow-up.png](images/recap-glow-up.png) | Cream poster stock, caption bar, rating sparkline with lime area fill and endpoint marker, and Start/Peak/Finish strip match. |
+| Recap — That's a Wrap | [recap-wrap.png](images/recap-wrap.png) | Player name, year/archetype meta, matches total, summary rows (Sessions, Best Duo, Rating, Rematch Wins), uppercase `SHARE RECAP` button, and disabled `Next` button match. |
+| Recap — Share Card | [recap-share-card.png](images/recap-share-card.png) | PWA shows its desktop fallback modal (`Download Image` / `Copy Image` / `Copy Text`); mobile browser preview renders the `RecapShareCard` layout captured by `react-native-view-shot` for the native share sheet, matching the 3:4 card content and order (`THAT'S A WRAP` fits on one line in Barlow Condensed on mobile). |
+| Recap — Empty state | [recap-empty.png](images/recap-empty.png) | Zero-match player (Dobby) on Page 1 (`Ready for 2026 on court`) with dashed `COURT IS OPEN` panel and navigation matches. |

@@ -16,12 +16,14 @@ export type DomainErrorCode =
   | "INCOMPATIBLE_PARTNERS"
   | "INVALID_RESULT"
   | "UNRESOLVED_MATCHES"
-  | "NO_ALTERNATIVE";
+  | "NO_ALTERNATIVE"
+  | "RATE_LIMITED";
 
 const HTTP_STATUS: Partial<Record<DomainErrorCode, number>> = {
   NOT_FOUND: 404,
   NOT_ALLOWED: 403,
   CONFLICT: 409,
+  RATE_LIMITED: 429,
 };
 
 export class DomainError extends AppError {
@@ -46,3 +48,5 @@ export function notAllowed(message: string): never { throw new DomainError("NOT_
 /** `field` names the form field the message belongs beside, when there is one. */
 export function invalid(message: string, field?: string): never { throw new DomainError("INVALID_STATE", message, { field }); }
 export function conflict(message: string, field?: string): never { throw new DomainError("CONFLICT", message, { field }); }
+/** Too many attempts; the message says when to try again. */
+export function rateLimited(message: string): never { throw new DomainError("RATE_LIMITED", message); }

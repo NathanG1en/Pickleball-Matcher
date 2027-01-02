@@ -14,6 +14,8 @@ import {
   ProfileInsightsTab,
 } from "@/components/profile/profile-tabs-content";
 import { AlertSettings } from "@/components/notifications/alert-preferences";
+import { RecoveryEmailCard } from "@/components/profile/recovery-email-card";
+import { SettingsEmailSection } from "@/components/profile/settings-email-section";
 import {
   BottomSheet,
   Button,
@@ -30,6 +32,7 @@ import {
 } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 import { hardShadow } from "@/lib/hard-shadow";
+import { RECAP_ROUTE } from "@/lib/recap/routes";
 
 const PROFILE_TABS = ["Overview", "Activity", "Insights", "Matchups"] as const;
 const SETTINGS_TABS = ["Account", "Privacy", "Alerts"] as const;
@@ -238,6 +241,8 @@ export default function ProfileScreen() {
         </PageHeader>
       ) : null}
 
+      {account ? <RecoveryEmailCard account={account} /> : null}
+
       {/* Horizontal pill tabs */}
       <ScrollView
         horizontal
@@ -315,9 +320,7 @@ export default function ProfileScreen() {
             </View>
             <Pressable
               accessibilityRole="button"
-              onPress={() =>
-                Alert.alert("Season Recap", "Your 2026 Recap is available on Relly web.")
-              }
+              onPress={() => router.push(RECAP_ROUTE)}
             >
               {({ pressed }) => (
                 <View
@@ -598,9 +601,7 @@ export default function ProfileScreen() {
             <RellyText variant="bold" style={styles.privacyTitle}>
               Signed in as @{account.username}
             </RellyText>
-            <RellyText variant="body" style={styles.username}>
-              Recovery Email: {account.email || "None set"}
-            </RellyText>
+            <SettingsEmailSection account={account} />
             <Button
               label="Edit Display Name & Gender"
               variant="secondary"

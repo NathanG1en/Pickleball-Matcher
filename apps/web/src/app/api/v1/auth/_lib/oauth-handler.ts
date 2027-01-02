@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { getActionRepository, nextRecordId } from "@/app/actions/action-context";
 import type { VerifiedNativeOAuthIdentity } from "@/lib/auth/native-oauth";
+import { suggestUsernameForEmail } from "@/lib/auth/social-sign-in";
 import { GOOGLE_EMAIL_UNVERIFIED } from "@/lib/domain/player-account-service";
 import { normalizeInitialRating } from "@/lib/domain/rating-display";
 import {
@@ -94,6 +95,11 @@ export async function handleNativeOAuthPost(
       }
     }
 
+    // Google vouches for the email an account gets, as on the PWA's Google return page.
+    if (identity.provider === "google" && !(identity.email && identity.emailVerified)) {
+      throw new ApiHttpError(403, "not_allowed", "Google didn't confirm that email address. Please try another account.");
+    }
+
     // 3. First-time user without profile completion details → prompt mobile onboarding.
     if (!body.signup) {
       return apiOk({
@@ -101,6 +107,7 @@ export async function handleNativeOAuthPost(
         provider: identity.provider,
         email: identity.email,
         suggestedName: body.fullName?.trim() || identity.name || null,
+        suggestedUsername: identity.email ? await suggestUsernameForEmail(repository, identity.email) : null,
       });
     }
 

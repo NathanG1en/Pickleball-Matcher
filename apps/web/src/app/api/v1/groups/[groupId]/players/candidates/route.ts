@@ -1,9 +1,10 @@
 import { getRosterService } from "@/app/actions/action-context";
 import { apiOk, requireApiGroupAction, withApiV1 } from "@/app/api/v1/_lib/http";
+import { formatDupr } from "@/lib/domain/rating-display";
 
 /**
- * Who an organizer could add: accounts matching `q` (or suggestions without one) and guests from
- * their other groups. Private ratings are already removed by the service.
+ * Who an organizer can add to the group: accounts matching `q` (or suggestions without it), and
+ * guests from the organizer's other groups. Private ratings are already removed by the service.
  */
 export async function GET(request: Request, context: { params: Promise<{ groupId: string }> }) {
   return withApiV1(async () => {
@@ -21,13 +22,15 @@ export async function GET(request: Request, context: { params: Promise<{ groupId
         username: account.username,
         name: account.name,
         rating: account.rating ?? null,
-        isRestricted: account.isRestricted,
-        alreadyInGroup: account.alreadyInGroup,
+        dupr: !account.isRestricted && account.rating !== undefined ? formatDupr(account.rating) : null,
+        isRestricted: account.isRestricted ?? false,
+        alreadyInGroup: account.alreadyInGroup ?? false,
       })),
       guests: guests.map((guest) => ({
         guestAccountId: guest.guestAccountId,
         name: guest.name,
         rating: guest.rating,
+        dupr: formatDupr(guest.rating),
         sourceGroupName: guest.sourceGroupName,
       })),
     });

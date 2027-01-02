@@ -1,22 +1,16 @@
 import { getActionSessionService } from "@/app/actions/action-context";
+import { apiOk, withApiV1 } from "@/app/api/v1/_lib/http";
+import { parseSessionBody, requireApiSessionOrganizer, type SessionRouteContext } from "@/app/api/v1/_lib/sessions";
 import { changeAttendanceSchema } from "@relly/core/validation/session";
-import {
-  apiOk,
-  parseJsonBody,
-  requireApiGroupAction,
-  withApiV1,
-} from "@/app/api/v1/_lib/http";
 
-export async function PATCH(
-  request: Request,
-  context: { params: Promise<{ groupId: string; sessionId: string }> },
-) {
+// The service checks the change against the stored session, so the sender needs no version.
+const attendanceBodySchema = changeAttendanceSchema.partial({ sessionVersion: true, idempotencyKey: true });
+
+export async function PATCH(request: Request, context: SessionRouteContext) {
   return withApiV1(async () => {
-    const { groupId, sessionId } = await context.params;
-    await requireApiGroupAction(request, groupId, "organize");
-    const raw = (await parseJsonBody(request)) as Record<string, unknown>;
-    const input = changeAttendanceSchema.parse({ ...raw, groupId, sessionId });
-    const attendance = await getActionSessionService().changeAttendance(input);
-    return apiOk({ attendance });
+    const ids = await context.params;
+    await requireApiSessionOrganizer(request, ids.groupId, ids.sessionId);
+    const input = await parseSessionBody(request, attendanceBodySchema, ids);
+    return apiOk({ attendance: await getActionSessionService().changeAttendance(input) });
   });
 }

@@ -148,6 +148,7 @@ describe("/api/v1/auth routes", () => {
       provider: "apple",
       email: "apple-player@example.com",
       suggestedName: "Jordan Lee",
+      suggestedUsername: "apple_player",
     });
 
     // Complete signup with profile → 201 signed_in
