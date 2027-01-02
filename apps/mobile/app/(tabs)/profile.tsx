@@ -2,10 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
-import Svg, { Circle, Polyline } from "react-native-svg";
 
-import { getSkillTier, type PlayerGender } from "@relly/core";
+import { AVATAR_COLORS, getSkillTier, type PlayerGender } from "@relly/core";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import {
+  ProfileActivityTab,
+  ProfileInsightsTab,
+} from "@/components/profile/profile-tabs-content";
 import {
   BottomSheet,
   Button,
@@ -22,38 +25,26 @@ import { useAuth } from "@/lib/auth-context";
 import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
 
 const PROFILE_TABS = ["Overview", "Activity", "Insights", "Matchups"] as const;
-const STAT_RANGES = [
-  { key: "7d", label: "W", text: "last 7 days" },
-  { key: "30d", label: "M", text: "last 30 days" },
-  { key: "90d", label: "3M", text: "last 3 months" },
-  { key: "all", label: "All", text: "all time" },
-] as const;
-
-const AVATAR_SWATCHES = [
-  "#FDE047",
-  "#CCFF00",
-  "#7DD3FC",
-  "#DDD6FE",
-  "#FBCFE8",
-  "#FED7AA",
-  "#A7F3D0",
-] as const;
+const SETTINGS_TABS = ["Account", "Privacy", "Alerts"] as const;
 
 /**
  * 1:1 match of `apps/web/src/app/players/(own)/page.tsx` (`docs/pages/profile.md`):
- * - Real profile data from `GET /api/v1/profile` across all 4 tabs
- * - Edit Profile BottomSheet (name, gender, avatar color)
- * - Account Settings BottomSheet (`···` menu: privacy, push alerts, sign out, delete account)
+ * - Default white avatar with circular black-bordered pencil badge (opens Customize Avatar sheet)
+ * - `Edit Profile` sheet (display name, gender)
+ * - `···` Options sheet (Settings, Replay Tutorial, Log Out)
+ * - 3-tab User Settings sheet (`Account` | `Privacy` | `Alerts`)
+ * - All 4 tabs (`Overview`, `Activity`, `Insights`, `Matchups`) backed by real `/api/v1/profile` data
  */
 export default function ProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { account: authAccount, api, signOut, refreshAccount } = useAuth();
   const [activeTab, setActiveTab] = useState<(typeof PROFILE_TABS)[number]>("Overview");
-  const [sessionView, setSessionView] = useState<"list" | "calendar">("list");
-  const [statRange, setStatRange] = useState<(typeof STAT_RANGES)[number]["key"]>("all");
+  const [avatarSheetOpen, setAvatarSheetOpen] = useState(false);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [menuSheetOpen, setMenuSheetOpen] = useState(false);
   const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<(typeof SETTINGS_TABS)[number]>("Account");
   const [editName, setEditName] = useState("");
   const [editGender, setEditGender] = useState<PlayerGender>("male");
   const [editColor, setEditColor] = useState<string | null>(null);
@@ -79,12 +70,6 @@ export default function ProfileScreen() {
   };
   const bestPartner = profileQuery.data?.bestPartner ?? null;
   const history = profileQuery.data?.history ?? [];
-  const recentForm = profileQuery.data?.recentForm ?? {
-    results: [],
-    currentStreak: null,
-    longestWinStreak: 0,
-    ratingDelta30dDupr: null,
-  };
   const milestones = profileQuery.data?.ratingMilestones ?? {
     peakDupr: null,
     bestSessionGainDupr: null,
@@ -94,7 +79,6 @@ export default function ProfileScreen() {
     mostPlayedPartners: [],
     rivals: {},
   };
-  const rangeStats = profileQuery.data?.dashboard?.ranges?.[statRange];
 
   const updateProfile = useMutation({
     mutationFn: (input: {
@@ -107,20 +91,26 @@ export default function ProfileScreen() {
       void refreshAccount();
       void queryClient.invalidateQueries({ queryKey: ["profile"] });
       setEditSheetOpen(false);
+      setAvatarSheetOpen(false);
     },
   });
+
+  function openAvatarSheet() {
+    if (!account) return;
+    setEditColor(account.avatarColor);
+    setAvatarSheetOpen(true);
+  }
 
   function openEditSheet() {
     if (!account) return;
     setEditName(account.name);
     setEditGender(account.gender === "female" ? "female" : "male");
-    setEditColor(account.avatarColor);
     setEditSheetOpen(true);
   }
 
   async function enablePushAlerts() {
     const token = await registerForPushNotificationsAsync();
-    setPushStatus(token ? "Push alerts enabled." : "Notifications permission denied.");
+    setPushStatus(token ? "Push alerts enabled on this device." : "Notifications permission denied.");
   }
 
   function confirmDeleteAccount() {
@@ -149,22 +139,6 @@ export default function ProfileScreen() {
   const duprNum = Number(account?.dupr ?? 3.5);
   const tier = getSkillTier(Number.isFinite(duprNum) ? duprNum : 3.5);
   const groups = groupsQuery.data?.groups ?? [];
-  const activeRangeMeta = STAT_RANGES.find((r) => r.key === statRange) ?? STAT_RANGES[3];
-
-  // Rating sparkline coordinates
-  const ratingPoints = [...history].reverse().map((h) => h.ratingAfter);
-  const sparklineCoords = (() => {
-    if (ratingPoints.length < 2) return null;
-    const min = Math.min(...ratingPoints) - 0.05;
-    const max = Math.max(...ratingPoints) + 0.05;
-    const span = Math.max(0.1, max - min);
-    return ratingPoints.map((val, idx) => {
-      const x = 12 + (idx / (ratingPoints.length - 1)) * 276;
-      const y = 76 - ((val - min) / span) * 62;
-      return { x, y, val };
-    });
-  })();
-
   const hasMatchups =
     matchups.topChemistryPartners.length > 0 ||
     matchups.mostPlayedPartners.length > 0 ||
@@ -175,11 +149,16 @@ export default function ProfileScreen() {
       {account ? (
         <Card style={styles.heroCard}>
           <View style={styles.heroTopRow}>
-            <Pressable onPress={openEditSheet} accessibilityRole="button" accessibilityLabel="Customize avatar">
+            <Pressable
+              onPress={openAvatarSheet}
+              accessibilityRole="button"
+              accessibilityLabel="Customize avatar"
+            >
               <PlayerAvatar
                 name={account.name}
                 color={account.avatarColor}
-                size={56}
+                size={58}
+                showEditBadge
               />
             </Pressable>
             <View style={styles.heroButtons}>
@@ -193,7 +172,7 @@ export default function ProfileScreen() {
                 label="···"
                 variant="secondary"
                 size="sm"
-                onPress={() => setSettingsSheetOpen(true)}
+                onPress={() => setMenuSheetOpen(true)}
                 style={styles.moreBtn}
               />
             </View>
@@ -205,7 +184,7 @@ export default function ProfileScreen() {
             </RellyText>
             <RellyText variant="body" style={styles.username}>
               @{account.username}
-              {account.gender ? ` · ${account.gender === "female" ? "Female" : "Male"}` : ""}
+              {account.gender ? `  ·  ${account.gender === "female" ? "Female" : "Male"}` : ""}
             </RellyText>
             <View style={styles.visibilityPill}>
               <GlobeIcon size={13} color={colors.ink} />
@@ -311,7 +290,6 @@ export default function ProfileScreen() {
             </View>
           </Card>
 
-          {/* YOUR 2026 RECAP banner with animated peeking Relly */}
           <View style={styles.recapWrap}>
             <View style={styles.recapMascot}>
               <RellyMascot pose="peek" size={76} hideExclamation />
@@ -343,7 +321,6 @@ export default function ProfileScreen() {
             </Pressable>
           </View>
 
-          {/* CHEMISTRY SPOTLIGHT */}
           <Card style={styles.sectionCard}>
             <RellyText variant="display" style={styles.sectionTitle}>
               CHEMISTRY SPOTLIGHT
@@ -371,7 +348,6 @@ export default function ProfileScreen() {
             )}
           </Card>
 
-          {/* MY GROUPS */}
           <Card style={styles.groupsCard}>
             <View style={styles.groupsHeader}>
               <RellyText variant="display" style={styles.sectionTitle}>
@@ -440,259 +416,20 @@ export default function ProfileScreen() {
 
       {/* TAB 2: ACTIVITY */}
       {activeTab === "Activity" ? (
-        <>
-          <Card style={styles.sectionCard}>
-            <View style={styles.cardHeaderRow}>
-              <RellyText variant="display" style={styles.sectionTitle}>
-                RECENT RESULTS
-              </RellyText>
-              {recentForm.currentStreak ? (
-                <View style={styles.streakPill}>
-                  <RellyText variant="mono" style={styles.streakText}>
-                    {recentForm.currentStreak.count}
-                    {recentForm.currentStreak.type} STREAK
-                  </RellyText>
-                </View>
-              ) : null}
-            </View>
-            {recentForm.results.length === 0 ? (
-              <RellyText variant="body" style={styles.bodyCopy}>
-                No recent games yet.
-              </RellyText>
-            ) : (
-              <View style={styles.formRow}>
-                {recentForm.results.map((res, idx) => (
-                  <View
-                    key={idx}
-                    style={[styles.formChip, res === "W" ? styles.formWin : styles.formLoss]}
-                  >
-                    <RellyText variant="extrabold" style={styles.formText}>
-                      {res}
-                    </RellyText>
-                  </View>
-                ))}
-              </View>
-            )}
-          </Card>
-
-          <Card style={styles.sectionCard}>
-            <RellyText variant="display" style={styles.sectionTitle}>
-              PAST SESSIONS
-            </RellyText>
-            <View style={styles.segmentedBar}>
-              <Pressable
-                style={styles.flex}
-                onPress={() => setSessionView("list")}
-                accessibilityRole="button"
-              >
-                <View
-                  style={[
-                    styles.segmentedItem,
-                    sessionView === "list" && styles.segmentedItemActive,
-                  ]}
-                >
-                  <RellyText
-                    variant="bold"
-                    style={[
-                      styles.segmentedText,
-                      sessionView !== "list" && styles.segmentedTextMuted,
-                    ]}
-                  >
-                    List
-                  </RellyText>
-                </View>
-              </Pressable>
-              <Pressable
-                style={styles.flex}
-                onPress={() => setSessionView("calendar")}
-                accessibilityRole="button"
-              >
-                <View
-                  style={[
-                    styles.segmentedItem,
-                    sessionView === "calendar" && styles.segmentedItemActive,
-                  ]}
-                >
-                  <RellyText
-                    variant="bold"
-                    style={[
-                      styles.segmentedText,
-                      sessionView !== "calendar" && styles.segmentedTextMuted,
-                    ]}
-                  >
-                    Calendar
-                  </RellyText>
-                </View>
-              </Pressable>
-            </View>
-
-            {history.length === 0 ? (
-              <RellyText variant="body" style={styles.bodyCopy}>
-                Sessions you attend will show up here.
-              </RellyText>
-            ) : (
-              <View style={styles.groupList}>
-                {history.slice(0, 12).map((item) => {
-                  const delta = Number((item.ratingAfter - item.ratingBefore).toFixed(3));
-                  return (
-                    <Pressable
-                      key={item.sessionId}
-                      accessibilityRole="button"
-                      onPress={() =>
-                        router.push({
-                          pathname: "/g/[groupId]/sessions/[sessionId]",
-                          params: { groupId: item.groupId, sessionId: item.sessionId },
-                        })
-                      }
-                    >
-                      {({ pressed }) => (
-                        <View
-                          style={[
-                            styles.groupRow,
-                            {
-                              boxShadow: pressed
-                                ? "1px 1px 0px #000000"
-                                : "2px 2px 0px #000000",
-                              transform: pressed
-                                ? [{ translateX: 1 }, { translateY: 1 }]
-                                : [{ translateX: 0 }, { translateY: 0 }],
-                            },
-                          ]}
-                        >
-                          <View style={styles.flex}>
-                            <RellyText variant="extrabold" style={styles.groupName}>
-                              {item.sessionName || item.groupName}
-                            </RellyText>
-                            <RellyText variant="body" style={styles.username}>
-                              {new Date(item.startedAt).toLocaleDateString()} · {item.wins}W–
-                              {item.losses}L
-                            </RellyText>
-                          </View>
-                          <View
-                            style={[
-                              styles.deltaPill,
-                              delta >= 0 ? styles.deltaPos : styles.deltaNeg,
-                            ]}
-                          >
-                            <RellyText variant="mono" style={styles.deltaText}>
-                              {delta >= 0 ? `+${delta.toFixed(2)}` : delta.toFixed(2)}
-                            </RellyText>
-                          </View>
-                        </View>
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-          </Card>
-        </>
+        <ProfileActivityTab
+          recentGames={profileQuery.data?.dashboard?.recentGames ?? []}
+          history={history}
+        />
       ) : null}
 
       {/* TAB 3: INSIGHTS */}
       {activeTab === "Insights" ? (
-        <>
-          <Card style={styles.sectionCard}>
-            <View style={styles.cardHeaderRow}>
-              <RellyText variant="display" style={styles.sectionTitle}>
-                RATING OVER TIME
-              </RellyText>
-              {milestones.peakDupr ? (
-                <View style={styles.streakPill}>
-                  <RellyText variant="mono" style={styles.streakText}>
-                    PEAK {milestones.peakDupr.toFixed(2)}
-                  </RellyText>
-                </View>
-              ) : null}
-            </View>
-            {sparklineCoords ? (
-              <Svg width="100%" height={90} viewBox="0 0 300 90">
-                <Polyline
-                  points={sparklineCoords.map((p) => `${p.x},${p.y}`).join(" ")}
-                  fill="none"
-                  stroke="#000000"
-                  strokeWidth={2.5}
-                />
-                {sparklineCoords.map((pt, idx) => (
-                  <Circle
-                    key={idx}
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={4}
-                    fill="#CCFF00"
-                    stroke="#000000"
-                    strokeWidth={1.8}
-                  />
-                ))}
-              </Svg>
-            ) : (
-              <RellyText variant="body" style={styles.bodyCopy}>
-                Your rating history will appear after your first session.
-              </RellyText>
-            )}
-          </Card>
-
-          <Card style={styles.sectionCard}>
-            <View style={styles.cardHeaderRow}>
-              <RellyText variant="display" style={styles.sectionTitle}>
-                STATS
-              </RellyText>
-              <View style={styles.rangeBar}>
-                {STAT_RANGES.map((range) => {
-                  const active = statRange === range.key;
-                  return (
-                    <Pressable
-                      key={range.key}
-                      onPress={() => setStatRange(range.key)}
-                      accessibilityRole="button"
-                    >
-                      <View style={[styles.rangeItem, active && styles.rangeItemActive]}>
-                        <RellyText variant="bold" style={styles.rangeText}>
-                          {range.label}
-                        </RellyText>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-            <View style={styles.divider} />
-            {rangeStats && rangeStats.totalGames > 0 ? (
-              <View style={styles.statsGrid}>
-                <View style={styles.statCol}>
-                  <RellyText variant="display" style={styles.statNum}>
-                    {rangeStats.totalGames}
-                  </RellyText>
-                  <RellyText variant="body" style={styles.statLabel}>
-                    Games
-                  </RellyText>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statCol}>
-                  <RellyText variant="display" style={styles.statNum}>
-                    {rangeStats.wins}–{rangeStats.losses}
-                  </RellyText>
-                  <RellyText variant="body" style={styles.statLabel}>
-                    Record
-                  </RellyText>
-                </View>
-                <View style={styles.statDivider} />
-                <View style={styles.statCol}>
-                  <RellyText variant="display" style={styles.statNum}>
-                    {rangeStats.winRate !== null ? `${Math.round(rangeStats.winRate)}%` : "—"}
-                  </RellyText>
-                  <RellyText variant="body" style={styles.statLabel}>
-                    Win Rate
-                  </RellyText>
-                </View>
-              </View>
-            ) : (
-              <RellyText variant="body" style={styles.centeredEmpty}>
-                No games played in the {activeRangeMeta.text}.
-              </RellyText>
-            )}
-          </Card>
-        </>
+        <ProfileInsightsTab
+          history={history}
+          peakDupr={milestones.peakDupr}
+          ranges={profileQuery.data?.dashboard?.ranges}
+          defaultRange={profileQuery.data?.dashboard?.defaultRange}
+        />
       ) : null}
 
       {/* TAB 4: MATCHUPS */}
@@ -750,7 +487,7 @@ export default function ProfileScreen() {
                         @{r.username} · {r.matchesPlayed} games
                       </RellyText>
                     </View>
-                    <RellyText variant="mono" style={styles.streakText}>
+                    <RellyText variant="mono" style={styles.ratingPillText}>
                       {r.wins}W–{r.losses}L
                     </RellyText>
                   </View>
@@ -761,7 +498,55 @@ export default function ProfileScreen() {
         )
       ) : null}
 
-      {/* BOTTOM SHEET 1: Edit Profile */}
+      {/* BOTTOM SHEET 1: Customize Avatar (pencil badge on avatar) */}
+      <BottomSheet
+        visible={avatarSheetOpen}
+        onClose={() => setAvatarSheetOpen(false)}
+        title="CUSTOMIZE AVATAR"
+        footer={
+          <Button
+            label="Save Avatar"
+            size="lg"
+            loading={updateProfile.isPending}
+            onPress={() => updateProfile.mutate({ avatarColor: editColor })}
+          />
+        }
+      >
+        {account ? (
+          <View style={styles.avatarPreviewWrap}>
+            <PlayerAvatar name={account.name} color={editColor} size={76} />
+          </View>
+        ) : null}
+        <View style={styles.sheetGroup}>
+          <RellyText variant="bold" style={styles.sheetLabel}>
+            Background Color
+          </RellyText>
+          <View style={styles.swatchRow}>
+            <Pressable onPress={() => setEditColor(null)}>
+              <View
+                style={[
+                  styles.swatch,
+                  { backgroundColor: colors.white },
+                  editColor === null && styles.swatchActive,
+                ]}
+              />
+            </Pressable>
+            {AVATAR_COLORS.map((opt) => (
+              <Pressable key={opt.id} onPress={() => setEditColor(opt.id)}>
+                <View
+                  style={[
+                    styles.swatch,
+                    { backgroundColor: opt.hex },
+                    editColor === opt.id && styles.swatchActive,
+                  ]}
+                />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      </BottomSheet>
+
+      {/* BOTTOM SHEET 2: Edit Profile */}
       <BottomSheet
         visible={editSheetOpen}
         onClose={() => setEditSheetOpen(false)}
@@ -776,7 +561,6 @@ export default function ProfileScreen() {
               updateProfile.mutate({
                 name: editName.trim(),
                 gender: editGender,
-                avatarColor: editColor,
               })
             }
           />
@@ -808,78 +592,134 @@ export default function ProfileScreen() {
             ))}
           </View>
         </View>
-
-        <View style={styles.sheetGroup}>
-          <RellyText variant="bold" style={styles.sheetLabel}>
-            Avatar Color
-          </RellyText>
-          <View style={styles.swatchRow}>
-            {AVATAR_SWATCHES.map((hex) => (
-              <Pressable key={hex} onPress={() => setEditColor(hex)}>
-                <View
-                  style={[
-                    styles.swatch,
-                    { backgroundColor: hex },
-                    editColor === hex && styles.swatchActive,
-                  ]}
-                />
-              </Pressable>
-            ))}
-          </View>
-        </View>
       </BottomSheet>
 
-      {/* BOTTOM SHEET 2: Account Settings (`···` Menu) */}
+      {/* BOTTOM SHEET 3: `···` Options Menu (`docs/pages/profile.md:55`) */}
+      <BottomSheet
+        visible={menuSheetOpen}
+        onClose={() => setMenuSheetOpen(false)}
+        title="ACCOUNT OPTIONS"
+      >
+        <Button
+          label="Settings"
+          variant="secondary"
+          onPress={() => {
+            setMenuSheetOpen(false);
+            setSettingsTab("Account");
+            setSettingsSheetOpen(true);
+          }}
+        />
+        <Button
+          label="Replay Tutorial"
+          variant="secondary"
+          onPress={() => {
+            setMenuSheetOpen(false);
+            router.push("/(tabs)/groups");
+          }}
+        />
+        <Button
+          label="Log Out"
+          variant="danger"
+          onPress={() => {
+            setMenuSheetOpen(false);
+            void signOut();
+          }}
+        />
+      </BottomSheet>
+
+      {/* BOTTOM SHEET 4: 3-Tab User Settings (`Account` | `Privacy` | `Alerts`) */}
       <BottomSheet
         visible={settingsSheetOpen}
         onClose={() => setSettingsSheetOpen(false)}
-        title="ACCOUNT SETTINGS"
+        title="SETTINGS"
       >
-        {account ? (
-          <View style={styles.privacyRow}>
-            <View style={styles.flex}>
-              <RellyText variant="bold" style={styles.privacyTitle}>
-                Public Profile
-              </RellyText>
-              <RellyText variant="body" style={styles.username}>
-                Allow players to find you in search
-              </RellyText>
-            </View>
-            <Switch
-              value={account.isPublic}
-              disabled={updateProfile.isPending}
-              onValueChange={(next) => updateProfile.mutate({ isPublic: next })}
-              trackColor={{ false: colors.divider, true: colors.ink }}
-              thumbColor={account.isPublic ? colors.accent : colors.white}
+        <View style={styles.underlineTabs}>
+          {SETTINGS_TABS.map((t) => {
+            const active = settingsTab === t;
+            return (
+              <Pressable
+                key={t}
+                style={styles.flex}
+                onPress={() => setSettingsTab(t)}
+                accessibilityRole="tab"
+              >
+                <View style={[styles.underlineTab, active && styles.underlineTabActive]}>
+                  <RellyText
+                    variant={active ? "extrabold" : "bold"}
+                    style={[styles.underlineText, !active && styles.underlineTextMuted]}
+                  >
+                    {t}
+                  </RellyText>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {settingsTab === "Account" && account ? (
+          <View style={styles.settingsBody}>
+            <RellyText variant="bold" style={styles.privacyTitle}>
+              Signed in as @{account.username}
+            </RellyText>
+            <RellyText variant="body" style={styles.username}>
+              Recovery Email: {account.email || "None set"}
+            </RellyText>
+            <Button
+              label="Edit Display Name & Gender"
+              variant="secondary"
+              onPress={() => {
+                setSettingsSheetOpen(false);
+                openEditSheet();
+              }}
+            />
+            <Button
+              label="Delete Account"
+              variant="danger"
+              loading={deleting}
+              onPress={confirmDeleteAccount}
             />
           </View>
         ) : null}
 
-        <Button
-          label="Enable Push Alerts"
-          variant="secondary"
-          onPress={() => void enablePushAlerts()}
-        />
-        {pushStatus ? (
-          <RellyText variant="body" style={styles.username}>
-            {pushStatus}
-          </RellyText>
+        {settingsTab === "Privacy" && account ? (
+          <View style={styles.settingsBody}>
+            <View style={styles.privacyRow}>
+              <View style={styles.flex}>
+                <RellyText variant="bold" style={styles.privacyTitle}>
+                  Public Profile
+                </RellyText>
+                <RellyText variant="body" style={styles.username}>
+                  Let anyone find you in Players search and view your profile.
+                </RellyText>
+              </View>
+              <Switch
+                value={account.isPublic}
+                disabled={updateProfile.isPending}
+                onValueChange={(next) => updateProfile.mutate({ isPublic: next })}
+                trackColor={{ false: colors.divider, true: colors.ink }}
+                thumbColor={account.isPublic ? colors.accent : colors.white}
+              />
+            </View>
+          </View>
         ) : null}
 
-        <Button
-          label="Sign Out"
-          variant="secondary"
-          onPress={() => {
-            setSettingsSheetOpen(false);
-            void signOut();
-          }}
-        />
-        <Button
-          label="Delete Account"
-          variant="danger"
-          loading={deleting}
-          onPress={confirmDeleteAccount}
-        />
+        {settingsTab === "Alerts" ? (
+          <View style={styles.settingsBody}>
+            <RellyText variant="body" style={styles.bodyCopy}>
+              Receive court poll invites, final venue confirmations, and session alerts on this
+              device.
+            </RellyText>
+            <Button
+              label="Enable Push Notifications"
+              onPress={() => void enablePushAlerts()}
+            />
+            {pushStatus ? (
+              <RellyText variant="bold" style={styles.username}>
+                {pushStatus}
+              </RellyText>
+            ) : null}
+          </View>
+        ) : null}
       </BottomSheet>
     </Screen>
   );
@@ -1002,89 +842,6 @@ const styles = StyleSheet.create({
   },
   flex: { flex: 1 },
   groupName: { fontSize: 15, color: colors.ink },
-  streakPill: {
-    backgroundColor: colors.accentSoft,
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-    borderRadius: radii.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  streakText: { fontSize: 11, color: colors.ink },
-  formRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  formChip: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  formWin: { backgroundColor: colors.accent },
-  formLoss: { backgroundColor: "#FECACA" },
-  formText: { fontSize: 12, color: colors.ink },
-  deltaPill: {
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-    borderRadius: radii.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  deltaPos: { backgroundColor: colors.accent },
-  deltaNeg: { backgroundColor: "#FECACA" },
-  deltaText: { fontSize: 12, color: colors.ink },
-  segmentedBar: {
-    flexDirection: "row",
-    backgroundColor: colors.white,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    borderRadius: 12,
-    padding: 3,
-    gap: 4,
-  },
-  segmentedItem: {
-    minHeight: 34,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  segmentedItemActive: {
-    backgroundColor: colors.accent,
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-  },
-  segmentedText: { fontSize: 13, color: colors.ink },
-  segmentedTextMuted: { color: colors.mutedStrong },
-  cardHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  rangeBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.white,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    borderRadius: 10,
-    padding: 3,
-    gap: 2,
-  },
-  rangeItem: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 6 },
-  rangeItemActive: {
-    backgroundColor: colors.accent,
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-  },
-  rangeText: { fontSize: 12, color: colors.ink },
-  centeredEmpty: {
-    fontSize: 14,
-    color: colors.mutedStrong,
-    textAlign: "center",
-    paddingVertical: spacing.md,
-  },
   dashedCard: {
     backgroundColor: colors.white,
     borderWidth: 2,
@@ -1110,6 +867,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
+  avatarPreviewWrap: { alignItems: "center", paddingVertical: 8 },
   sheetGroup: { gap: 8 },
   sheetLabel: { fontSize: 14, color: colors.ink },
   genderRow: { flexDirection: "row", gap: 8 },
@@ -1134,6 +892,21 @@ const styles = StyleSheet.create({
     borderColor: colors.ink,
   },
   swatchActive: { borderWidth: 3.5 },
+  underlineTabs: {
+    flexDirection: "row",
+    borderBottomWidth: 1.5,
+    borderBottomColor: colors.divider,
+  },
+  underlineTab: {
+    paddingVertical: 10,
+    alignItems: "center",
+    borderBottomWidth: 3,
+    borderBottomColor: "transparent",
+  },
+  underlineTabActive: { borderBottomColor: colors.ink },
+  underlineText: { fontSize: 14, color: colors.ink },
+  underlineTextMuted: { color: colors.mutedStrong },
+  settingsBody: { gap: 12, paddingTop: 4 },
   privacyRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   privacyTitle: { fontSize: 15, color: colors.ink },
 });

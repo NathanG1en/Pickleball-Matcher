@@ -95,11 +95,32 @@ export interface ProfileRivalSummary {
 }
 
 export interface ProfileRangeStats {
-  readonly totalGames: number;
+  readonly gamesPlayed: number;
+  readonly sessionsPlayed: number;
   readonly wins: number;
   readonly losses: number;
   readonly winRate: number | null;
-  readonly ratingDeltaDupr: number | null;
+  readonly expectedWinRate: number | null;
+  readonly winRateVsExpected: number | null;
+  readonly avgOpponentDupr: number | null;
+  readonly avgMargin: number | null;
+  readonly avgScoreFor: number | null;
+  readonly avgScoreAgainst: number | null;
+  readonly underdogWins: number;
+  readonly underdogLosses: number;
+  readonly underdogWinRate: number | null;
+  readonly closeWins: number;
+  readonly closeLosses: number;
+}
+
+export interface ProfileRecentGameItem {
+  readonly matchId: string;
+  readonly won: boolean;
+  readonly opponents: readonly string[];
+  readonly partner: string | null;
+  readonly ownScore: number;
+  readonly oppScore: number;
+  readonly completedAt: string;
 }
 
 export interface ProfileOverviewResponse {
@@ -127,6 +148,8 @@ export interface ProfileOverviewResponse {
     readonly bestSessionGainDupr: number | null;
   };
   readonly dashboard: {
+    readonly defaultRange?: "7d" | "30d" | "90d" | "all";
+    readonly recentGames?: readonly ProfileRecentGameItem[];
     readonly ranges?: Record<string, ProfileRangeStats>;
   };
   readonly matchups: {

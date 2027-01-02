@@ -7,7 +7,9 @@ import {
   Alert,
   BackHandler,
   Pressable,
+  Share,
   StyleSheet,
+  Switch,
   TextInput,
   View,
 } from "react-native";
@@ -21,7 +23,16 @@ import type {
   StartedRoundRecord,
 } from "@relly/core";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
-import { BackButton, Button, Card, PlayerAvatar, RellyText, Screen } from "@/components/ui";
+import {
+  BackButton,
+  BottomSheet,
+  Button,
+  Card,
+  PlayerAvatar,
+  RellyText,
+  Screen,
+  SettingsIcon,
+} from "@/components/ui";
 import { OpenPlayLiveView } from "@/components/sessions/open-play-live-view";
 import { SessionSummaryView } from "@/components/sessions/session-summary-view";
 import { useForegroundRefetchInterval } from "@/hooks/use-foreground-polling";
@@ -54,6 +65,11 @@ export default function LiveSessionScreen() {
   const [drafts, setDrafts] = useState<SessionScoreDraftMap>({});
   const [error, setError] = useState<string | null>(null);
   const [keepAwake, setKeepAwake] = useState(false);
+  const [sessionSettingsOpen, setSessionSettingsOpen] = useState(false);
+  const [sessionSettingsTab, setSessionSettingsTab] = useState<
+    "Attendance" | "Courts" | "Partners" | "Prefs"
+  >("Attendance");
+  const [sessionOverflowOpen, setSessionOverflowOpen] = useState(false);
   const { isOnline } = useNetworkStatus();
 
   const [opTeam1, setOpTeam1] = useState<string[]>([]);
@@ -373,22 +389,51 @@ export default function LiveSessionScreen() {
         <BackButton label="Group" />
         <View style={styles.topActions}>
           {session?.status === "active" ? (
-            <Button
-              label={keepAwake ? "Awake On" : "Keep Awake"}
-              variant={keepAwake ? "dark" : "secondary"}
-              size="sm"
-              onPress={() => setKeepAwake((v) => !v)}
-            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Session settings"
+              onPress={() => setSessionSettingsOpen(true)}
+            >
+              {({ pressed }) => (
+                <View
+                  style={[
+                    styles.headerIconBtn,
+                    {
+                      boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                      transform: pressed
+                        ? [{ translateX: 1 }, { translateY: 1 }]
+                        : [{ translateX: 0 }, { translateY: 0 }],
+                    },
+                  ]}
+                >
+                  <SettingsIcon size={18} color={colors.ink} />
+                </View>
+              )}
+            </Pressable>
           ) : null}
-          {session?.status === "active" ? (
-            <Button
-              label="End"
-              variant="danger"
-              size="sm"
-              loading={endSession.isPending}
-              onPress={confirmEndSession}
-            />
-          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Session options"
+            onPress={() => setSessionOverflowOpen(true)}
+          >
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.headerIconBtn,
+                  {
+                    boxShadow: pressed ? "1px 1px 0px #000000" : "2px 2px 0px #000000",
+                    transform: pressed
+                      ? [{ translateX: 1 }, { translateY: 1 }]
+                      : [{ translateX: 0 }, { translateY: 0 }],
+                  },
+                ]}
+              >
+                <RellyText variant="extrabold" style={styles.headerMoreText}>
+                  ···
+                </RellyText>
+              </View>
+            )}
+          </Pressable>
         </View>
       </View>
 
@@ -744,6 +789,149 @@ export default function LiveSessionScreen() {
           )}
         </>
       ) : null}
+
+      {/* 4-Tab Session Settings BottomSheet (`docs/pages/sessions.md`) */}
+      <BottomSheet
+        visible={sessionSettingsOpen}
+        onClose={() => setSessionSettingsOpen(false)}
+        title="SESSION SETTINGS"
+        subtitle={`${presentPlayers.length} present · ${session?.courtCount ?? 1} ${
+          (session?.courtCount ?? 1) === 1 ? "court" : "courts"
+        }`}
+        footer={<Button label="Done" size="lg" onPress={() => setSessionSettingsOpen(false)} />}
+      >
+        <View style={styles.underlineTabs}>
+          {(["Attendance", "Courts", "Partners", "Prefs"] as const).map((t) => {
+            const active = sessionSettingsTab === t;
+            return (
+              <Pressable
+                key={t}
+                style={styles.flex}
+                onPress={() => setSessionSettingsTab(t)}
+                accessibilityRole="tab"
+              >
+                <View style={[styles.underlineTab, active && styles.underlineTabActive]}>
+                  <RellyText
+                    variant={active ? "extrabold" : "bold"}
+                    style={[styles.underlineText, !active && styles.underlineTextMuted]}
+                  >
+                    {t}
+                  </RellyText>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {sessionSettingsTab === "Attendance" ? (
+          <View style={styles.sheetStack}>
+            <RellyText variant="extrabold" style={styles.teamHeading}>
+              PRESENT ({presentPlayers.length})
+            </RellyText>
+            {presentPlayers.map((p) => (
+              <View key={p.id} style={styles.attendanceRow}>
+                <PlayerAvatar name={p.name} color={p.avatarColor ?? null} size={32} />
+                <RellyText variant="bold" style={styles.completedText}>
+                  {p.name}
+                </RellyText>
+                <View style={styles.presentBadge}>
+                  <RellyText variant="extrabold" style={styles.presentBadgeText}>
+                    Present
+                  </RellyText>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {sessionSettingsTab === "Courts" ? (
+          <View style={styles.sheetStack}>
+            <RellyText variant="bold" style={styles.completedText}>
+              Active Courts: {session?.courtCount ?? 1}
+            </RellyText>
+            <RellyText variant="body" style={styles.teamHeading}>
+              {presentPlayers.length} present players · {(session?.courtCount ?? 1) * 4} court spots
+            </RellyText>
+          </View>
+        ) : null}
+
+        {sessionSettingsTab === "Partners" ? (
+          <View style={styles.sheetStack}>
+            <RellyText variant="body" style={styles.teamHeading}>
+              Stay Together pairs keep two friends partnered across rounds.
+            </RellyText>
+          </View>
+        ) : null}
+
+        {sessionSettingsTab === "Prefs" ? (
+          <View style={styles.sheetStack}>
+            <View style={styles.prefRow}>
+              <View style={styles.flex}>
+                <RellyText variant="bold" style={styles.completedText}>
+                  Keep Screen Awake
+                </RellyText>
+                <RellyText variant="body" style={styles.teamHeading}>
+                  Prevent phone sleep while scoring courtside
+                </RellyText>
+              </View>
+              <Switch
+                value={keepAwake}
+                onValueChange={setKeepAwake}
+                trackColor={{ false: colors.divider, true: colors.ink }}
+                thumbColor={keepAwake ? colors.accent : colors.white}
+              />
+            </View>
+          </View>
+        ) : null}
+      </BottomSheet>
+
+      {/* `···` Live Session Options BottomSheet */}
+      <BottomSheet
+        visible={sessionOverflowOpen}
+        onClose={() => setSessionOverflowOpen(false)}
+        title="SESSION OPTIONS"
+      >
+        <Button
+          label="Session Settings"
+          variant="secondary"
+          onPress={() => {
+            setSessionOverflowOpen(false);
+            setSessionSettingsOpen(true);
+          }}
+        />
+        <Button
+          label="Share Session Link"
+          variant="secondary"
+          onPress={() => {
+            setSessionOverflowOpen(false);
+            void Share.share({
+              message: `Follow our live session on Relly: https://relly.app/g/${groupId}/sessions/${sessionId}`,
+            });
+          }}
+        />
+        {activeRound ? (
+          <Button
+            label="Undo Latest Round"
+            variant="secondary"
+            loading={undoRound.isPending}
+            onPress={() => {
+              setSessionOverflowOpen(false);
+              undoRound.mutate();
+            }}
+          />
+        ) : null}
+        {session?.status === "active" ? (
+          <Button
+            label="End Session"
+            variant="danger"
+            loading={endSession.isPending}
+            onPress={() => {
+              setSessionOverflowOpen(false);
+              confirmEndSession();
+            }}
+          />
+        ) : null}
+      </BottomSheet>
     </Screen>
   );
 }
@@ -859,4 +1047,49 @@ const styles = StyleSheet.create({
   },
   completedText: { flex: 1, fontSize: 13, color: colors.ink },
   completedScore: { fontSize: 14, color: colors.ink },
+  headerIconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.control,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerMoreText: { fontSize: 18, color: colors.ink },
+  flex: { flex: 1 },
+  underlineTabs: {
+    flexDirection: "row",
+    borderBottomWidth: 1.5,
+    borderBottomColor: colors.divider,
+  },
+  underlineTab: {
+    paddingVertical: 10,
+    alignItems: "center",
+    borderBottomWidth: 3,
+    borderBottomColor: "transparent",
+  },
+  underlineTabActive: { borderBottomColor: colors.ink },
+  underlineText: { fontSize: 13, color: colors.ink },
+  underlineTextMuted: { color: colors.mutedStrong },
+  sheetStack: { gap: 10, paddingTop: 4 },
+  attendanceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
+  },
+  presentBadge: {
+    backgroundColor: colors.accent,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    borderRadius: radii.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  presentBadgeText: { fontSize: 11, color: colors.ink },
+  prefRow: { flexDirection: "row", alignItems: "center", gap: 12 },
 });
