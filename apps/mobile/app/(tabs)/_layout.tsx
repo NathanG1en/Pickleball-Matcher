@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { Tabs } from "expo-router";
+import { Tabs, useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,26 +18,34 @@ interface RellyTabBarProps {
     readonly index: number;
     readonly routes: readonly { readonly key: string; readonly name: string }[];
   };
-  readonly navigation: {
-    navigate(name: string): void;
+  readonly navigation?: {
+    navigate?: (name: string) => void;
   };
 }
 
-const TAB_META: Record<string, { label: string; Icon: typeof HomeIcon }> = {
-  index: { label: "Home", Icon: HomeIcon },
-  groups: { label: "Groups", Icon: GroupsIcon },
-  players: { label: "Players", Icon: PlayersIcon },
-  training: { label: "Training", Icon: TrainingIcon },
-  profile: { label: "Profile", Icon: ProfileIcon },
+type TabHref =
+  | "/(tabs)"
+  | "/(tabs)/groups"
+  | "/(tabs)/players"
+  | "/(tabs)/training"
+  | "/(tabs)/profile";
+
+const TAB_META: Record<string, { label: string; href: TabHref; Icon: typeof HomeIcon }> = {
+  index: { label: "Home", href: "/(tabs)", Icon: HomeIcon },
+  groups: { label: "Groups", href: "/(tabs)/groups", Icon: GroupsIcon },
+  players: { label: "Players", href: "/(tabs)/players", Icon: PlayersIcon },
+  training: { label: "Training", href: "/(tabs)/training", Icon: TrainingIcon },
+  profile: { label: "Profile", href: "/(tabs)/profile", Icon: ProfileIcon },
 };
 
 /**
  * 1:1 match of `apps/web/src/components/navigation/responsive-navigation.tsx`:
- * 5 destinations (Home, Groups, Training, Players, Profile), cream `#FFFDF7` surface,
+ * 5 destinations (Home, Groups, Players, Training, Profile), cream `#FFFDF7` surface,
  * `2px` black top border, lime `#ccff00` active icon pill with black border & 1px shadow.
  */
 function RellyBottomTabBar({ state, navigation }: RellyTabBarProps) {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
 
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(6, insets.bottom) }]}>
@@ -55,7 +63,11 @@ function RellyBottomTabBar({ state, navigation }: RellyTabBarProps) {
             onPress={() => {
               if (!focused) {
                 void Haptics.selectionAsync();
-                navigation.navigate(route.name);
+                if (navigation?.navigate) {
+                  navigation.navigate(route.name);
+                } else {
+                  router.navigate(meta.href);
+                }
               }
             }}
             style={styles.tab}
