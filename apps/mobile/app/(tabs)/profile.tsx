@@ -13,6 +13,8 @@ import {
   ProfileActivityTab,
   ProfileInsightsTab,
 } from "@/components/profile/profile-tabs-content";
+import { RecoveryEmailCard } from "@/components/profile/recovery-email-card";
+import { SettingsEmailSection } from "@/components/profile/settings-email-section";
 import {
   BottomSheet,
   Button,
@@ -243,6 +245,8 @@ export default function ProfileScreen() {
           </Card>
         </PageHeader>
       ) : null}
+
+      {account ? <RecoveryEmailCard account={account} /> : null}
 
       {/* Horizontal pill tabs */}
       <ScrollView
@@ -604,9 +608,7 @@ export default function ProfileScreen() {
             <RellyText variant="bold" style={styles.privacyTitle}>
               Signed in as @{account.username}
             </RellyText>
-            <RellyText variant="body" style={styles.username}>
-              Recovery Email: {account.email || "None set"}
-            </RellyText>
+            <SettingsEmailSection account={account} />
             <Button
               label="Edit Display Name & Gender"
               variant="secondary"

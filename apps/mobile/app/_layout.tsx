@@ -27,13 +27,16 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { colors } from "@relly/design-tokens";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 
+/** Opened from a link or an email, signed in or not. */
+const ACCOUNT_RECOVERY_ROUTES: readonly string[] = ["forgot-password", "reset-password", "verify-email"];
+
 function RootNavigator() {
   const { account, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || ACCOUNT_RECOVERY_ROUTES.includes(segments[0] ?? "")) return;
     const inAuthGroup = segments[0] === "(auth)";
     if (!account && !inAuthGroup) {
       router.replace("/(auth)/welcome");
@@ -54,6 +57,9 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="forgot-password" />
+      <Stack.Screen name="reset-password" />
+      <Stack.Screen name="verify-email" />
       <Stack.Screen name="g/[groupId]/index" />
       <Stack.Screen name="g/[groupId]/join" />
       <Stack.Screen name="g/[groupId]/sessions/new" />

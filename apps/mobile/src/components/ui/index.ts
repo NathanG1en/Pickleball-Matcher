@@ -1,3 +1,4 @@
+export { AlertBox, type AlertBoxProps } from "./alert-box";
 export { BackButton, type BackButtonProps } from "./back-button";
 export { BottomSheet, type BottomSheetProps } from "./bottom-sheet";
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./button";
@@ -10,7 +11,9 @@ export {
   type MobileScrollHeaderConfig,
   type MobileScrollHeaderProps,
 } from "./mobile-scroll-header";
+export { OtpInput, type OtpInputProps } from "./otp-input";
 export { PageHeader, useScrollHeader } from "./page-header";
+export { PasswordField, type PasswordFieldProps } from "./password-field";
 export { PlayerAvatar } from "./player-avatar";
 export { RellyMascot, type RellyPose, type RellySize } from "./relly-mascot";
 export { RellyText, type RellyTextProps, type RellyTextVariant } from "./relly-text";
@@ -21,3 +24,4 @@ export {
   type SegmentedTabsProps,
 } from "./segmented-tabs";
 export { TextField, type TextFieldProps } from "./text-field";
+export { TextLink, type TextLinkProps } from "./text-link";

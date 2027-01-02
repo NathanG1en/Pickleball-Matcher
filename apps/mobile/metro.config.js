@@ -21,6 +21,7 @@ config.resolver.unstable_enablePackageExports = true;
 // browser version, so it uses small stand-ins. iOS and Android are not affected.
 const WEB_PREVIEW_MODULES = {
   "expo-secure-store": path.join(projectRoot, "web-preview/secure-store.js"),
+  "@react-native-google-signin/google-signin": path.join(projectRoot, "web-preview/google-signin.js"),
   "lottie-react-native": path.join(projectRoot, "web-preview/lottie.js"),
 };
 config.resolver.resolveRequest = (context, moduleName, platform) =>

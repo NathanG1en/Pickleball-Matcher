@@ -1,5 +1,8 @@
 import type { ExpoConfig } from "expo/config";
 
+// Google returns to the iOS app through its client id written backwards.
+const googleUrlScheme = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim().split(".").reverse().join(".");
+
 const config: ExpoConfig = {
   name: "Relly",
   slug: "relly-pickleball",
@@ -39,6 +42,10 @@ const config: ExpoConfig = {
     "expo-router",
     "expo-secure-store",
     "expo-apple-authentication",
+    // Lets Google return to the app on iOS. Left out until a client id is set.
+    ...(googleUrlScheme
+      ? [["@react-native-google-signin/google-signin", { iosUrlScheme: googleUrlScheme }] as [string, object]]
+      : []),
   ],
   experiments: {
     typedRoutes: true,
