@@ -23,6 +23,7 @@ const WEB_PREVIEW_MODULES = {
   "expo-notifications": path.join(projectRoot, "web-preview/notifications.js"),
   "expo-secure-store": path.join(projectRoot, "web-preview/secure-store.js"),
   "lottie-react-native": path.join(projectRoot, "web-preview/lottie.js"),
+  "react-native-view-shot": path.join(projectRoot, "web-preview/view-shot.js"),
 };
 config.resolver.resolveRequest = (context, moduleName, platform) =>
   platform === "web" && WEB_PREVIEW_MODULES[moduleName]
