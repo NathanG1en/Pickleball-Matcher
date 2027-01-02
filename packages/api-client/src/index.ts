@@ -1,8 +1,13 @@
 import type {
+  AttendanceRecord,
   ChallengeTemplateRecord,
   PlayerGender,
+  PlayerRecord,
   PlayerSkillLevel,
   RoundProposal,
+  SessionGame,
+  SessionRecord,
+  StartedRoundRecord,
   TournamentDivision,
   TournamentRecord,
   TournamentStatus,
@@ -440,6 +445,46 @@ export interface RellyApiClientOptions {
   readonly fetch?: typeof globalThis.fetch;
 }
 
+/** One session as the signed-in player may see it. Dates arrive as ISO strings. */
+export interface SessionSnapshotResponse {
+  readonly session: SessionRecord;
+  readonly groupName: string | null;
+  readonly viewer: {
+    readonly playerId: string | null;
+    readonly isHost: boolean;
+    readonly isOrganizer: boolean;
+    readonly isMember: boolean;
+    /** May log, edit or delete games once the session has ended. */
+    readonly canRevise: boolean;
+  };
+  /** A rating the player keeps private is null. */
+  readonly players: readonly (Omit<PlayerRecord, "rating" | "initialRating"> & {
+    readonly rating: number | null;
+    readonly initialRating: number | null;
+  })[];
+  readonly attendance: readonly AttendanceRecord[];
+  readonly startedRounds: readonly StartedRoundRecord[];
+  readonly games?: readonly SessionGame[];
+}
+
+/** Who an organizer could add to a group: matching accounts, and guests from their other groups. */
+export interface PlayerCandidatesResponse {
+  readonly accounts: readonly {
+    readonly accountId: string;
+    readonly username: string;
+    readonly name: string;
+    readonly rating: number | null;
+    readonly isRestricted: boolean;
+    readonly alreadyInGroup: boolean;
+  }[];
+  readonly guests: readonly {
+    readonly guestAccountId: string;
+    readonly name: string;
+    readonly rating: number;
+    readonly sourceGroupName: string;
+  }[];
+}
+
 export interface RequestOptions {
   readonly idempotencyKey?: string;
   readonly signal?: AbortSignal;
@@ -576,6 +621,15 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         request<{ player: RosterPlayerSummary }>("POST", `/api/v1/groups/${groupId}/players`, {
           accountId,
         }),
+      addGuestProfile: (groupId: string, guestAccountId: string) =>
+        request<{ player: RosterPlayerSummary }>("POST", `/api/v1/groups/${groupId}/players`, {
+          guestAccountId,
+        }),
+      listPlayerCandidates: (groupId: string, query = "") =>
+        request<PlayerCandidatesResponse>(
+          "GET",
+          `/api/v1/groups/${groupId}/players/candidates?q=${encodeURIComponent(query)}`,
+        ),
       updatePlayer: (
         groupId: string,
         playerId: string,
@@ -600,10 +654,14 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
           gender?: PlayerGender | null;
           rating?: number;
         }[],
+        /** Also checks everyone in to this session, skipping those already there. */
+        sessionId?: string,
       ) =>
-        request<{ addedCount: number }>("POST", `/api/v1/groups/${groupId}/players/import`, {
-          entries,
-        }),
+        request<{ addedCount: number; skippedCount?: number; errors?: readonly string[] }>(
+          "POST",
+          `/api/v1/groups/${groupId}/players/import`,
+          { entries, ...(sessionId ? { sessionId } : {}) },
+        ),
     },
 
     sessions: {
@@ -618,7 +676,32 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
         },
       ) => request<{ session: unknown }>("POST", `/api/v1/groups/${groupId}/sessions`, input),
       get: (groupId: string, sessionId: string) =>
-        request<unknown>("GET", `/api/v1/groups/${groupId}/sessions/${sessionId}`),
+        request<SessionSnapshotResponse>("GET", `/api/v1/groups/${groupId}/sessions/${sessionId}`),
+      rename: (groupId: string, sessionId: string, name: string) =>
+        request<{ renamed: boolean }>("PATCH", `/api/v1/groups/${groupId}/sessions/${sessionId}`, { name }),
+      delete: (groupId: string, sessionId: string) =>
+        request<{ deleted: true }>("DELETE", `/api/v1/groups/${groupId}/sessions/${sessionId}`),
+      duplicate: (groupId: string, sessionId: string) =>
+        request<{ session: SessionRecord }>(
+          "POST",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/duplicate`,
+        ),
+      updateMatch: (
+        groupId: string,
+        sessionId: string,
+        matchId: string,
+        input: { team1Score: number; team2Score: number; matchVersion?: number },
+      ) =>
+        request<{ match: unknown }>(
+          "PATCH",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/matches/${matchId}`,
+          input,
+        ),
+      cancelMatch: (groupId: string, sessionId: string, matchId: string) =>
+        request<{ match: unknown }>(
+          "DELETE",
+          `/api/v1/groups/${groupId}/sessions/${sessionId}/matches/${matchId}`,
+        ),
       proposeRound: (
         groupId: string,
         sessionId: string,
@@ -714,6 +797,27 @@ export function createRellyApiClient(options: RellyApiClientOptions) {
           "POST",
           `/api/v1/groups/${groupId}/open-play/${sessionId}/players`,
           input,
+        ),
+      removePlayer: (groupId: string, sessionId: string, playerId: string) =>
+        request<{ session: unknown }>(
+          "DELETE",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}/players/${playerId}`,
+        ),
+      addGuest: (
+        groupId: string,
+        sessionId: string,
+        input: { name: string; gender: PlayerGender; initialRating?: number },
+      ) =>
+        request<{ session: unknown; guest: PlayerRecord }>(
+          "POST",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}/guests`,
+          input,
+        ),
+      changeDate: (groupId: string, sessionId: string, startedAt: string) =>
+        request<{ session: SessionRecord }>(
+          "PATCH",
+          `/api/v1/groups/${groupId}/open-play/${sessionId}`,
+          { startedAt },
         ),
       submitGame: (
         groupId: string,

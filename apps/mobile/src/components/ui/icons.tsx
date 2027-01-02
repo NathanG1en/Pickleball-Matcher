@@ -191,9 +191,9 @@ export function PlayCircleIcon({ size = 22, color = colors.ink }: IconProps) {
 export function GroupPaddleBadgeIcon({ size = 34 }: { readonly size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 36 36" fill="none">
-      <Rect x={7} y={7} width={13} height={16} rx={5} fill="#7DD3FC" stroke="#000" strokeWidth={2} transform="rotate(-18 13 15)" />
-      <Rect x={14} y={22} width={4} height={8} rx={1.5} fill="#FDE047" stroke="#000" strokeWidth={1.8} transform="rotate(-18 16 26)" />
-      <Circle cx={26} cy={22} r={4.5} fill="#DDFD1E" stroke="#000" strokeWidth={2} />
+      <Rect x={7} y={7} width={13} height={16} rx={5} fill={colors.sky} stroke={colors.ink} strokeWidth={2} transform="rotate(-18 13 15)" />
+      <Rect x={14} y={22} width={4} height={8} rx={1.5} fill={colors.warning} stroke={colors.ink} strokeWidth={1.8} transform="rotate(-18 16 26)" />
+      <Circle cx={26} cy={22} r={4.5} fill={colors.accent} stroke={colors.ink} strokeWidth={2} />
     </Svg>
   );
 }
@@ -245,6 +245,7 @@ export function FlameIcon({
   size = 16,
   color = colors.ink,
   strokeWidth = 2,
+  // ui-audit-ignore-next-line: flame icon orange fill
   fill = "#FB923C",
 }: IconProps & { readonly fill?: string }) {
   return (
@@ -328,6 +329,14 @@ export function GoogleIcon({ size = 20 }: { readonly size?: number }) {
   );
 }
 
+export function CrownIcon({ size = 14, color = colors.ink, strokeWidth = 2, fill = "none" }: IconProps & { readonly fill?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />
+    </Svg>
+  );
+}
+
 export function CheckIcon({ size = 16, color = colors.ink, strokeWidth = 2.5 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
@@ -355,7 +364,7 @@ export function ShuffleIcon({ size = 14, color = colors.ink, strokeWidth = 2.5 }
   );
 }
 
-export function RotateIcon({ size = 18, color = colors.ink, strokeWidth = 2 }: IconProps) {
+export function RotateIcon({ size = 14, color = colors.ink, strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -366,10 +375,63 @@ export function RotateIcon({ size = 18, color = colors.ink, strokeWidth = 2 }: I
   );
 }
 
+export function UserPlusIcon({ size = 14, color = colors.ink, strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <Circle cx={9} cy={7} r={4} />
+      <Line x1={19} y1={8} x2={19} y2={14} />
+      <Line x1={22} y1={11} x2={16} y2={11} />
+    </Svg>
+  );
+}
+
+export function CopyIcon({ size = 16, color = colors.ink, strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Rect width={14} height={14} x={8} y={8} rx={2} ry={2} />
+      <Path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </Svg>
+  );
+}
+
 export function TrashIcon({ size = 18, color = colors.ink, strokeWidth = 2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
-      <Path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6" />
+      <Path d="M3 6h18" />
+      <Path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+      <Path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+      <Line x1={10} y1={11} x2={10} y2={17} />
+      <Line x1={14} y1={11} x2={14} y2={17} />
+    </Svg>
+  );
+}
+
+export function LogOutIcon({ size = 16, color = colors.ink, strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <Polyline points="16 17 21 12 16 7" />
+      <Line x1={21} y1={12} x2={9} y2={12} />
+    </Svg>
+  );
+}
+
+export function ImportIcon({ size = 16, color = colors.ink, strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+      <Polyline points="10 17 15 12 10 7" />
+      <Line x1={15} y1={12} x2={3} y2={12} />
+    </Svg>
+  );
+}
+
+export function SearchIcon({ size = 16, color = colors.ink, strokeWidth = 2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx={11} cy={11} r={8} />
+      <Path d="m21 21-4.3-4.3" />
     </Svg>
   );
 }

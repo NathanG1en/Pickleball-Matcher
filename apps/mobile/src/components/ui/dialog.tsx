@@ -1,52 +1,62 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { borders, colors, radii, touchTargets } from "@relly/design-tokens";
-import { hardShadow } from "@/lib/hard-shadow";
+import { borders, colors, radii, spacing, tints, touchTargets } from "@relly/design-tokens";
 import { AlertBanner } from "./alert-banner";
 import { Button } from "./button";
 import { CloseIcon } from "./icons";
 import { RellyText } from "./relly-text";
+import { ShadowPressable } from "./shadow-pressable";
 
 export interface DialogProps {
   readonly visible: boolean;
   readonly onClose: () => void;
   readonly title: string;
+  readonly description?: string;
   readonly showCloseButton?: boolean;
   readonly children: ReactNode;
 }
 
-/** Centered dialog matching `Modal` on web. Prefer `BottomSheet` where the PWA uses a sheet. */
-export function Dialog({ visible, onClose, title, showCloseButton = true, children }: DialogProps) {
+/** Centered dialog matching web's `Modal`: cream surface, heavy border and a display title. */
+export function Dialog({
+  visible,
+  onClose,
+  title,
+  description,
+  showCloseButton = true,
+  children,
+}: DialogProps) {
   return (
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.overlay}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close dialog backdrop" />
-        <View style={styles.panel} accessibilityViewIsModal>
+        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Dismiss dialog" />
+        <View style={styles.box} accessibilityViewIsModal>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <RellyText
-              variant="display"
-              accessibilityRole="header"
-              style={[styles.title, showCloseButton && styles.titleBesideClose]}
-            >
-              {title.toUpperCase()}
-            </RellyText>
+            <View style={styles.copy}>
+              <RellyText
+                variant="display"
+                accessibilityRole="header"
+                style={[styles.title, showCloseButton && styles.titleInset]}
+              >
+                {title}
+              </RellyText>
+              {description ? (
+                <RellyText variant="bold" style={[styles.description, showCloseButton && styles.titleInset]}>
+                  {description}
+                </RellyText>
+              ) : null}
+            </View>
             {children}
           </ScrollView>
           {showCloseButton ? (
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
+            <ShadowPressable
               accessibilityLabel="Close dialog"
-              hitSlop={6}
-              style={styles.closeSlot}
+              onPress={onClose}
+              containerStyle={styles.closeTarget}
+              style={styles.close}
             >
-              {({ pressed }) => (
-                <View style={[styles.close, { boxShadow: hardShadow(pressed ? 1 : 2) }]}>
-                  <CloseIcon size={16} />
-                </View>
-              )}
-            </Pressable>
+              <CloseIcon size={16} strokeWidth={2.5} />
+            </ShadowPressable>
           ) : null}
         </View>
       </KeyboardAvoidingView>
@@ -61,11 +71,15 @@ export interface ConfirmDialogProps {
   readonly title: string;
   readonly description: string;
   readonly confirmLabel: string;
+  readonly cancelLabel?: string;
+  readonly variant?: "danger" | "primary";
+  readonly stackedActions?: boolean;
+  readonly busy?: boolean;
   readonly pending?: boolean;
   readonly error?: string | null;
 }
 
-/** Destructive confirmation matching `ConfirmDialog` on web. */
+/** Asks before something that can't be undone, or that starts something new. */
 export function ConfirmDialog({
   visible,
   onClose,
@@ -73,37 +87,47 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Cancel",
+  variant = "danger",
+  stackedActions = false,
+  busy = false,
   pending = false,
   error,
 }: ConfirmDialogProps) {
+  const disabled = busy || pending;
   const close = () => {
-    if (!pending) onClose();
+    if (!disabled) onClose();
   };
   return (
     <Dialog visible={visible} onClose={close} title={title} showCloseButton={false}>
-      <RellyText variant="bold" style={styles.description}>
-        {description}
-      </RellyText>
+      <RellyText variant="bold" style={styles.body}>{description}</RellyText>
       {error ? <AlertBanner message={error} /> : null}
-      <View style={styles.actions}>
-        <Button label="Cancel" size="sm" variant="secondary" disabled={pending} onPress={close} style={styles.action} />
-        <Button label={confirmLabel} size="sm" variant="danger" disabled={pending} onPress={onConfirm} style={styles.action} />
+      <View style={[styles.actions, stackedActions && styles.actionsStacked]}>
+        <Button
+          label={cancelLabel}
+          variant="secondary"
+          size="md"
+          disabled={disabled}
+          onPress={close}
+          style={[styles.action, stackedActions && styles.actionFull]}
+        />
+        <Button
+          label={confirmLabel}
+          variant={variant}
+          size="md"
+          disabled={disabled}
+          onPress={onConfirm}
+          style={[styles.action, stackedActions && styles.actionFull]}
+        />
       </View>
     </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: "center", padding: 16 },
-  backdrop: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
-  },
-  panel: {
+  overlay: { flex: 1, justifyContent: "center", padding: spacing.lg },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: tints.scrim },
+  box: {
     width: "100%",
     maxWidth: 448,
     maxHeight: "90%",
@@ -114,21 +138,25 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     overflow: "hidden",
   },
-  content: { padding: 24, gap: 16 },
-  title: { fontSize: 24, lineHeight: 32, color: colors.ink },
-  titleBesideClose: { paddingRight: 48 },
-  closeSlot: { position: "absolute", top: 16, right: 16 },
+  content: { padding: spacing.xl, gap: spacing.lg },
+  copy: { gap: 4 },
+  title: { fontSize: 24, lineHeight: 28, color: colors.ink, textTransform: "uppercase" },
+  titleInset: { paddingRight: 44 },
+  description: { fontSize: 12, lineHeight: 17, color: colors.mutedStrong },
+  closeTarget: { position: "absolute", top: 14, right: 14 },
   close: {
     width: 36,
     height: 36,
-    alignItems: "center",
-    justifyContent: "center",
     borderRadius: radii.pill,
     borderWidth: borders.default,
     borderColor: colors.ink,
     backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  description: { fontSize: 14, lineHeight: 20, color: colors.mutedStrong },
-  actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 12, paddingTop: 8 },
+  body: { fontSize: 14, lineHeight: 20, color: colors.mutedStrong },
+  actions: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.md, paddingTop: 4 },
+  actionsStacked: { flexDirection: "column", flexWrap: "nowrap", justifyContent: "flex-start" },
   action: { minHeight: touchTargets.md, paddingHorizontal: 16 },
+  actionFull: { width: "100%" },
 });

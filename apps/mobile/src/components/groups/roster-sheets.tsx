@@ -5,7 +5,7 @@ import { Alert, Pressable, Share, StyleSheet, TextInput, View } from "react-nati
 
 import type { RosterPlayerSummary } from "@relly/api-client";
 import type { PlayerGender } from "@relly/core";
-import { borders, colors, typography } from "@relly/design-tokens";
+import { borders, colors, tints, typography } from "@relly/design-tokens";
 import {
   BottomSheet,
   Button,
@@ -284,10 +284,16 @@ export function ImportPlayersSheet({
   visible,
   onClose,
   groupId,
+  sessionId,
+  onImported,
 }: {
   readonly visible: boolean;
   readonly onClose: () => void;
   readonly groupId: string;
+  /** Also checks everyone in to this open play session. */
+  readonly sessionId?: string;
+  /** Gets the result message in place of the alert. */
+  readonly onImported?: (message: string) => void;
 }) {
   const { api } = useAuth();
   const queryClient = useQueryClient();
@@ -316,16 +322,16 @@ export function ImportPlayersSheet({
           gender: defaultGender,
           rating: defaultRating,
         })),
+        sessionId,
       ),
     onSuccess: (res) => {
       setError(null);
       setPasteText("");
       void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
       onClose();
-      Alert.alert(
-        "Players Imported",
-        `Added ${res.addedCount} ${res.addedCount === 1 ? "player" : "players"} to the roster.`,
-      );
+      const message = `Added ${res.addedCount} ${res.addedCount === 1 ? "player" : "players"} to the ${sessionId ? "session" : "roster"}.`;
+      if (onImported) onImported(message);
+      else Alert.alert("Players Imported", message);
     },
     onError: (err) => setError(err instanceof Error ? err.message : "Failed to import players."),
   });
@@ -757,10 +763,10 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: "#E11D48",
-    backgroundColor: "#FFE4E6",
+    borderColor: tints.errorBorder,
+    backgroundColor: tints.errorBg,
   },
-  errorText: { fontSize: 12, color: "#881337" },
+  errorText: { fontSize: 12, color: tints.errorText },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -817,9 +823,9 @@ const styles = StyleSheet.create({
   },
   addBtnText: { fontSize: 12, color: colors.ink },
   addedPill: {
-    backgroundColor: "#E5E5E5",
+    backgroundColor: colors.disabledBg,
     borderWidth: 1.5,
-    borderColor: "#A3A3A3",
+    borderColor: colors.disabledBorder,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -866,7 +872,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   roleChipHost: { backgroundColor: colors.warning },
-  roleChipOrg: { backgroundColor: "#E0E7FF" },
+  roleChipOrg: { backgroundColor: colors.organizerRow },
   roleChipText: { fontSize: 11, color: colors.ink },
   statsRow: { flexDirection: "row", gap: 10 },
   statBox: {
@@ -892,5 +898,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   menuItemText: { fontSize: 15, color: colors.ink },
-  menuItemDanger: { fontSize: 15, color: "#BE123C" },
+  menuItemDanger: { fontSize: 15, color: colors.dangerText },
 });

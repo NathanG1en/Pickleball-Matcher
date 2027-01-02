@@ -15,6 +15,9 @@ const addPlayerSchema = z.union([
     accountId: z.string().min(1),
   }),
   z.object({
+    guestAccountId: z.string().min(1),
+  }),
+  z.object({
     name: z.string().trim().min(1, "Player name is required.").max(48),
     gender: z.enum(["male", "female"]).optional().nullable(),
     initialRating: z.number().optional(),
@@ -54,20 +57,22 @@ export async function POST(
 ) {
   return withApiV1(async () => {
     const { groupId } = await context.params;
-    await requireApiGroupAction(request, groupId, "organize");
+    const { accountId } = await requireApiGroupAction(request, groupId, "organize");
     const body = addPlayerSchema.parse(await parseJsonBody(request));
 
     const player =
       "accountId" in body
         ? await getRosterService().addAccount(groupId, body.accountId)
-        : await getRosterService().createGuest(groupId, {
-            name: body.name,
-            gender: body.gender ?? null,
-            initialRating:
-              body.initialRating !== undefined
-                ? normalizeInitialRating(body.initialRating)
-                : 1000,
-          });
+        : "guestAccountId" in body
+          ? await getRosterService().addGuestProfile(groupId, body.guestAccountId, { accountId })
+          : await getRosterService().createGuest(groupId, {
+              name: body.name,
+              gender: body.gender ?? null,
+              initialRating:
+                body.initialRating !== undefined
+                  ? normalizeInitialRating(body.initialRating)
+                  : 1000,
+            });
 
     if (!player) throw new ApiHttpError(400, "invalid", "Unable to add player.");
 
