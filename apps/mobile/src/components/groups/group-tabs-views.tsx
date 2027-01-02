@@ -4,7 +4,15 @@ import { Pressable, StyleSheet, Switch, View } from "react-native";
 
 import type { PollSummaryItem, RosterPlayerSummary } from "@relly/api-client";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
-import { BottomSheet, Button, Card, RellyText } from "@/components/ui";
+import {
+  BellIcon,
+  BellOffIcon,
+  BottomSheet,
+  Button,
+  Card,
+  LockIcon,
+  RellyText,
+} from "@/components/ui";
 import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
 
 const INITIAL_VISIBLE_SESSIONS = 4;
@@ -79,9 +87,11 @@ export function GroupPollsView({
                       },
                     ]}
                   >
-                    <RellyText variant="extrabold" style={styles.bellGlyph}>
-                      {pushEnabled ? "🔔" : "🔕"}
-                    </RellyText>
+                    {pushEnabled ? (
+                      <BellIcon size={17} color={colors.ink} />
+                    ) : (
+                      <BellOffIcon size={17} color={colors.mutedStrong} />
+                    )}
                   </View>
                 )}
               </Pressable>
@@ -310,8 +320,9 @@ export function GroupPollsView({
         )}
 
         <View style={styles.lockFooter}>
+          <LockIcon size={13} color={colors.mutedStrong} />
           <RellyText variant="bold" style={styles.pollSubMeta}>
-            🔒 Final court confirmations are always sent.
+            Final court confirmations are always sent.
           </RellyText>
         </View>
       </BottomSheet>
@@ -717,6 +728,9 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   lockFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
     paddingTop: 10,

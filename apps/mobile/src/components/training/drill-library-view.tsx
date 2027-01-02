@@ -12,6 +12,7 @@ import {
   Card,
   ChevronDownIcon,
   FilterIcon,
+  PlayIcon,
   PlayersIcon,
   RellyText,
   TrophyIcon,
@@ -280,9 +281,12 @@ export function DrillLibraryView({
                             },
                           ]}
                         >
-                          <RellyText variant="extrabold" style={styles.watchText}>
-                            ▶ Watch
-                          </RellyText>
+                          <View style={styles.watchRow}>
+                            <PlayIcon size={10} color={colors.ink} />
+                            <RellyText variant="extrabold" style={styles.watchText}>
+                              Watch
+                            </RellyText>
+                          </View>
                         </View>
                       )}
                     </Pressable>
@@ -468,6 +472,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
+  watchRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   watchText: { fontSize: 12, color: colors.ink },
   expandedBox: {
     backgroundColor: colors.canvas,

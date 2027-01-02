@@ -85,9 +85,14 @@ export function ProfileIcon({ size = 18, color = colors.ink, strokeWidth = 2.2 }
   );
 }
 
-export function BoltIcon({ size = 18, color = colors.ink, strokeWidth = 2.2 }: IconProps) {
+export function BoltIcon({
+  size = 18,
+  color = colors.ink,
+  strokeWidth = 2.2,
+  fill = "none",
+}: IconProps & { readonly fill?: string }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
       <Path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
     </Svg>
   );
@@ -212,6 +217,75 @@ export function TrophyIcon({ size = 18, color = colors.ink, strokeWidth = 2.2 }:
       <Path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
       <Path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
       <Rect x={0} y={0} width={0} height={0} />
+    </Svg>
+  );
+}
+
+export function BellIcon({ size = 18, color = colors.ink, strokeWidth = 2.2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <Path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </Svg>
+  );
+}
+
+export function BellOffIcon({ size = 18, color = colors.ink, strokeWidth = 2.2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5" />
+      <Path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7" />
+      <Path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+      <Line x1={2} y1={2} x2={22} y2={22} />
+    </Svg>
+  );
+}
+
+export function FlameIcon({
+  size = 16,
+  color = colors.ink,
+  strokeWidth = 2,
+  fill = "#FB923C",
+}: IconProps & { readonly fill?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+    </Svg>
+  );
+}
+
+export function LockIcon({ size = 14, color = colors.ink, strokeWidth = 2.2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={3} y={11} width={18} height={11} rx={2} />
+      <Path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </Svg>
+  );
+}
+
+export function PlayIcon({ size = 12, color = colors.ink }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={color}>
+      <Path d="M6 4l14 8-14 8V4Z" />
+    </Svg>
+  );
+}
+
+export function InfoIcon({ size = 14, color = colors.mutedStrong, strokeWidth = 2.2 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx={12} cy={12} r={10} />
+      <Line x1={12} y1={16} x2={12} y2={12} />
+      <Line x1={12} y1={8} x2={12.01} y2={8} />
+    </Svg>
+  );
+}
+
+export function ArrowUpRightIcon({ size = 14, color = colors.ink, strokeWidth = 2.3 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Line x1={7} y1={17} x2={17} y2={7} />
+      <Polyline points="7 7 17 7 17 17" />
     </Svg>
   );
 }

@@ -13,9 +13,11 @@ import type { TrainingResultItem } from "@relly/api-client";
 import type { ChallengeTemplateRecord } from "@relly/core";
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
 import {
+  BoltIcon,
   BottomSheet,
   Button,
   CalendarIcon,
+  PlayIcon,
   RellyMascot,
   RellyText,
 } from "@/components/ui";
@@ -363,9 +365,12 @@ export function DrillLogSheet({
             <RellyText variant="display" style={styles.celebrateTitle}>
               {celebrating.isPersonalBest ? "NEW PERSONAL BEST!" : "ATTEMPT LOGGED!"}
             </RellyText>
-            <RellyText variant="display" style={styles.celebrateXp}>
-              ⚡ +{celebrating.pointsEarned} XP
-            </RellyText>
+            <View style={styles.celebrateXpRow}>
+              <BoltIcon size={18} fill={colors.accent} />
+              <RellyText variant="display" style={styles.celebrateXp}>
+                +{celebrating.pointsEarned} XP
+              </RellyText>
+            </View>
           </View>
           <Button
             label="Record Another Attempt"
@@ -388,8 +393,9 @@ export function DrillLogSheet({
                 {challenge.videoUrl ? (
                   <Pressable onPress={() => void Linking.openURL(challenge.videoUrl!)}>
                     <View style={styles.watchDemoPill}>
+                      <PlayIcon size={10} color={colors.ink} />
                       <RellyText variant="extrabold" style={styles.watchDemoText}>
-                        ▶ Watch Demo
+                        Watch Demo
                       </RellyText>
                     </View>
                   </Pressable>
@@ -900,6 +906,9 @@ const styles = StyleSheet.create({
   },
   instructionsTitle: { fontSize: 14, color: colors.ink },
   watchDemoPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     backgroundColor: colors.accent,
     borderWidth: borders.default,
     borderColor: colors.ink,
@@ -913,6 +922,7 @@ const styles = StyleSheet.create({
   celebrateWrap: { alignItems: "center", paddingVertical: 16, gap: 14 },
   celebrateTextWrap: { alignItems: "center", gap: 4 },
   celebrateTitle: { fontSize: 28, lineHeight: 30, color: colors.ink },
+  celebrateXpRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   celebrateXp: { fontSize: 20, color: colors.ink },
 
   logBody: { gap: 14 },
