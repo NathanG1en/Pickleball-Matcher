@@ -6,10 +6,12 @@ import type { ChallengeTemplateRecord } from "@relly/core";
 import { borders, colors, radii, spacing } from "@relly/design-tokens";
 import { DrillLogSheet } from "@/components/training/drill-log-sheet";
 import {
+  ArrowUpRightIcon,
   BottomSheet,
   Button,
   CalendarIcon,
   Card,
+  FlameIcon,
   RellyText,
 } from "@/components/ui";
 
@@ -133,9 +135,10 @@ export function ThisWeekCard({
           </View>
 
           <Button
-            label="Calendar ↗"
+            label="Calendar"
             variant="secondary"
             size="sm"
+            rightIcon={<ArrowUpRightIcon size={14} color={colors.ink} />}
             onPress={() => setCalendarModalOpen(true)}
           />
         </View>
@@ -173,11 +176,7 @@ export function ThisWeekCard({
                   </RellyText>
                 </View>
                 <View style={styles.flameSlot}>
-                  {day.hasActivity ? (
-                    <RellyText variant="body" style={styles.flameIcon}>
-                      🔥
-                    </RellyText>
-                  ) : null}
+                  {day.hasActivity ? <FlameIcon size={14} /> : null}
                 </View>
               </Pressable>
             );
@@ -257,7 +256,7 @@ export function ThisWeekCard({
         title={today
           .toLocaleDateString(undefined, { month: "long", year: "numeric" })
           .toUpperCase()}
-        subtitle={`🔥 ${streakWeeks} ${streakWeeks === 1 ? "week" : "weeks"} streak`}
+        subtitle={`${streakWeeks} ${streakWeeks === 1 ? "week" : "weeks"} streak`}
       >
         <View style={styles.calRow}>
           {WEEKDAY_LETTERS.map((w, i) => (

@@ -18,6 +18,7 @@ import {
   Card,
   ChevronRightIcon,
   GlobeIcon,
+  LockIcon,
   PlayerAvatar,
   RellyText,
   Screen,
@@ -86,17 +87,16 @@ export default function PublicPlayerProfileScreen() {
             @{data.player.username}
           </RellyText>
           <View style={styles.privatePill}>
+            <LockIcon size={12} color={colors.ink} />
             <RellyText variant="bold" style={styles.privatePillText}>
-              🔒 {data.isRestrictedByGroup ? "Restricted" : "Private"}
+              {data.isRestrictedByGroup ? "Restricted" : "Private"}
             </RellyText>
           </View>
         </Card>
 
         <Card style={styles.lockedCard}>
           <View style={styles.lockBox}>
-            <RellyText variant="display" style={styles.lockIcon}>
-              🔒
-            </RellyText>
+            <LockIcon size={22} color={colors.ink} />
           </View>
           <RellyText variant="display" style={styles.lockedTitle}>
             {data.isRestrictedByGroup ? "GROUP MEMBERS ONLY" : "PRIVATE PROFILE"}
@@ -252,9 +252,12 @@ export default function PublicPlayerProfileScreen() {
             </Card>
           ) : (
             <Card style={styles.sectionCard}>
-              <RellyText variant="bold" style={styles.lockedDesc}>
-                🔒 Rating and match stats are hidden by this player.
-              </RellyText>
+              <View style={styles.lockedInline}>
+                <LockIcon size={14} color={colors.mutedStrong} />
+                <RellyText variant="bold" style={styles.lockedDesc}>
+                  Rating and match stats are hidden by this player.
+                </RellyText>
+              </View>
             </Card>
           )}
 
@@ -312,9 +315,12 @@ export default function PublicPlayerProfileScreen() {
           />
         ) : (
           <Card style={styles.sectionCard}>
-            <RellyText variant="bold" style={styles.lockedDesc}>
-              🔒 Activity history is private.
-            </RellyText>
+            <View style={styles.lockedInline}>
+              <LockIcon size={14} color={colors.mutedStrong} />
+              <RellyText variant="bold" style={styles.lockedDesc}>
+                Activity history is private.
+              </RellyText>
+            </View>
           </Card>
         )
       ) : null}
@@ -330,9 +336,12 @@ export default function PublicPlayerProfileScreen() {
           />
         ) : (
           <Card style={styles.sectionCard}>
-            <RellyText variant="bold" style={styles.lockedDesc}>
-              🔒 Rating insights are private.
-            </RellyText>
+            <View style={styles.lockedInline}>
+              <LockIcon size={14} color={colors.mutedStrong} />
+              <RellyText variant="bold" style={styles.lockedDesc}>
+                Rating insights are private.
+              </RellyText>
+            </View>
           </Card>
         )
       ) : null}
@@ -341,9 +350,12 @@ export default function PublicPlayerProfileScreen() {
       {activeTab === "Matchups" ? (
         !perms.canViewChemistry ? (
           <Card style={styles.sectionCard}>
-            <RellyText variant="bold" style={styles.lockedDesc}>
-              🔒 Partner chemistry and matchups are private.
-            </RellyText>
+            <View style={styles.lockedInline}>
+              <LockIcon size={14} color={colors.mutedStrong} />
+              <RellyText variant="bold" style={styles.lockedDesc}>
+                Partner chemistry and matchups are private.
+              </RellyText>
+            </View>
           </Card>
         ) : (
           <ProfileMatchupsTab
@@ -365,12 +377,21 @@ const styles = StyleSheet.create({
   username: { fontSize: 13, color: colors.mutedStrong },
   privatePill: {
     alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     backgroundColor: "#E5E5E5",
     borderWidth: borders.default,
     borderColor: colors.ink,
     borderRadius: radii.pill,
     paddingHorizontal: 12,
     paddingVertical: 4,
+  },
+  lockedInline: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
   },
   privatePillText: { fontSize: 12, color: colors.ink },
   lockedCard: { alignItems: "center", gap: 10, paddingVertical: spacing.xl, borderRadius: 20 },

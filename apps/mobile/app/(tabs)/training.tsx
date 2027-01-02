@@ -9,8 +9,10 @@ import { DrillLibraryView } from "@/components/training/drill-library-view";
 import { ThisWeekCard } from "@/components/training/this-week-card";
 import { TrainingPlanCard } from "@/components/training/training-plan-card";
 import {
+  BoltIcon,
   Button,
   Card,
+  FlameIcon,
   RellyMascot,
   RellyText,
   Screen,
@@ -113,12 +115,18 @@ export default function TrainingTabScreen() {
                 </RellyText>
               </View>
               <View style={styles.xpRow}>
-                <RellyText variant="display" style={styles.xpText}>
-                  🔥 0 WKS
-                </RellyText>
-                <RellyText variant="display" style={styles.xpText}>
-                  ⚡ 0 XP
-                </RellyText>
+                <View style={styles.statBadgeRow}>
+                  <FlameIcon size={15} />
+                  <RellyText variant="display" style={styles.xpText}>
+                    {streakWeeks} WKS
+                  </RellyText>
+                </View>
+                <View style={styles.statBadgeRow}>
+                  <BoltIcon size={15} fill={colors.warning} />
+                  <RellyText variant="display" style={styles.xpText}>
+                    {recentResults.length * 10} XP
+                  </RellyText>
+                </View>
               </View>
             </View>
 
@@ -297,6 +305,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontSize: 22, lineHeight: 24, color: colors.ink },
   xpRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  statBadgeRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   xpText: { fontSize: 16, color: colors.ink },
   meta: { fontSize: 13, color: colors.mutedStrong },
   radarWrap: { alignItems: "center", gap: 4, paddingVertical: 4 },

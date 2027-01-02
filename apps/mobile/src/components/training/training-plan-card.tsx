@@ -7,9 +7,11 @@ import type { ChallengeTemplateRecord } from "@relly/core";
 import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
 import { DrillLogSheet } from "@/components/training/drill-log-sheet";
 import {
+  BoltIcon,
   BottomSheet,
   Button,
   Card,
+  InfoIcon,
   PlayersIcon,
   RellyMascot,
   RellyText,
@@ -270,9 +272,11 @@ export function TrainingPlanCard({
                 accessibilityRole="button"
               >
                 <View style={[styles.xpPill, showXpBreakdown && styles.xpPillActive]}>
+                  <BoltIcon size={13} fill={colors.warning} />
                   <RellyText variant="extrabold" style={styles.xpPillText}>
-                    ⚡ {totalWeekXp > 0 ? `+${totalWeekXp} XP` : "0 XP"} ⓘ
+                    {totalWeekXp > 0 ? `+${totalWeekXp} XP` : "0 XP"}
                   </RellyText>
+                  <InfoIcon size={13} color={colors.mutedStrong} />
                 </View>
               </Pressable>
             </View>
@@ -382,9 +386,15 @@ export function TrainingPlanCard({
                     </View>
 
                     <View style={styles.xpRight}>
-                      <RellyText variant="display" style={styles.drillXp}>
-                        ⚡ +10 XP
-                      </RellyText>
+                      <View style={styles.drillXpRow}>
+                        <BoltIcon
+                          size={14}
+                          fill={isCompleted ? colors.accent : colors.warning}
+                        />
+                        <RellyText variant="display" style={styles.drillXp}>
+                          +10 XP
+                        </RellyText>
+                      </View>
                       {!isCompleted ? (
                         <RellyText variant="bold" style={styles.bonusText}>
                           +bonus
@@ -590,6 +600,9 @@ const styles = StyleSheet.create({
   progressFill: { height: "100%", backgroundColor: colors.accent },
   progressCount: { fontSize: 13, color: colors.ink },
   xpPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     borderRadius: radii.pill,
     borderWidth: borders.default,
     borderColor: colors.ink,
@@ -653,6 +666,7 @@ const styles = StyleSheet.create({
   drillRowTitle: { fontSize: 14, color: colors.ink },
   drillRowMeta: { fontSize: 12, color: colors.mutedStrong, marginTop: 2 },
   xpRight: { alignItems: "flex-end" },
+  drillXpRow: { flexDirection: "row", alignItems: "center", gap: 3 },
   drillXp: { fontSize: 17, lineHeight: 19, color: colors.ink },
   bonusText: { fontSize: 11, color: colors.mutedStrong },
 
