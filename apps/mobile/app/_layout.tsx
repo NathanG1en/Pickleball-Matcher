@@ -18,29 +18,51 @@ import {
 } from "@expo-google-fonts/plus-jakarta-sans";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useGlobalSearchParams, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { colors } from "@relly/design-tokens";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 
+function isSafeRedirectPath(next: unknown): next is string {
+  return (
+    typeof next === "string" &&
+    next.startsWith("/") &&
+    !next.startsWith("//") &&
+    !next.includes("\\")
+  );
+}
+
 function RootNavigator() {
   const { account, isLoading } = useAuth();
   const segments = useSegments();
+  const params = useGlobalSearchParams<{ next?: string }>();
   const router = useRouter();
+  const pendingNextRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (isSafeRedirectPath(params.next)) {
+      pendingNextRef.current = params.next;
+    }
+  }, [params.next]);
 
   useEffect(() => {
     if (isLoading) return;
-    const inAuthGroup = segments[0] === "(auth)";
-    if (!account && !inAuthGroup) {
+    const first = segments[0] as string | undefined;
+    const third = segments[2] as string | undefined;
+    const inAuthGroup = first === "(auth)";
+    const isPublicDeepLink = first === "guests" || (first === "g" && third === "join");
+    if (!account && !inAuthGroup && !isPublicDeepLink) {
       router.replace("/(auth)/welcome");
     } else if (account && inAuthGroup) {
-      router.replace("/(tabs)");
+      const target = isSafeRedirectPath(params.next) ? params.next : pendingNextRef.current;
+      pendingNextRef.current = null;
+      router.replace((target ?? "/(tabs)") as never);
     }
-  }, [account, isLoading, segments, router]);
+  }, [account, isLoading, segments, params.next, router]);
 
   if (isLoading) {
     return (
@@ -60,6 +82,9 @@ function RootNavigator() {
       <Stack.Screen name="g/[groupId]/sessions/[sessionId]" />
       <Stack.Screen name="g/[groupId]/polls/new" />
       <Stack.Screen name="g/[groupId]/polls/[pollId]" />
+      <Stack.Screen name="g/[groupId]/training/plan/new" />
+      <Stack.Screen name="guests/[shareToken]/index" />
+      <Stack.Screen name="guests/[shareToken]/claim" />
       <Stack.Screen name="players/discover" />
       <Stack.Screen name="players/[username]" />
     </Stack>

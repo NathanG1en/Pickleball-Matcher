@@ -1,27 +1,51 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Pressable, StyleSheet, Switch, TextInput, View } from "react-native";
 
-import type { PollSummaryItem, RosterPlayerSummary } from "@relly/api-client";
-import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import {
+  ApiClientError,
+  type GroupWeeklyPlan,
+  type PastSessionSummary,
+  type PollSummaryItem,
+  type RosterPlayerSummary,
+} from "@relly/api-client";
+import { formatRelativePollDate } from "@relly/core/polls/format";
+import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
 import {
   BellIcon,
   BellOffIcon,
   BottomSheet,
   Button,
   Card,
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   LockIcon,
   RellyText,
+  TrainingIcon,
 } from "@/components/ui";
+import { useAuth } from "@/lib/auth-context";
 import { registerForPushNotificationsAsync } from "@/lib/push-notifications";
 import { hardShadow } from "@/lib/hard-shadow";
 
 const INITIAL_VISIBLE_SESSIONS = 4;
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"] as const;
 
-function formatDateCommaTime(iso: string): string {
+function formatWeekOf(year: number, weekNumber: number): string {
+  const jan1 = new Date(year, 0, 1);
+  const sunday = new Date(year, 0, 1 - jan1.getDay() + (weekNumber - 1) * 7);
+  return sunday.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatPollCommaTime(iso: string): string {
   const d = new Date(iso);
-  const datePart = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (Number.isNaN(d.getTime())) return "";
+  const datePart = formatRelativePollDate(d);
   const timePart = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   return `${datePart}, ${timePart}`;
 }
@@ -29,6 +53,7 @@ function formatDateCommaTime(iso: string): string {
 /**
  * 1:1 match of `GroupPollsCard` + `GroupNotificationsTrigger` +
  * `PollNotificationPreferencesCard` in `apps/web/src/components/polls/`.
+ * Push notification switch logic is left untouched (owned by PR 360).
  */
 export function GroupPollsView({
   groupId,
@@ -117,14 +142,14 @@ export function GroupPollsView({
 
               const badge =
                 poll.status === "draft"
-                  ? { label: "DRAFT", bg: "#FEF08A" }
+                  ? { label: "DRAFT", style: styles.badgeDraft }
                   : poll.status === "confirmed"
-                    ? { label: "CONFIRMED", bg: "#BBF7D0" }
+                    ? { label: "CONFIRMED", style: styles.badgeConfirmed }
                     : isOpen
                       ? isOpenSignup
-                        ? { label: "OPEN SIGNUP", bg: "#BAE6FD" }
-                        : { label: "LIVE POLL", bg: colors.accent }
-                      : { label: "CLOSED", bg: "#E5E5E5" };
+                        ? { label: "OPEN SIGNUP", style: styles.badgeSignup }
+                        : { label: "LIVE POLL", style: styles.badgeLive }
+                      : { label: "CLOSED", style: styles.badgeClosed };
 
               const totalResponded = poll.totalResponded ?? 0;
               const audienceCount = poll.audienceCount ?? 0;
@@ -154,29 +179,27 @@ export function GroupPollsView({
                         },
                       ]}
                     >
-                      {/* Row 1: Status pill + deadline/confirmed summary */}
                       <View style={styles.pollTopRow}>
-                        <View style={[styles.statusPill, { backgroundColor: badge.bg }]}>
+                        <View style={[styles.statusPill, badge.style]}>
                           <RellyText variant="extrabold" style={styles.statusText}>
                             {badge.label}
                           </RellyText>
                         </View>
                         <RellyText variant="bold" style={styles.pollRightMeta} numberOfLines={1}>
                           {poll.status === "confirmed"
-                            ? confirmedOpt?.courtName ?? "Venue set"
+                            ? (confirmedOpt?.courtName ?? "Venue set")
                             : isOpenSignup
                               ? `${options.length} ${options.length === 1 ? "slot" : "slots"}`
                               : isOpen || poll.status === "draft"
-                                ? `Ends ${formatDateCommaTime(poll.votingDeadline)}`
+                                ? `Ends ${formatPollCommaTime(poll.votingDeadline)}`
                                 : "Voting closed"}
                         </RellyText>
                       </View>
 
-                      {/* Row 2: Title + play time + response count */}
                       <View style={styles.pollTitleBlock}>
                         <RellyText variant="extrabold" style={styles.pollTitle}>
                           {poll.title ? `${poll.title} · ` : ""}
-                          {formatDateCommaTime(poll.playAt)}
+                          {formatPollCommaTime(poll.playAt)}
                         </RellyText>
                         <RellyText variant="body" style={styles.pollSubMeta}>
                           {totalResponded} of {audienceCount} invited players have{" "}
@@ -184,7 +207,6 @@ export function GroupPollsView({
                         </RellyText>
                       </View>
 
-                      {/* Row 3: Per-court vote/signup progress bars */}
                       {options.length > 0 ? (
                         <View style={styles.barsWrap}>
                           {options.map((opt) => {
@@ -245,12 +267,14 @@ export function GroupPollsView({
         )}
       </Card>
 
-      {/* Group Notification Preferences Sheet (`poll-notification-preferences-card.tsx`) */}
+      {/* Group Notification Preferences Sheet (push switch logic preserved for PR 360) */}
       <BottomSheet
         visible={notifOpen}
         onClose={() => setNotifOpen(false)}
         title={`${groupName.toUpperCase()} ALERTS`}
-        subtitle={pushEnabled ? "On for this device · Group settings" : "Notifications are off on this device"}
+        subtitle={
+          pushEnabled ? "On for this device · Group settings" : "Notifications are off on this device"
+        }
       >
         {!pushEnabled ? (
           <View style={styles.notifOffCard}>
@@ -332,11 +356,7 @@ export function GroupPollsView({
 }
 
 /**
- * 1:1 match of `GroupLeaderboard` (`apps/web/src/components/groups/group-leaderboard.tsx`):
- * - Square `#1` lime badge + soft lime row for rank 1, white `#N` square badges for #2+
- * - Name + `N games · @username`
- * - Right monospace DUPR rating + `Rating` subtitle
- * - Footer minimum games requirement note
+ * 1:1 match of `GroupLeaderboard` (`apps/web/src/components/groups/group-leaderboard.tsx`).
  */
 export function GroupLeaderboardView({
   roster,
@@ -346,8 +366,8 @@ export function GroupLeaderboardView({
   readonly onSelectPlayer: (player: RosterPlayerSummary) => void;
 }) {
   const qualified = [...roster]
-    .filter((p) => p.ratedGamesPlayed >= 5)
-    .sort((a, b) => b.rating - a.rating);
+    .filter((p) => p.rating !== null && p.ratedGamesPlayed >= 5)
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
 
   if (roster.length === 0) {
     return (
@@ -411,7 +431,7 @@ export function GroupLeaderboardView({
 
               <View style={styles.lbRight}>
                 <RellyText variant="mono" style={styles.lbRating}>
-                  {player.dupr}
+                  {player.dupr ?? "—"}
                 </RellyText>
                 <RellyText variant="bold" style={styles.lbRatingLabel}>
                   Rating
@@ -433,53 +453,325 @@ export function GroupLeaderboardView({
   );
 }
 
-export interface GroupSessionRowItem {
-  readonly id: string;
-  readonly name: string | null;
-  readonly type: "structured" | "open_play";
-  readonly status: string;
-  readonly courtCount: number;
-  readonly currentRoundNumber: number;
-  readonly startedAt: string;
-  readonly endedAt: string | null;
+/**
+ * 1:1 match of `WeeklyTrainingCard` (`apps/web/src/components/training/weekly-training-card.tsx`).
+ */
+export function GroupWeeklyTrainingCard({
+  groupId,
+  isOrganizer,
+  plan,
+}: {
+  readonly groupId: string;
+  readonly isOrganizer: boolean;
+  readonly plan: GroupWeeklyPlan | null;
+}) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { api } = useAuth();
+  const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
+  const [scoreInput, setScoreInput] = useState("");
+  const [logError, setLogError] = useState<string | null>(null);
+
+  const recordMutation = useMutation({
+    mutationFn: (input: { challengeId: string; planItemId: string; scorePrimary: number }) =>
+      api.training.recordResult({
+        challengeId: input.challengeId,
+        groupId,
+        planItemId: input.planItemId,
+        scorePrimary: input.scorePrimary,
+      }),
+    onSuccess: () => {
+      setScoreInput("");
+      setLogError(null);
+      setExpandedItemId(null);
+      void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
+      void queryClient.invalidateQueries({ queryKey: ["training"] });
+    },
+    onError: (err) => {
+      setLogError(err instanceof ApiClientError ? err.message : "Could not log attempt.");
+    },
+  });
+
+  if (!plan) {
+    return (
+      <Card style={styles.sectionCard}>
+        <View style={styles.iconTitleRow}>
+          <View style={styles.limeIconBox}>
+            <TrainingIcon size={18} color={colors.ink} />
+          </View>
+          <RellyText variant="display" style={styles.sectionTitle}>
+            WEEKLY TRAINING
+          </RellyText>
+        </View>
+        <RellyText variant="body" style={styles.mutedCopy}>
+          {isOrganizer
+            ? "Publish a plan for your group to work towards."
+            : "No weekly training plan is currently active."}
+        </RellyText>
+        <Button
+          label={isOrganizer ? "Create Weekly Plan →" : "Browse Training Hub →"}
+          variant="secondary"
+          onPress={() => {
+            if (isOrganizer) {
+              router.push(`/g/${encodeURIComponent(groupId)}/training/plan/new` as never);
+            } else {
+              router.push("/(tabs)/training");
+            }
+          }}
+        />
+      </Card>
+    );
+  }
+
+  const completedSet = new Set(plan.completedChallengeIds);
+  const completedCount = plan.items.filter((i) => completedSet.has(i.challengeId)).length;
+  const pct = plan.items.length > 0 ? Math.round((completedCount / plan.items.length) * 100) : 0;
+
+  return (
+    <Card style={styles.sectionCard}>
+      <View style={styles.headerRow}>
+        <View style={[styles.iconTitleRow, styles.flex]}>
+          <View style={styles.limeIconBox}>
+            <TrainingIcon size={18} color={colors.ink} />
+          </View>
+          <View style={styles.flex}>
+            <RellyText variant="bold" style={styles.pollSubMeta}>
+              Week of {formatWeekOf(plan.plan.year, plan.plan.weekNumber)} · Training
+            </RellyText>
+            <RellyText variant="display" style={styles.sectionTitle} numberOfLines={1}>
+              {plan.plan.title.toUpperCase()}
+            </RellyText>
+          </View>
+        </View>
+        <View style={styles.donePill}>
+          <RellyText variant="bold" style={styles.donePillText}>
+            {completedCount} / {plan.items.length} Done
+          </RellyText>
+        </View>
+      </View>
+
+      {plan.plan.focusNotes ? (
+        <View style={styles.focusBox}>
+          <RellyText variant="body" style={styles.mutedCopy}>
+            {plan.plan.focusNotes}
+          </RellyText>
+        </View>
+      ) : null}
+
+      <View style={styles.barTrack}>
+        {pct > 0 ? (
+          <View style={[styles.barFill, { width: `${pct}%`, backgroundColor: colors.accent }]} />
+        ) : null}
+      </View>
+
+      <View style={styles.drillList}>
+        {plan.items.map((item) => {
+          const isDone = completedSet.has(item.challengeId);
+          const isExpanded = expandedItemId === item.id;
+          const last = plan.lastResults[item.challengeId];
+          return (
+            <View key={item.id} style={[styles.drillCard, isDone && styles.drillCardDone]}>
+              <View style={styles.drillTopRow}>
+                <View style={[styles.drillCheck, isDone && styles.drillCheckDone]}>
+                  {isDone ? <CheckIcon size={12} color={colors.ink} strokeWidth={3} /> : null}
+                </View>
+                <View style={styles.flex}>
+                  <RellyText variant="bold" style={styles.lbName}>
+                    {item.challenge?.title ?? "Drill"}
+                  </RellyText>
+                  {item.customGoalDescription ? (
+                    <RellyText variant="body" style={styles.pollSubMeta}>
+                      {item.customGoalDescription}
+                    </RellyText>
+                  ) : last ? (
+                    <RellyText variant="body" style={styles.pollSubMeta}>
+                      Last time: {last.metricValue} ({last.dateLabel})
+                    </RellyText>
+                  ) : null}
+                </View>
+                {item.challenge ? (
+                  <Button
+                    label={isExpanded ? "Close" : "+ Log Attempt"}
+                    variant={isExpanded ? "dark" : "secondary"}
+                    size="sm"
+                    onPress={() => {
+                      setExpandedItemId(isExpanded ? null : item.id);
+                      setScoreInput("");
+                      setLogError(null);
+                    }}
+                  />
+                ) : null}
+              </View>
+
+              {isExpanded && item.challenge ? (
+                <View style={styles.inlineLog}>
+                  <View style={styles.inlineLogRow}>
+                    <TextInput
+                      value={scoreInput}
+                      onChangeText={setScoreInput}
+                      keyboardType="numeric"
+                      placeholder={`Score (${item.challenge.scoreUnit || "reps"})`}
+                      placeholderTextColor={colors.muted}
+                      style={styles.scoreInput}
+                    />
+                    <Button
+                      label={recordMutation.isPending ? "Saving…" : "Save"}
+                      size="sm"
+                      loading={recordMutation.isPending}
+                      onPress={() => {
+                        const parsed = Number(scoreInput);
+                        if (!Number.isFinite(parsed) || parsed < 0) {
+                          setLogError("Enter a valid score.");
+                          return;
+                        }
+                        recordMutation.mutate({
+                          challengeId: item.challengeId,
+                          planItemId: item.id,
+                          scorePrimary: parsed,
+                        });
+                      }}
+                    />
+                  </View>
+                  {logError ? (
+                    <RellyText variant="bold" style={styles.errorText}>
+                      {logError}
+                    </RellyText>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+
+      <View style={styles.planFooterBtns}>
+        <View style={styles.flex}>
+          <Button
+            label="Practice Weekly Drills →"
+            onPress={() => router.push("/(tabs)/training")}
+          />
+        </View>
+        {isOrganizer ? (
+          <Button
+            label="Edit"
+            variant="secondary"
+            onPress={() =>
+              router.push(`/g/${encodeURIComponent(groupId)}/training/plan/new` as never)
+            }
+          />
+        ) : null}
+      </View>
+    </Card>
+  );
 }
 
 /**
  * 1:1 match of `PastSessionsList` (`apps/web/src/components/groups/past-sessions-list.tsx`):
- * - Header: `PAST SESSIONS` + `[ List | Calendar ]` segmented tabs
- * - Hairline-divided rows with session name/date, `shortDate · rounds/Open Play`,
- *   right-aligned `Summary →` link + `···` menu button
- * - `View all N sessions` / `Show fewer` toggle
+ * - List view with player count, games, `Summary →` opening `SessionSummarySheet`, and organizer `···` menu
+ * - Interactive Calendar view with month navigation and selectable days showing that day's sessions
  */
 export function GroupPastSessionsView({
-  groupId,
   sessions,
   canOrganize,
+  onSelectSummary,
   onOpenMenu,
 }: {
-  readonly groupId: string;
-  readonly sessions: readonly GroupSessionRowItem[];
+  readonly sessions: readonly PastSessionSummary[];
   readonly canOrganize: boolean;
-  readonly onOpenMenu: (sessionId: string) => void;
+  readonly onSelectSummary: (session: PastSessionSummary) => void;
+  readonly onOpenMenu: (session: PastSessionSummary) => void;
 }) {
-  const router = useRouter();
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
   const [expanded, setExpanded] = useState(false);
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
 
   const canCollapse = sessions.length > INITIAL_VISIBLE_SESSIONS;
   const visible = canCollapse && !expanded ? sessions.slice(0, INITIAL_VISIBLE_SESSIONS) : sessions;
 
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
+  const calendarBase = useMemo(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth() + monthOffset, 1);
+  }, [monthOffset]);
+
+  const year = calendarBase.getFullYear();
+  const month = calendarBase.getMonth();
   const firstDow = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const activeDaySet = new Set(
-    sessions
-      .map((s) => new Date(s.startedAt))
-      .filter((d) => d.getFullYear() === year && d.getMonth() === month)
-      .map((d) => d.getDate()),
-  );
+
+  const sessionsByDay = useMemo(() => {
+    const map = new Map<string, PastSessionSummary[]>();
+    for (const s of sessions) {
+      const d = new Date(s.startedAt);
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      const list = map.get(key) ?? [];
+      list.push(s);
+      map.set(key, list);
+    }
+    return map;
+  }, [sessions]);
+
+  const selectedDaySessions = selectedDayKey ? (sessionsByDay.get(selectedDayKey) ?? []) : [];
+
+  function renderSessionRow(session: PastSessionSummary, idx: number, calendarVariant = false) {
+    const d = new Date(session.startedAt);
+    const fullDate = d.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    const shortDate = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const title = session.name || fullDate;
+    const sub = [
+      session.name ? shortDate : null,
+      `${session.playerCount} ${session.playerCount === 1 ? "player" : "players"}`,
+      `${session.totalGames} ${session.totalGames === 1 ? "game" : "games"}`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    return (
+      <View
+        key={session.id}
+        style={[
+          calendarVariant ? styles.calSessionRow : styles.sessionRow,
+          !calendarVariant && idx > 0 && styles.rowBorder,
+        ]}
+      >
+        <Pressable style={styles.flex} onPress={() => onSelectSummary(session)}>
+          <RellyText variant="extrabold" style={styles.lbName} numberOfLines={1}>
+            {title}
+          </RellyText>
+          <RellyText variant="bold" style={styles.pollSubMeta} numberOfLines={1}>
+            {sub}
+          </RellyText>
+        </Pressable>
+
+        <View style={styles.sessionActions}>
+          <Pressable onPress={() => onSelectSummary(session)}>
+            <RellyText variant="extrabold" style={styles.summaryLink}>
+              Summary →
+            </RellyText>
+          </Pressable>
+
+          {canOrganize ? (
+            <Pressable
+              onPress={() => onOpenMenu(session)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Session options"
+            >
+              <View style={styles.rowMoreBtn}>
+                <RellyText variant="extrabold" style={styles.moreDots}>
+                  ···
+                </RellyText>
+              </View>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <Card style={styles.sectionCard}>
@@ -509,9 +801,38 @@ export function GroupPastSessionsView({
 
       {viewMode === "calendar" ? (
         <View style={styles.calBox}>
-          <RellyText variant="extrabold" style={styles.calMonth}>
-            {now.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
-          </RellyText>
+          <View style={styles.calHeaderRow}>
+            <Pressable
+              onPress={() => {
+                setMonthOffset((m) => m - 1);
+                setSelectedDayKey(null);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Previous month"
+            >
+              <View style={styles.calNavBtn}>
+                <ChevronLeftIcon size={16} color={colors.ink} />
+              </View>
+            </Pressable>
+            <RellyText variant="extrabold" style={styles.calMonth}>
+              {calendarBase.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+            </RellyText>
+            <Pressable
+              onPress={() => {
+                setMonthOffset((m) => m + 1);
+                setSelectedDayKey(null);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Next month"
+            >
+              <View style={styles.calNavBtn}>
+                <ChevronRightIcon size={16} color={colors.ink} />
+              </View>
+            </Pressable>
+          </View>
+
           <View style={styles.calRow}>
             {WEEKDAYS.map((w, i) => (
               <RellyText key={i} variant="bold" style={styles.calHead}>
@@ -519,24 +840,45 @@ export function GroupPastSessionsView({
               </RellyText>
             ))}
           </View>
+
           <View style={styles.calGrid}>
-            {Array.from({ length: firstDow }).map((_, i) => (
-              <View key={`pad-${i}`} style={styles.calCell} />
-            ))}
-            {Array.from({ length: daysInMonth }).map((_, idx) => {
-              const day = idx + 1;
-              const hasSession = activeDaySet.has(day);
+            {Array.from({ length: firstDow + daysInMonth }, (_, slot) => {
+              const day = slot - firstDow + 1;
+              if (day < 1) return <View key={`pad-${slot}`} style={styles.calCell} />;
+              const key = `${year}-${month}-${day}`;
+              const hasSession = (sessionsByDay.get(key)?.length ?? 0) > 0;
+              const isSelected = selectedDayKey === key;
               return (
-                <View key={day} style={styles.calCell}>
-                  <View style={[styles.calDayCircle, hasSession && styles.calDayActive]}>
-                    <RellyText variant="bold" style={styles.calDayNum}>
-                      {day}
-                    </RellyText>
-                  </View>
+                <View key={key} style={styles.calCell}>
+                  <Pressable
+                    disabled={!hasSession}
+                    onPress={() => setSelectedDayKey(isSelected ? null : key)}
+                  >
+                    <View
+                      style={[
+                        styles.calDayCircle,
+                        hasSession && styles.calDayActive,
+                        isSelected && styles.calDaySelected,
+                      ]}
+                    >
+                      <RellyText
+                        variant="bold"
+                        style={[styles.calDayNum, isSelected && styles.calDayNumSelected]}
+                      >
+                        {day}
+                      </RellyText>
+                    </View>
+                  </Pressable>
                 </View>
               );
             })}
           </View>
+
+          {selectedDaySessions.length > 0 ? (
+            <View style={styles.calSelectedList}>
+              {selectedDaySessions.map((s, i) => renderSessionRow(s, i, true))}
+            </View>
+          ) : null}
         </View>
       ) : sessions.length === 0 ? (
         <RellyText variant="bold" style={styles.mutedCopy}>
@@ -545,82 +887,7 @@ export function GroupPastSessionsView({
       ) : (
         <>
           <View style={styles.dividedList}>
-            {visible.map((session, idx) => {
-              const d = new Date(session.startedAt);
-              const fullDate = d.toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              });
-              const shortDate = d.toLocaleDateString(undefined, {
-                month: "short",
-                day: "numeric",
-              });
-              const title = session.name || fullDate;
-              const sub = [
-                session.name ? shortDate : null,
-                session.status === "active" ? "Live now" : null,
-                session.type === "open_play"
-                  ? "Open Play"
-                  : `${session.currentRoundNumber} ${session.currentRoundNumber === 1 ? "round" : "rounds"}`,
-              ]
-                .filter(Boolean)
-                .join(" · ");
-
-              return (
-                <View
-                  key={session.id}
-                  style={[styles.sessionRow, idx > 0 && styles.rowBorder]}
-                >
-                  <Pressable
-                    style={styles.flex}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/g/[groupId]/sessions/[sessionId]",
-                        params: { groupId, sessionId: session.id },
-                      })
-                    }
-                  >
-                    <RellyText variant="extrabold" style={styles.lbName} numberOfLines={1}>
-                      {title}
-                    </RellyText>
-                    <RellyText variant="bold" style={styles.pollSubMeta} numberOfLines={1}>
-                      {sub}
-                    </RellyText>
-                  </Pressable>
-
-                  <View style={styles.sessionActions}>
-                    <Pressable
-                      onPress={() =>
-                        router.push({
-                          pathname: "/g/[groupId]/sessions/[sessionId]",
-                          params: { groupId, sessionId: session.id },
-                        })
-                      }
-                    >
-                      <RellyText variant="extrabold" style={styles.summaryLink}>
-                        Summary →
-                      </RellyText>
-                    </Pressable>
-
-                    {canOrganize ? (
-                      <Pressable
-                        onPress={() => onOpenMenu(session.id)}
-                        hitSlop={8}
-                        accessibilityRole="button"
-                        accessibilityLabel="Session options"
-                      >
-                        <View style={styles.rowMoreBtn}>
-                          <RellyText variant="extrabold" style={styles.moreDots}>
-                            ···
-                          </RellyText>
-                        </View>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                </View>
-              );
-            })}
+            {visible.map((session, idx) => renderSessionRow(session, idx, false))}
           </View>
 
           {canCollapse ? (
@@ -648,6 +915,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
+  iconTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  limeIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.accent,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   sectionTitle: { fontSize: 22, lineHeight: 24, color: colors.ink },
   mutedCopy: { fontSize: 13, lineHeight: 19, color: colors.mutedStrong },
   bellBtn: {
@@ -661,7 +939,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   bellBtnOn: { backgroundColor: colors.accent },
-  bellGlyph: { fontSize: 15 },
 
   pollList: { gap: 12 },
   pollCard: {
@@ -685,6 +962,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 2,
   },
+  badgeDraft: { backgroundColor: colors.rosterCard },
+  badgeConfirmed: { backgroundColor: colors.accentSoft },
+  badgeSignup: { backgroundColor: colors.organizerRowHover },
+  badgeLive: { backgroundColor: colors.accent },
+  badgeClosed: { backgroundColor: colors.disabledBg },
   statusText: { fontSize: 10, letterSpacing: 0.4, color: colors.ink },
   pollRightMeta: { fontSize: 12, color: colors.mutedStrong, flexShrink: 1 },
   pollTitleBlock: { gap: 2 },
@@ -753,7 +1035,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     backgroundColor: colors.white,
   },
-  lbRowFirst: { backgroundColor: "#F7FEE7" },
+  lbRowFirst: { backgroundColor: colors.accentSoft },
   rankSquare: {
     width: 36,
     height: 36,
@@ -775,8 +1057,68 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.surfaceSubtle,
   },
+
+  donePill: {
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.ink,
+    backgroundColor: colors.surfaceSubtle,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  donePillText: { fontSize: 12, color: colors.ink },
+  focusBox: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.white,
+    padding: 10,
+  },
+  drillList: { gap: 8 },
+  drillCard: {
+    borderRadius: 14,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    padding: 12,
+    gap: 10,
+  },
+  drillCardDone: { backgroundColor: colors.accentSoft },
+  drillTopRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  drillCheck: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: colors.muted,
+    backgroundColor: colors.surfaceSubtle,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  drillCheckDone: { borderColor: colors.ink, backgroundColor: colors.accent },
+  inlineLog: {
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+    paddingTop: 10,
+    gap: 6,
+  },
+  inlineLogRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  scoreInput: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 10,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    paddingHorizontal: 10,
+    fontFamily: "PlusJakartaSans_700Bold",
+    fontSize: typography.minInputFontSize,
+    color: colors.ink,
+  },
+  errorText: { fontSize: 12, color: colors.dangerText },
+  planFooterBtns: { flexDirection: "row", gap: 8 },
 
   viewTabs: {
     flexDirection: "row",
@@ -799,14 +1141,24 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
-    paddingVertical: 12,
+    gap: 8,
+    paddingVertical: 11,
+  },
+  calSessionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceSubtle,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   sessionActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   summaryLink: { fontSize: 13, color: colors.ink },
   rowMoreBtn: {
     width: 32,
-    height: 32,
+    height: 28,
     borderRadius: 8,
     borderWidth: borders.default,
     borderColor: colors.ink,
@@ -814,24 +1166,55 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  moreDots: { fontSize: 14, color: colors.ink },
-  calBox: { gap: 8 },
-  calMonth: { fontSize: 14, color: colors.ink, textAlign: "center" },
+  moreDots: { fontSize: 13, color: colors.ink },
+
+  calBox: { gap: 10 },
+  calHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  calNavBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  calMonth: { fontSize: 14, color: colors.ink },
   calRow: { flexDirection: "row" },
-  calHead: { flex: 1, textAlign: "center", fontSize: 11, color: colors.mutedStrong },
+  calHead: {
+    flex: 1,
+    textAlign: "center",
+    fontSize: 11,
+    color: colors.mutedStrong,
+  },
   calGrid: { flexDirection: "row", flexWrap: "wrap" },
-  calCell: { width: "14.285%", alignItems: "center", paddingVertical: 5 },
+  calCell: {
+    width: "14.285%",
+    aspectRatio: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   calDayCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
   },
   calDayActive: {
     backgroundColor: colors.accent,
-    borderWidth: 1.5,
+    borderWidth: borders.default,
     borderColor: colors.ink,
   },
+  calDaySelected: {
+    backgroundColor: colors.ink,
+  },
   calDayNum: { fontSize: 12, color: colors.ink },
+  calDayNumSelected: { color: colors.accent },
+  calSelectedList: { gap: 8, paddingTop: 4 },
 });

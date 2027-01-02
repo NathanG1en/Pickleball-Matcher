@@ -9,25 +9,36 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Pattern, Rect } from "react-native-svg";
 
-import type { RosterPlayerSummary } from "@relly/api-client";
-import { borders, colors, radii, spacing, typography } from "@relly/design-tokens";
+import {
+  ApiClientError,
+  type PastSessionSummary,
+  type RosterPlayerSummary,
+} from "@relly/api-client";
+import { borders, colors, radii, spacing } from "@relly/design-tokens";
+import { ConfirmGroupNameSheet } from "@/components/groups/confirm-group-name-sheet";
+import { GroupRosterSection } from "@/components/groups/group-roster-section";
+import { GroupSettingsSheet } from "@/components/groups/group-settings-sheet";
 import {
   GroupLeaderboardView,
   GroupPastSessionsView,
   GroupPollsView,
+  GroupWeeklyTrainingCard,
 } from "@/components/groups/group-tabs-views";
+import { EditGuestSheet, LinkGuestSheet } from "@/components/groups/guest-admin-sheets";
 import {
   AddPlayerSheet,
   ImportPlayersSheet,
   PlayerPreviewSheet,
   RosterPlayerMenuSheet,
 } from "@/components/groups/roster-sheets";
+import { SessionOptionsSheet } from "@/components/groups/session-options-sheet";
+import { SessionSummarySheet } from "@/components/groups/session-summary-sheet";
+import { formatPollDateCommaTime } from "@/components/polls/poll-widgets";
 import {
   BackButton,
   BoltIcon,
@@ -35,19 +46,18 @@ import {
   Button,
   CalendarIcon,
   Card,
-  ChevronRightIcon,
+  CheckIcon,
   GroupPaddleBadgeIcon,
   GroupsIcon,
   MobileScrollHeader,
   MobileScrollIconButton,
   MobileScrollStatusPill,
   PlayCircleIcon,
-  PlayerAvatar,
   PlusIcon,
+  RellyMascot,
   RellyText,
   SettingsIcon,
   ShareIcon,
-  TrainingIcon,
   TrophyIcon,
   useScrollHeader,
 } from "@/components/ui";
@@ -57,15 +67,14 @@ import { hardShadow } from "@/lib/hard-shadow";
 type GroupTab = "roster" | "activity" | "polls" | "leaderboard";
 
 /**
- * 1:1 match of `apps/web/src/app/(app)/g/[groupId]/page.tsx` (`10-group-dashboard.png`,
- * `12-group-activity.png`, `13-group-leaderboard.png`, `14-group-polls.png`):
- * - Top bar: `< Groups`, `[ ↑ Share ]`, `[ ⚙ ]`
- * - White identity card with paddle badge, group name, `Public/Private Group · N players`
- * - Full-width lime `▶ Start New Session` + white `+ Create a Poll`
- * - Horizontal pill tabs: `Roster (N)` | `Activity` | `Polls` | `Leaderboard`
- * - Yellow Roster container with Import/Add, search, filters, Host/Organizer legend, white rows
- * - Activity tab with Weekly Training, Tournaments, Past Sessions
- * - Polls tab & Leaderboard tab matching web
+ * 1:1 match of `apps/web/src/app/g/[groupId]/(dashboard)/page.tsx`:
+ * - Top bar: `< Groups`, `[ Share ]`, `[ Settings ]`
+ * - White identity card with paddle badge, group name, emerald Public / neutral Private pill,
+ *   and `Last session · {date} | See summary →` strip when a recent session exists
+ * - Non-member Join card, OR Active Session banner / Start New Session CTA
+ * - Open poll banner(s) with peeking Relly mascot above tabs (hiding `+ Create a Poll`),
+ *   or `+ Create a Poll` when no active poll is open
+ * - Horizontal pill tabs: `Roster (N)` | `Activity` | `Polls (N)` | `Leaderboard`
  */
 export default function GroupDashboardScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
@@ -74,17 +83,23 @@ export default function GroupDashboardScreen() {
   const { api } = useAuth();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollHeader = useScrollHeader();
+
   const [tab, setTab] = useState<GroupTab>("roster");
-  const [rosterSearch, setRosterSearch] = useState("");
   const [addPlayerSheetOpen, setAddPlayerSheetOpen] = useState(false);
   const [importSheetOpen, setImportSheetOpen] = useState(false);
   const [startSessionSheetOpen, setStartSessionSheetOpen] = useState(false);
   const [pollSheetOpen, setPollSheetOpen] = useState(false);
   const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
-  const [groupSettingsTab, setGroupSettingsTab] = useState<"General" | "Permissions" | "Info">("General");
+
   const [previewPlayer, setPreviewPlayer] = useState<RosterPlayerSummary | null>(null);
   const [memberMenuPlayer, setMemberMenuPlayer] = useState<RosterPlayerSummary | null>(null);
-  const [sessionMenuId, setSessionMenuId] = useState<string | null>(null);
+  const [editingGuest, setEditingGuest] = useState<RosterPlayerSummary | null>(null);
+  const [linkingGuest, setLinkingGuest] = useState<RosterPlayerSummary | null>(null);
+  const [transferTarget, setTransferTarget] = useState<RosterPlayerSummary | null>(null);
+  const [transferError, setTransferError] = useState<string | null>(null);
+
+  const [summarySession, setSummarySession] = useState<PastSessionSummary | null>(null);
+  const [menuSession, setMenuSession] = useState<PastSessionSummary | null>(null);
 
   const dashboardQuery = useQuery({
     queryKey: ["group", groupId],
@@ -92,16 +107,34 @@ export default function GroupDashboardScreen() {
     enabled: Boolean(groupId),
   });
 
-  const tournamentsQuery = useQuery({
-    queryKey: ["group-tournaments", groupId],
-    queryFn: () => api.tournaments.list(groupId),
-    enabled: Boolean(groupId) && tab === "activity",
-  });
+  const data = dashboardQuery.data;
+  const isPartOfGroup = Boolean(data?.viewer.isPartOfGroup);
 
   const pollsQuery = useQuery({
     queryKey: ["group-polls", groupId],
     queryFn: () => api.polls.list(groupId),
-    enabled: Boolean(groupId) && tab === "polls",
+    enabled: Boolean(groupId) && isPartOfGroup,
+  });
+
+  const tournamentsQuery = useQuery({
+    queryKey: ["group-tournaments", groupId],
+    queryFn: () => api.tournaments.list(groupId),
+    enabled: Boolean(groupId) && isPartOfGroup && tab === "activity",
+  });
+
+  const joinGroupMutation = useMutation({
+    mutationFn: () => api.groups.join(groupId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
+      void queryClient.invalidateQueries({ queryKey: ["groups"] });
+      void queryClient.invalidateQueries({ queryKey: ["groups-discover"] });
+    },
+    onError: (err) => {
+      Alert.alert(
+        "Could not join group",
+        err instanceof ApiClientError ? err.message : "Please try again.",
+      );
+    },
   });
 
   const togglePinMutation = useMutation({
@@ -118,6 +151,24 @@ export default function GroupDashboardScreen() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["group", groupId] }),
     onError: (err) =>
       Alert.alert("Could not update role", err instanceof Error ? err.message : "Please try again."),
+  });
+
+  const transferHostMutation = useMutation({
+    mutationFn: (confirmationName: string) =>
+      api.groups.transferHost(groupId, {
+        playerId: transferTarget!.id,
+        confirmationName,
+      }),
+    onSuccess: () => {
+      setTransferTarget(null);
+      setTransferError(null);
+      void queryClient.invalidateQueries({ queryKey: ["group", groupId] });
+    },
+    onError: (err) => {
+      setTransferError(
+        err instanceof ApiClientError ? err.message : "Could not transfer host.",
+      );
+    },
   });
 
   const removePlayerMutation = useMutation({
@@ -161,23 +212,6 @@ export default function GroupDashboardScreen() {
     },
   });
 
-  const data = dashboardQuery.data;
-
-  const filteredRoster = useMemo(() => {
-    const list = data?.roster ?? [];
-    const q = rosterSearch.trim().toLowerCase();
-    return list
-      .filter((p) =>
-        q
-          ? p.name.toLowerCase().includes(q) || (p.username ?? "").toLowerCase().includes(q)
-          : true,
-      )
-      .sort((a, b) => {
-        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
-        return a.name.localeCompare(b.name);
-      });
-  }, [data?.roster, rosterSearch]);
-
   const existingAccountIds = useMemo(
     () =>
       new Set(
@@ -188,12 +222,48 @@ export default function GroupDashboardScreen() {
     [data?.roster],
   );
 
+  const activePolls = useMemo(() => {
+    const all = pollsQuery.data?.polls ?? [];
+    const byId = new Map(all.map((p) => [p.id, p]));
+    return (pollsQuery.data?.activePollIds ?? [])
+      .map((id) => byId.get(id))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+  }, [pollsQuery.data]);
+
+  const firstUnvotedOpenPollId =
+    activePolls.find((p) => p.status === "published" && p.votingOpen && !p.viewerHasResponded)
+      ?.id ?? null;
+
+  const recentSummarySession = data?.recentSessionId
+    ? (data.recentSessions.find((s) => s.id === data.recentSessionId) ?? null)
+    : null;
+
   const tabs: readonly { readonly id: GroupTab; readonly label: string }[] = [
     { id: "roster", label: `Roster (${data?.roster.length ?? 0})` },
-    { id: "activity", label: "Activity" },
-    { id: "polls", label: "Polls" },
+    ...(isPartOfGroup
+      ? [
+          { id: "activity" as const, label: "Activity" },
+          {
+            id: "polls" as const,
+            label: activePolls.length > 0 ? `Polls (${activePolls.length})` : "Polls",
+          },
+        ]
+      : []),
     { id: "leaderboard", label: "Leaderboard" },
   ];
+
+  const activeTab: GroupTab = tabs.some((t) => t.id === tab) ? tab : "roster";
+
+  function handleNewPollPress() {
+    if (data?.permissions.canOrganize) {
+      setPollSheetOpen(true);
+    } else {
+      router.push({
+        pathname: "/g/[groupId]/polls/new",
+        params: { groupId, type: "open_signup" },
+      });
+    }
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
@@ -216,13 +286,22 @@ export default function GroupDashboardScreen() {
         refreshControl={
           <RefreshControl
             refreshing={dashboardQuery.isRefetching}
-            onRefresh={() => void dashboardQuery.refetch()}
+            onRefresh={() => {
+              void dashboardQuery.refetch();
+              if (isPartOfGroup) void pollsQuery.refetch();
+            }}
           />
         }
       >
-        {/* Top bar: < Groups  |  [Share] [Settings] */}
+        {/* Top bar */}
         <View style={styles.topBar}>
-          <BackButton label="Groups" onPress={() => router.back()} />
+          <BackButton
+            label="Groups"
+            onPress={() => {
+              if (router.canGoBack()) router.back();
+              else router.replace("/(tabs)/groups");
+            }}
+          />
           <View style={styles.topActions}>
             {data ? (
               <Pressable
@@ -255,27 +334,35 @@ export default function GroupDashboardScreen() {
               </Pressable>
             ) : null}
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Group settings"
-              onPress={() => setSettingsSheetOpen(true)}
-            >
-              {({ pressed }) => (
-                <View
-                  style={[
-                    styles.iconBtn,
-                    {
-                      boxShadow: pressed ? hardShadow(1) : hardShadow(2),
-                      transform: pressed
-                        ? [{ translateX: 1 }, { translateY: 1 }]
-                        : [{ translateX: 0 }, { translateY: 0 }],
-                    },
-                  ]}
-                >
-                  <SettingsIcon size={18} color={colors.ink} />
-                </View>
-              )}
-            </Pressable>
+            {data && (data.permissions.canOrganize || isPartOfGroup) ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Group settings"
+                onPress={() => setSettingsSheetOpen(true)}
+              >
+                {({ pressed }) => (
+                  <View
+                    style={[
+                      styles.iconBtn,
+                      {
+                        boxShadow: pressed ? hardShadow(1) : hardShadow(2),
+                        transform: pressed
+                          ? [{ translateX: 1 }, { translateY: 1 }]
+                          : [{ translateX: 0 }, { translateY: 0 }],
+                      },
+                    ]}
+                  >
+                    {data.permissions.canOrganize ? (
+                      <SettingsIcon size={18} color={colors.ink} />
+                    ) : (
+                      <RellyText variant="extrabold" style={styles.moreTopDots}>
+                        ···
+                      </RellyText>
+                    )}
+                  </View>
+                )}
+              </Pressable>
+            ) : null}
           </View>
         </View>
 
@@ -287,32 +374,85 @@ export default function GroupDashboardScreen() {
 
         {data ? (
           <>
-            {/* Group Identity Card */}
+            {/* Group Identity Card + Last Session Strip */}
             <Card style={styles.identityCard} onLayout={scrollHeader.onHeaderLayout}>
               <View style={styles.identityRow}>
                 <View style={styles.paddleBox}>
                   <GroupPaddleBadgeIcon size={34} />
                 </View>
                 <View style={styles.flex}>
-                  <RellyText variant="display" style={styles.groupTitle}>
+                  <RellyText variant="display" style={styles.groupTitle} numberOfLines={1}>
                     {data.group.name}
                   </RellyText>
                   <View style={styles.groupMetaRow}>
-                    <View style={styles.visibilityChip}>
-                      <RellyText variant="bold" style={styles.visibilityText}>
+                    <View
+                      style={[
+                        styles.visibilityChip,
+                        data.group.isPublic
+                          ? styles.visibilityPublic
+                          : styles.visibilityPrivate,
+                      ]}
+                    >
+                      <RellyText
+                        variant="bold"
+                        style={[
+                          styles.visibilityText,
+                          data.group.isPublic && styles.visibilityPublicText,
+                        ]}
+                      >
                         {data.group.isPublic ? "Public Group" : "Private Group"}
                       </RellyText>
                     </View>
-                    <RellyText variant="body" style={styles.meta}>
+                    <RellyText variant="bold" style={styles.meta}>
                       · {data.roster.length} {data.roster.length === 1 ? "player" : "players"}
                     </RellyText>
                   </View>
                 </View>
               </View>
+
+              {recentSummarySession ? (
+                <Pressable
+                  onPress={() => setSummarySession(recentSummarySession)}
+                  accessibilityRole="button"
+                >
+                  <View style={styles.recentStrip}>
+                    <View style={styles.recentStripLeft}>
+                      <View style={styles.recentDot} />
+                      <RellyText variant="bold" style={styles.recentText} numberOfLines={1}>
+                        Last session ·{" "}
+                        {new Date(recentSummarySession.startedAt).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </RellyText>
+                    </View>
+                    <RellyText variant="extrabold" style={styles.seeSummaryText}>
+                      See summary →
+                    </RellyText>
+                  </View>
+                </Pressable>
+              ) : null}
             </Card>
 
-            {/* Active Session Banner OR Primary CTA Stack */}
-            {data.activeSession ? (
+            {/* Primary Action / Non-member Join Card / Active Session */}
+            {!isPartOfGroup ? (
+              <View style={styles.joinCard}>
+                <View style={styles.joinHeader}>
+                  <RellyText variant="display" style={styles.joinTitle}>
+                    Join {data.group.name}
+                  </RellyText>
+                  <RellyText variant="bold" style={styles.meta}>
+                    Join this public group to participate!
+                  </RellyText>
+                </View>
+                <Button
+                  label={joinGroupMutation.isPending ? "Joining…" : "Join Group Now"}
+                  size="lg"
+                  loading={joinGroupMutation.isPending}
+                  onPress={() => joinGroupMutation.mutate()}
+                />
+              </View>
+            ) : data.activeSession ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() =>
@@ -355,31 +495,152 @@ export default function GroupDashboardScreen() {
                   </View>
                 )}
               </Pressable>
+            ) : data.permissions.canOrganize ? (
+              <Button
+                label="Start New Session"
+                size="lg"
+                leftIcon={<PlayCircleIcon size={22} color={colors.ink} />}
+                onPress={() => setStartSessionSheetOpen(true)}
+              />
             ) : data.permissions.canStartSession ? (
-              <View style={styles.ctaStack}>
-                {data.permissions.canOrganize ? (
-                  <Button
-                    label="Start New Session"
-                    size="lg"
-                    leftIcon={<PlayCircleIcon size={22} color={colors.ink} />}
-                    onPress={() => setStartSessionSheetOpen(true)}
-                  />
-                ) : (
-                  <Button
-                    label="Start Open Play"
-                    size="lg"
-                    loading={startOpenPlay.isPending}
-                    leftIcon={<PlayCircleIcon size={22} color={colors.ink} />}
-                    onPress={() => startOpenPlay.mutate()}
-                  />
-                )}
-                <Button
-                  label="+ Create a Poll"
-                  variant="secondary"
-                  size="lg"
-                  onPress={() => setPollSheetOpen(true)}
-                />
+              <Button
+                label="Start Open Play"
+                size="lg"
+                loading={startOpenPlay.isPending}
+                leftIcon={<PlayCircleIcon size={22} color={colors.ink} />}
+                onPress={() => startOpenPlay.mutate()}
+              />
+            ) : (
+              <Card style={styles.sectionCard}>
+                <RellyText variant="display" style={styles.sectionTitle}>
+                  NO ACTIVE SESSION
+                </RellyText>
+                <RellyText variant="bold" style={styles.meta}>
+                  Live matchups appear when an organizer starts a session.
+                </RellyText>
+              </Card>
+            )}
+
+            {/* Open Poll Banner(s) above tabs — hides `+ Create a Poll` when any active poll exists */}
+            {isPartOfGroup && activePolls.length > 0 ? (
+              <View style={styles.activePollsStack}>
+                {activePolls.map((poll) => {
+                  const isOpenSignup = poll.pollType === "open_signup";
+                  const confirmedOpt = poll.confirmedOptionId
+                    ? poll.options.find((o) => o.id === poll.confirmedOptionId)
+                    : null;
+                  const isConfirmed = poll.status === "confirmed";
+                  const isOpen = poll.status === "published" && poll.votingOpen;
+                  const ctaLabel =
+                    isOpen && !poll.viewerHasResponded
+                      ? isOpenSignup
+                        ? "Join →"
+                        : "Vote →"
+                      : "View →";
+                  const bgStyle = isConfirmed
+                    ? styles.pollBannerConfirmed
+                    : isOpen
+                      ? styles.pollBannerOpen
+                      : styles.pollBannerClosed;
+
+                  const subParts: string[] = [];
+                  if (isOpenSignup) {
+                    subParts.push(
+                      `${poll.options.length} ${poll.options.length === 1 ? "slot" : "slots"}`,
+                    );
+                    subParts.push(`${poll.totalResponded}/${poll.audienceCount} responded`);
+                    if (poll.viewerHasResponded) subParts.push("Signed up");
+                  } else if (isConfirmed) {
+                    subParts.push(`Confirmed: ${confirmedOpt?.courtName ?? "Venue set"}`);
+                    subParts.push(`${poll.totalResponded}/${poll.audienceCount} voted`);
+                  } else if (isOpen) {
+                    subParts.push(`${poll.totalResponded}/${poll.audienceCount} voted`);
+                    if (poll.viewerHasResponded) subParts.push("Voted");
+                  } else {
+                    subParts.push("Voting closed");
+                    subParts.push(`${poll.totalResponded}/${poll.audienceCount} voted`);
+                  }
+
+                  const showPeek = poll.id === firstUnvotedOpenPollId;
+
+                  return (
+                    <View key={poll.id} style={styles.pollBannerWrap}>
+                      {showPeek ? (
+                        <View pointerEvents="none" style={styles.peekMascot}>
+                          <RellyMascot pose="peek" size="sm" />
+                        </View>
+                      ) : null}
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() =>
+                          router.push({
+                            pathname: "/g/[groupId]/polls/[pollId]",
+                            params: { groupId, pollId: poll.id },
+                          })
+                        }
+                      >
+                        {({ pressed }) => (
+                          <View
+                            style={[
+                              styles.pollBannerCard,
+                              bgStyle,
+                              {
+                                boxShadow: pressed ? hardShadow(1) : hardShadow(3),
+                                transform: pressed
+                                  ? [{ translateX: 1.5 }, { translateY: 1.5 }]
+                                  : [{ translateX: 0 }, { translateY: 0 }],
+                              },
+                            ]}
+                          >
+                            <View style={styles.pollBannerTop}>
+                              <View style={styles.flex}>
+                                <RellyText
+                                  variant="extrabold"
+                                  style={styles.pollBannerTitle}
+                                  numberOfLines={2}
+                                >
+                                  {poll.title ? `${poll.title} · ` : ""}
+                                  {formatPollDateCommaTime(poll.playAt)}
+                                </RellyText>
+                                <RellyText
+                                  variant="bold"
+                                  style={styles.pollBannerSub}
+                                  numberOfLines={1}
+                                >
+                                  {subParts.join(" · ")}
+                                </RellyText>
+                              </View>
+                              <View style={styles.pollBannerCta}>
+                                <RellyText variant="bold" style={styles.pollBannerCtaText}>
+                                  {ctaLabel}
+                                </RellyText>
+                              </View>
+                            </View>
+
+                            {!isOpenSignup && !isConfirmed && isOpen ? (
+                              <View style={styles.pollBannerFooter}>
+                                <RellyText variant="bold" style={styles.pollBannerSub}>
+                                  Poll ends{" "}
+                                  <RellyText variant="extrabold" style={styles.pollBannerEndTime}>
+                                    {formatPollDateCommaTime(poll.votingDeadline)}
+                                  </RellyText>
+                                </RellyText>
+                              </View>
+                            ) : null}
+                          </View>
+                        )}
+                      </Pressable>
+                    </View>
+                  );
+                })}
               </View>
+            ) : isPartOfGroup && data.viewer.accountId ? (
+              <Button
+                label="+ Create a Poll"
+                variant="secondary"
+                size="lg"
+                onPress={handleNewPollPress}
+              />
             ) : null}
 
             {/* Horizontal Pill Tabs */}
@@ -389,7 +650,7 @@ export default function GroupDashboardScreen() {
               contentContainerStyle={styles.tabStrip}
             >
               {tabs.map((item) => {
-                const active = tab === item.id;
+                const active = activeTab === item.id;
                 return (
                   <Pressable
                     key={item.id}
@@ -409,170 +670,42 @@ export default function GroupDashboardScreen() {
               })}
             </ScrollView>
 
-            {/* TAB 1: ROSTER (Yellow Neobrutalist Container) */}
-            {tab === "roster" ? (
-              <View style={styles.rosterContainer}>
-                <View style={styles.rosterHeader}>
-                  <RellyText variant="display" style={styles.rosterTitle}>
-                    ROSTER ({data.roster.length})
-                  </RellyText>
-                  <View style={styles.rosterHeaderBtns}>
-                    {data.permissions.canManageRoster ? (
-                      <>
-                        <Button
-                          label="Import"
-                          variant="secondary"
-                          size="sm"
-                          onPress={() => setImportSheetOpen(true)}
-                        />
-                        <Button
-                          label="+ Add"
-                          variant="secondary"
-                          size="sm"
-                          onPress={() => setAddPlayerSheetOpen(true)}
-                        />
-                      </>
-                    ) : null}
-                  </View>
-                </View>
-
-                <View style={styles.rosterSearchBox}>
-                  <TextInput
-                    value={rosterSearch}
-                    onChangeText={setRosterSearch}
-                    placeholder="Search name or username"
-                    placeholderTextColor={colors.muted}
-                    autoCapitalize="none"
-                    style={styles.rosterSearchInput}
-                  />
-                </View>
-
-                <View style={styles.legendRow}>
-                  <View style={styles.legendItem}>
-                    <View style={styles.hostBadgeDot}>
-                      <RellyText variant="extrabold" style={styles.badgeEmoji}>
-                        ★
-                      </RellyText>
-                    </View>
-                    <RellyText variant="bold" style={styles.legendText}>
-                      Host
-                    </RellyText>
-                  </View>
-                  <View style={styles.legendItem}>
-                    <View style={styles.orgBadgeDot}>
-                      <RellyText variant="extrabold" style={styles.badgeEmoji}>
-                        ★
-                      </RellyText>
-                    </View>
-                    <RellyText variant="bold" style={styles.legendText}>
-                      Organizer
-                    </RellyText>
-                  </View>
-                </View>
-
-                <View style={styles.rosterWhiteList}>
-                  {filteredRoster.map((player, idx) => {
-                    const role = player.isHost
-                      ? "host"
-                      : player.isOrganizer
-                        ? "organizer"
-                        : null;
-                    const rowBg =
-                      role === "host"
-                        ? { backgroundColor: "#FEF9C3" }
-                        : role === "organizer"
-                          ? { backgroundColor: "#EEF2FF" }
-                          : null;
-                    return (
-                      <Pressable
-                        key={player.id}
-                        onPress={() => setPreviewPlayer(player)}
-                        accessibilityRole="button"
-                      >
-                        <View
-                          style={[
-                            styles.rosterRow,
-                            rowBg,
-                            idx > 0 && styles.rosterRowBorder,
-                          ]}
-                        >
-                          <PlayerAvatar
-                            name={player.name}
-                            color={player.avatarColor}
-                            avatarIcon={player.avatarIcon}
-                            size={40}
-                            isPinned={player.pinned}
-                            role={role}
-                          />
-                          <View style={styles.flex}>
-                            <RellyText variant="extrabold" style={styles.playerName}>
-                              {player.name}
-                            </RellyText>
-                            <RellyText variant="body" style={styles.subMeta}>
-                              {player.username ? `@${player.username} · ${player.dupr}` : player.dupr}
-                            </RellyText>
-                          </View>
-                          {data.permissions.canManageRoster ? (
-                            <Pressable
-                              onPress={(e) => {
-                                e.stopPropagation();
-                                setMemberMenuPlayer(player);
-                              }}
-                              hitSlop={8}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Options for ${player.name}`}
-                            >
-                              <View style={styles.rowMoreBtn}>
-                                <RellyText variant="extrabold" style={styles.moreDots}>
-                                  ···
-                                </RellyText>
-                              </View>
-                            </Pressable>
-                          ) : player.username ? (
-                            <ChevronRightIcon size={18} color={colors.ink} />
-                          ) : null}
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
+            {/* TAB 1: ROSTER */}
+            {activeTab === "roster" ? (
+              <GroupRosterSection
+                roster={data.roster}
+                canManageRoster={data.permissions.canManageRoster}
+                onOpenImport={() => setImportSheetOpen(true)}
+                onOpenAdd={() => setAddPlayerSheetOpen(true)}
+                onSelectPlayer={setPreviewPlayer}
+                onOpenPlayerMenu={setMemberMenuPlayer}
+              />
             ) : null}
 
             {/* TAB 2: ACTIVITY (Weekly Training + Tournaments + Past Sessions) */}
-            {tab === "activity" ? (
+            {activeTab === "activity" ? (
               <View style={styles.stack}>
-                <Card style={styles.sectionCard}>
-                  <View style={styles.iconTitleRow}>
-                    <View style={styles.limeIconBox}>
-                      <TrainingIcon size={18} color={colors.ink} />
-                    </View>
-                    <RellyText variant="display" style={styles.sectionTitle}>
-                      WEEKLY TRAINING
-                    </RellyText>
-                  </View>
-                  <RellyText variant="body" style={styles.meta}>
-                    Publish a plan for your group to work towards.
-                  </RellyText>
-                  <Button
-                    label="Create Weekly Plan →"
-                    variant="secondary"
-                    onPress={() => router.push("/(tabs)/training")}
-                  />
-                </Card>
+                <GroupWeeklyTrainingCard
+                  groupId={groupId}
+                  isOrganizer={data.permissions.canOrganize}
+                  plan={data.weeklyPlan}
+                />
 
+                {/* Tournaments section: navigation handlers kept intact for Tournaments branch */}
                 <Card style={styles.sectionCard}>
-                  <View style={[styles.cardHeaderRow, { flexWrap: "wrap", rowGap: 8 }]}>
+                  <View style={[styles.cardHeaderRow, styles.wrapRow]}>
                     <RellyText variant="display" style={styles.sectionTitle}>
                       TOURNAMENTS
                     </RellyText>
-                    <Button
-                      label="+ Create Tournament"
-                      size="sm"
-                      onPress={() =>
-                        Alert.alert("Tournaments", "Tournament creation is available on Relly web.")
-                      }
-                    />
+                    {data.permissions.canOrganize ? (
+                      <Button
+                        label="+ Create Tournament"
+                        size="sm"
+                        onPress={() =>
+                          Alert.alert("Tournaments", "Tournament creation is available on Relly web.")
+                        }
+                      />
+                    ) : null}
                   </View>
                   {(tournamentsQuery.data?.tournaments ?? []).length === 0 ? (
                     <View style={styles.emptyInline}>
@@ -582,7 +715,11 @@ export default function GroupDashboardScreen() {
                       </RellyText>
                     </View>
                   ) : (
-                    (tournamentsQuery.data?.tournaments as { id: string; name: string; status: string }[] ?? []).map((t) => (
+                    (
+                      (tournamentsQuery.data?.tournaments as
+                        | { id: string; name: string; status: string }[]
+                        | undefined) ?? []
+                    ).map((t) => (
                       <View key={t.id} style={styles.inlineRow}>
                         <RellyText variant="bold" style={styles.playerName}>
                           {t.name}
@@ -596,31 +733,28 @@ export default function GroupDashboardScreen() {
                 </Card>
 
                 <GroupPastSessionsView
-                  groupId={groupId}
                   sessions={data.recentSessions}
                   canOrganize={data.permissions.canOrganize}
-                  onOpenMenu={(sid) => setSessionMenuId(sid)}
+                  onSelectSummary={setSummarySession}
+                  onOpenMenu={setMenuSession}
                 />
               </View>
             ) : null}
 
             {/* TAB 3: POLLS */}
-            {tab === "polls" ? (
+            {activeTab === "polls" ? (
               <GroupPollsView
                 groupId={groupId}
                 groupName={data.group.name}
                 polls={pollsQuery.data?.polls ?? []}
-                canCreatePoll={data.permissions.canStartSession}
-                onNewPoll={() => setPollSheetOpen(true)}
+                canCreatePoll={Boolean(data.viewer.accountId && isPartOfGroup)}
+                onNewPoll={handleNewPollPress}
               />
             ) : null}
 
             {/* TAB 4: LEADERBOARD */}
-            {tab === "leaderboard" ? (
-              <GroupLeaderboardView
-                roster={data.roster}
-                onSelectPlayer={(p) => setPreviewPlayer(p)}
-              />
+            {activeTab === "leaderboard" ? (
+              <GroupLeaderboardView roster={data.roster} onSelectPlayer={setPreviewPlayer} />
             ) : null}
           </>
         ) : null}
@@ -630,12 +764,15 @@ export default function GroupDashboardScreen() {
         <MobileScrollHeader
           visible={scrollHeader.visible}
           align="center"
-          onBack={() => router.back()}
+          onBack={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/(tabs)/groups");
+          }}
           backLabel="Back to groups"
           title={data.group.name}
           onTapTitle={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
           rightSlot={
-            data.activeSession ? (
+            data.activeSession && isPartOfGroup ? (
               <MobileScrollStatusPill
                 label="Live"
                 tone="live-soft"
@@ -646,7 +783,7 @@ export default function GroupDashboardScreen() {
                   })
                 }
               />
-            ) : data.permissions.canStartSession ? (
+            ) : isPartOfGroup && data.permissions.canStartSession ? (
               <MobileScrollIconButton
                 variant="accent"
                 accessibilityLabel="Start session"
@@ -663,11 +800,11 @@ export default function GroupDashboardScreen() {
         />
       ) : null}
 
-      {/* BOTTOM SHEET 0: Start New Session (2-format sheet for hosts/organizers) */}
+      {/* Start New Session Format Sheet */}
       <BottomSheet
         visible={startSessionSheetOpen}
         onClose={() => setStartSessionSheetOpen(false)}
-        title="CHOOSE SESSION FORMAT"
+        title="START NEW SESSION"
       >
         <Card style={styles.sectionCard}>
           <View style={styles.iconTitleRow}>
@@ -697,7 +834,7 @@ export default function GroupDashboardScreen() {
 
         <Card style={styles.sectionCard}>
           <View style={styles.iconTitleRow}>
-            <View style={[styles.limeIconBox, { backgroundColor: colors.sky }]}>
+            <View style={[styles.limeIconBox, styles.skyIconBox]}>
               <GroupsIcon size={18} color={colors.ink} strokeWidth={2.4} />
             </View>
             <RellyText variant="display" style={styles.sectionTitle}>
@@ -723,48 +860,27 @@ export default function GroupDashboardScreen() {
         </Card>
       </BottomSheet>
 
-      {/* BOTTOM SHEET 1: Player Preview (`player-preview-sheet.tsx`) */}
-      <PlayerPreviewSheet
-        player={previewPlayer}
-        onClose={() => setPreviewPlayer(null)}
-        groupId={groupId}
-        canManage={Boolean(data?.permissions.canManageRoster)}
-        isHost={Boolean(data?.permissions.isHost)}
-        onTogglePin={(p) => togglePinMutation.mutate(p)}
-        onRemove={confirmRemovePlayer}
-      />
-
-      {/* BOTTOM SHEET 2: Add Player (`add-player-sheet.tsx`) */}
-      <AddPlayerSheet
-        visible={addPlayerSheetOpen}
-        onClose={() => setAddPlayerSheetOpen(false)}
-        groupId={groupId}
-        existingAccountIds={existingAccountIds}
-      />
-
-      {/* BOTTOM SHEET 2B: Import Players (`import-players-panel.tsx`) */}
-      <ImportPlayersSheet
-        visible={importSheetOpen}
-        onClose={() => setImportSheetOpen(false)}
-        groupId={groupId}
-      />
-
-      {/* BOTTOM SHEET 3: New Poll (Court Vote vs Open Signup) */}
+      {/* New Poll Type Sheet */}
       <BottomSheet
         visible={pollSheetOpen}
         onClose={() => setPollSheetOpen(false)}
-        title="CREATE A POLL"
-        subtitle="Choose how your group picks courts and times."
+        title="NEW POLL"
       >
         <Card style={styles.sectionCard}>
-          <RellyText variant="display" style={styles.sectionTitle}>
-            VOTE ON A COURT
-          </RellyText>
+          <View style={styles.iconTitleRow}>
+            <View style={styles.limeIconBox}>
+              <CheckIcon size={16} color={colors.ink} strokeWidth={2.6} />
+            </View>
+            <RellyText variant="display" style={styles.sectionTitle}>
+              COURT VOTE
+            </RellyText>
+          </View>
           <RellyText variant="body" style={styles.meta}>
-            Propose a date/time with 2+ court options and confirm the winning venue.
+            Vote on a court for one play time.
           </RellyText>
           <Button
             label="Court Vote →"
+            variant="dark"
             size="md"
             onPress={() => {
               setPollSheetOpen(false);
@@ -776,15 +892,20 @@ export default function GroupDashboardScreen() {
           />
         </Card>
         <Card style={styles.sectionCard}>
-          <RellyText variant="display" style={styles.sectionTitle}>
-            OPEN SIGNUP
-          </RellyText>
+          <View style={styles.iconTitleRow}>
+            <View style={[styles.limeIconBox, styles.skyIconBox]}>
+              <GroupsIcon size={16} color={colors.ink} strokeWidth={2.4} />
+            </View>
+            <RellyText variant="display" style={styles.sectionTitle}>
+              OPEN SIGNUP
+            </RellyText>
+          </View>
           <RellyText variant="body" style={styles.meta}>
-            Post court & time slots so group members can claim spots right away.
+            Post court & time slots anyone can join.
           </RellyText>
           <Button
             label="Open Signup →"
-            variant="secondary"
+            variant="dark"
             size="md"
             onPress={() => {
               setPollSheetOpen(false);
@@ -797,128 +918,105 @@ export default function GroupDashboardScreen() {
         </Card>
       </BottomSheet>
 
-      {/* BOTTOM SHEET 4: Tabbed Group Settings (`General` | `Permissions` | `Info`) */}
-      <BottomSheet
-        visible={settingsSheetOpen}
-        onClose={() => setSettingsSheetOpen(false)}
-        title="GROUP SETTINGS"
-        subtitle={data?.group.name}
-      >
-        <View style={styles.underlineTabs}>
-          {(["General", "Permissions", "Info"] as const).map((t) => {
-            const active = groupSettingsTab === t;
-            return (
-              <Pressable
-                key={t}
-                style={styles.flex}
-                onPress={() => setGroupSettingsTab(t)}
-                accessibilityRole="tab"
-              >
-                <View style={[styles.underlineTab, active && styles.underlineTabActive]}>
-                  <RellyText
-                    variant={active ? "extrabold" : "bold"}
-                    style={[styles.underlineText, !active && styles.underlineTextMuted]}
-                  >
-                    {t}
-                  </RellyText>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+      {/* Player Preview Sheet */}
+      <PlayerPreviewSheet
+        player={previewPlayer}
+        onClose={() => setPreviewPlayer(null)}
+        groupId={groupId}
+        canManage={Boolean(data?.permissions.canManageRoster)}
+        isHost={Boolean(data?.permissions.isHost)}
+        onTogglePin={(p) => togglePinMutation.mutate(p)}
+        onEditGuest={setEditingGuest}
+        onLinkGuest={setLinkingGuest}
+        onRemove={confirmRemovePlayer}
+      />
 
-        {groupSettingsTab === "General" && data ? (
-          <View style={styles.sheetStack}>
-            <RellyText variant="bold" style={styles.playerName}>
-              {data.group.name}
-            </RellyText>
-            <RellyText variant="body" style={styles.meta}>
-              Visibility: {data.group.isPublic ? "Public Group" : "Private Group"} ·{" "}
-              {data.roster.length} players
-            </RellyText>
-            <Button
-              label="Share Group Invite Link"
-              variant="secondary"
-              onPress={() => {
-                setSettingsSheetOpen(false);
-                void Share.share({
-                  message: `Join ${data.group.name} on Relly: https://relly.app/g/${groupId}/join`,
-                });
-              }}
-            />
-          </View>
-        ) : null}
+      {/* Add & Import Sheets */}
+      <AddPlayerSheet
+        visible={addPlayerSheetOpen}
+        onClose={() => setAddPlayerSheetOpen(false)}
+        groupId={groupId}
+        existingAccountIds={existingAccountIds}
+      />
 
-        {groupSettingsTab === "Permissions" && data ? (
-          <View style={styles.sheetStack}>
-            <RellyText variant="body" style={styles.meta}>
-              Your role: {data.permissions.isHost ? "Host" : data.permissions.canOrganize ? "Organizer" : "Member"}
-            </RellyText>
-            <RellyText variant="body" style={styles.meta}>
-              Can manage roster: {data.permissions.canManageRoster ? "Yes" : "No"}
-            </RellyText>
-            <RellyText variant="body" style={styles.meta}>
-              Can start sessions: {data.permissions.canStartSession ? "Yes" : "No"}
-            </RellyText>
-          </View>
-        ) : null}
+      <ImportPlayersSheet
+        visible={importSheetOpen}
+        onClose={() => setImportSheetOpen(false)}
+        groupId={groupId}
+      />
 
-        {groupSettingsTab === "Info" && data ? (
-          <View style={styles.sheetStack}>
-            <RellyText variant="body" style={styles.meta}>
-              Group ID: {data.group.id}
-            </RellyText>
-            <RellyText variant="body" style={styles.meta}>
-              Recent sessions recorded: {data.recentSessions.length}
-            </RellyText>
-          </View>
-        ) : null}
-      </BottomSheet>
+      {/* Group Settings Sheet */}
+      {data ? (
+        <GroupSettingsSheet
+          visible={settingsSheetOpen}
+          onClose={() => setSettingsSheetOpen(false)}
+          dashboard={data}
+        />
+      ) : null}
 
-      {/* BOTTOM SHEET 5: Roster Member `···` Overflow Menu (`roster-player-menu.tsx`) */}
+      {/* Roster Member Menu */}
       <RosterPlayerMenuSheet
         player={memberMenuPlayer}
         onClose={() => setMemberMenuPlayer(null)}
         groupId={groupId}
         isHost={Boolean(data?.permissions.isHost)}
         onTogglePin={(p) => togglePinMutation.mutate(p)}
+        onEditGuest={setEditingGuest}
+        onLinkGuest={setLinkingGuest}
         onToggleOrganizer={(p) => toggleOrganizerMutation.mutate(p)}
+        onTransferHost={(p) => {
+          setTransferError(null);
+          setTransferTarget(p);
+        }}
         onRemove={confirmRemovePlayer}
       />
 
-      {/* BOTTOM SHEET 6: Past Session `···` Overflow Menu */}
-      <BottomSheet
-        visible={sessionMenuId !== null}
-        onClose={() => setSessionMenuId(null)}
-        title="SESSION OPTIONS"
-      >
-        {sessionMenuId ? (
-          <>
-            <Button
-              label="Open Session Summary"
-              onPress={() => {
-                const sid = sessionMenuId;
-                setSessionMenuId(null);
-                router.push({
-                  pathname: "/g/[groupId]/sessions/[sessionId]",
-                  params: { groupId, sessionId: sid },
-                });
-              }}
-            />
-            <Button
-              label="Share Session Link"
-              variant="secondary"
-              onPress={() => {
-                const sid = sessionMenuId;
-                setSessionMenuId(null);
-                void Share.share({
-                  message: `View session summary on Relly: https://relly.app/g/${groupId}/sessions/${sid}`,
-                });
-              }}
-            />
-          </>
-        ) : null}
-      </BottomSheet>
+      {/* Edit & Link Guest Sheets */}
+      <EditGuestSheet
+        guest={editingGuest}
+        groupId={groupId}
+        onClose={() => setEditingGuest(null)}
+      />
+
+      <LinkGuestSheet
+        guest={linkingGuest}
+        groupId={groupId}
+        allPlayers={data?.roster ?? []}
+        onClose={() => setLinkingGuest(null)}
+      />
+
+      {/* Transfer Host Confirmation */}
+      <ConfirmGroupNameSheet
+        visible={transferTarget !== null}
+        onClose={() => setTransferTarget(null)}
+        onConfirm={(val) => transferHostMutation.mutate(val)}
+        title="Transfer Host"
+        description={
+          transferTarget
+            ? `Transfer host privileges to ${transferTarget.name}? Enter the group name to continue.`
+            : ""
+        }
+        groupName={data?.group.name ?? ""}
+        confirmLabel="Transfer Host"
+        pendingLabel="Transferring…"
+        isPending={transferHostMutation.isPending}
+        error={transferError}
+        onClearError={() => setTransferError(null)}
+      />
+
+      {/* Session Summary Sheet */}
+      <SessionSummarySheet
+        session={summarySession}
+        groupId={groupId}
+        onClose={() => setSummarySession(null)}
+      />
+
+      {/* Past Session Options Sheet */}
+      <SessionOptionsSheet
+        session={menuSession}
+        groupId={groupId}
+        onClose={() => setMenuSession(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -926,6 +1024,7 @@ export default function GroupDashboardScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: spacing.lg, gap: 14, paddingBottom: spacing.xxl },
+  flex: { flex: 1 },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -955,8 +1054,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  moreTopDots: { fontSize: 18, color: colors.ink },
   center: { paddingVertical: spacing.xxl, alignItems: "center" },
-  identityCard: { borderRadius: 20, paddingVertical: 14 },
+  identityCard: { borderRadius: 20, paddingVertical: 14, gap: 12 },
   identityRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   paddleBox: {
     width: 52,
@@ -964,21 +1064,54 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: borders.default,
     borderColor: colors.ink,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: colors.accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
   groupTitle: { fontSize: 28, lineHeight: 30, color: colors.ink },
   groupMetaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   visibilityChip: {
-    backgroundColor: "#F3F4F6",
     borderRadius: radii.pill,
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
+  visibilityPublic: { backgroundColor: colors.accentSoft },
+  visibilityPrivate: { backgroundColor: colors.disabledBg },
   visibilityText: { fontSize: 12, color: colors.ink },
+  visibilityPublicText: { color: colors.ink },
   meta: { fontSize: 13, color: colors.mutedStrong },
-  ctaStack: { gap: 10 },
+  recentStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingTop: 12,
+    borderTopWidth: borders.default,
+    borderTopColor: colors.divider,
+  },
+  recentStripLeft: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
+  recentDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    backgroundColor: colors.accent,
+  },
+  recentText: { fontSize: 13, color: colors.mutedStrong },
+  seeSummaryText: { fontSize: 13, color: colors.ink },
+
+  joinCard: {
+    borderRadius: 24,
+    borderWidth: borders.heavy,
+    borderColor: colors.ink,
+    backgroundColor: colors.surface,
+    padding: 20,
+    gap: 14,
+  },
+  joinHeader: { gap: 4 },
+  joinTitle: { fontSize: 26, lineHeight: 28, color: colors.ink },
+
   liveBanner: {
     backgroundColor: colors.accent,
     borderWidth: borders.default,
@@ -991,12 +1124,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   liveEyebrowRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  liveDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.ink,
-  },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ink },
   liveEyebrow: { fontSize: 11, letterSpacing: 0.7, color: colors.ink },
   liveTitle: { fontSize: 22, lineHeight: 24, color: colors.ink },
   viewPill: {
@@ -1006,115 +1134,63 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   viewPillText: { fontSize: 13, color: colors.accent },
+
+  activePollsStack: { gap: 10 },
+  pollBannerWrap: { position: "relative" },
+  peekMascot: {
+    position: "absolute",
+    top: -64,
+    right: 16,
+    zIndex: 10,
+  },
+  pollBannerCard: {
+    borderRadius: 18,
+    borderWidth: borders.default,
+    borderColor: colors.ink,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 10,
+  },
+  pollBannerOpen: { backgroundColor: colors.hostRow },
+  pollBannerConfirmed: { backgroundColor: colors.accentSoft },
+  pollBannerClosed: { backgroundColor: colors.surface },
+  pollBannerTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  pollBannerTitle: { fontSize: 16, color: colors.ink },
+  pollBannerSub: { fontSize: 12, color: colors.mutedStrong, marginTop: 2 },
+  pollBannerCta: {
+    backgroundColor: colors.ink,
+    borderRadius: radii.control,
+    paddingHorizontal: 14,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pollBannerCtaText: { fontSize: 13, color: colors.white },
+  pollBannerFooter: {
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  pollBannerEndTime: { fontSize: 12, color: colors.ink },
+
   tabStrip: { gap: 8, paddingVertical: 2 },
   tabPill: {
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: radii.pill,
     borderWidth: 1.5,
-    borderColor: "#D4D4D4",
+    borderColor: colors.divider,
     backgroundColor: colors.white,
   },
-  tabPillActive: {
-    backgroundColor: colors.ink,
-    borderColor: colors.ink,
-  },
+  tabPillActive: { backgroundColor: colors.ink, borderColor: colors.ink },
   tabPillText: { fontSize: 13, color: colors.ink },
   tabPillTextActive: { color: colors.white },
-  rosterContainer: {
-    backgroundColor: "#FEF08A",
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    borderRadius: 20,
-    padding: 14,
-    gap: 12,
-  },
-  rosterHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  rosterTitle: { fontSize: 22, color: colors.ink },
-  rosterHeaderBtns: { flexDirection: "row", gap: 8 },
-  addCard: { gap: spacing.md },
-  genderRow: { flexDirection: "row", gap: spacing.sm },
-  genderChip: {
-    minHeight: 40,
-    borderRadius: radii.control,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  genderChipActive: { backgroundColor: colors.ink },
-  genderText: { fontSize: 14, color: colors.ink },
-  genderTextActive: { color: colors.accent },
-  rosterSearchBox: {
-    backgroundColor: colors.white,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    minHeight: 44,
-    justifyContent: "center",
-  },
-  rosterSearchInput: {
-    fontFamily: "PlusJakartaSans_600SemiBold",
-    fontSize: typography.minInputFontSize,
-    color: colors.ink,
-  },
-  legendRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  hostBadgeDot: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: "#FACC15",
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  orgBadgeDot: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: "#60A5FA",
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeEmoji: { fontSize: 10, color: colors.ink },
-  legendText: { fontSize: 12, color: colors.ink },
-  rosterWhiteList: {
-    backgroundColor: colors.white,
-    borderRadius: 16,
-    overflow: "hidden",
-  },
-  rosterRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 12,
-  },
-  rosterRowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
-  flex: { flex: 1 },
-  playerName: { fontSize: 15, color: colors.ink },
-  subMeta: { fontSize: 12, color: colors.mutedStrong, marginTop: 2 },
-  rowMoreBtn: {
-    width: 34,
-    height: 30,
-    borderRadius: 8,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  moreDots: { fontSize: 14, color: colors.ink },
+
   stack: { gap: 14 },
   sectionCard: { gap: 12, borderRadius: 20 },
   cardHeaderRow: {
@@ -1123,6 +1199,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
+  wrapRow: { flexWrap: "wrap", rowGap: 8 },
   iconTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   limeIconBox: {
     width: 34,
@@ -1134,6 +1211,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  skyIconBox: { backgroundColor: colors.sky },
   sectionTitle: { fontSize: 22, color: colors.ink },
   emptyInline: { flexDirection: "row", alignItems: "center", gap: 8 },
   inlineRow: {
@@ -1144,66 +1222,15 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
-  sessionList: { gap: 10 },
-  sessionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: colors.white,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  emptyCenter: { alignItems: "center", paddingVertical: spacing.md, gap: 6 },
-  emptyTitle: { fontSize: 16, color: colors.ink, textAlign: "center" },
-  emptyDesc: { fontSize: 13, color: colors.mutedStrong, textAlign: "center" },
-  rankBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: colors.ink,
-    backgroundColor: colors.canvas,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rankFirst: { backgroundColor: colors.warning },
-  rankText: { fontSize: 13, color: colors.ink },
-  ratingPill: {
-    backgroundColor: colors.accent,
-    borderWidth: borders.default,
-    borderColor: colors.ink,
-    borderRadius: radii.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  ratingPillText: { fontSize: 13, color: colors.ink },
-  previewContent: { gap: 12 },
-  sessionRowRight: { flexDirection: "row", alignItems: "center", gap: 8 },
-  underlineTabs: {
-    flexDirection: "row",
-    borderBottomWidth: 1.5,
-    borderBottomColor: colors.divider,
-  },
-  underlineTab: {
-    paddingVertical: 10,
-    alignItems: "center",
-    borderBottomWidth: 3,
-    borderBottomColor: "transparent",
-  },
-  underlineTabActive: { borderBottomColor: colors.ink },
-  underlineText: { fontSize: 14, color: colors.ink },
-  underlineTextMuted: { color: colors.mutedStrong },
-  sheetStack: { gap: 12, paddingTop: 4 },
+  playerName: { fontSize: 15, color: colors.ink },
+  subMeta: { fontSize: 12, color: colors.mutedStrong, marginTop: 2 },
   openPlayDateRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: radii.control,
     borderWidth: 1.5,
     borderColor: colors.divider,
     backgroundColor: colors.canvas,
