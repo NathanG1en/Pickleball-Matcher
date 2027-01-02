@@ -1,4 +1,5 @@
 export { BackButton, type BackButtonProps } from "./back-button";
+export { BottomSheet, type BottomSheetProps } from "./bottom-sheet";
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./button";
 export { Card, type CardProps } from "./card";
 export * from "./icons";
