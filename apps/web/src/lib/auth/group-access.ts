@@ -108,6 +108,7 @@ export class GroupAccess {
  * - `host`: host-only actions.
  * - `belong`: see what members see (organizer, or an account on the active roster).
  * - `view_session`: watch a session (organizer, or an active member or guest).
+ * - `view_tournament`: anyone in a public group; otherwise whoever may watch its sessions.
  * - `start_open_play`, `revise_completed_session`: organizers, and account members when the
  *   group turns the member permission on (revisions also within the revision window).
  * - an organizer permission key: the host, and organizers the group grants it to.
@@ -117,6 +118,7 @@ export type GroupAction =
   | "host"
   | "belong"
   | "view_session"
+  | "view_tournament"
   | "start_open_play"
   | "revise_completed_session"
   | OrganizerPermission;
@@ -157,6 +159,10 @@ export async function can(
       if (await access.isMember()) return ALLOW;
       return decide(await access.isOrganizer());
     }
+
+    case "view_tournament":
+      if ((await access.group())?.isPublic) return ALLOW;
+      return can(access, "view_session");
 
     case "start_open_play":
     case "revise_completed_session": {

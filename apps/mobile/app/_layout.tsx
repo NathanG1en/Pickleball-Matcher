@@ -67,6 +67,8 @@ function RootNavigator() {
       <Stack.Screen name="g/[groupId]/join" />
       <Stack.Screen name="g/[groupId]/sessions/new" />
       <Stack.Screen name="g/[groupId]/sessions/[sessionId]" />
+      <Stack.Screen name="g/[groupId]/tournaments/new" />
+      <Stack.Screen name="g/[groupId]/tournaments/[tournamentId]" />
       <Stack.Screen name="g/[groupId]/polls/new" />
       <Stack.Screen name="g/[groupId]/polls/[pollId]" />
       <Stack.Screen name="players/discover" />
